@@ -9,7 +9,18 @@ update in the background and uses it from the next start. No new APK is needed f
 | --- | --- |
 | Only JavaScript (`src/`, `App.js`, `assets/`, tests) | **Publish OTA update** |
 | Anything under `modules/`, `plugins/`, `app.json`, or a new native library in `package.json` | **Build APK** (ask the owner first) |
-| The version in `app.json` goes up | **Build APK**: an update reaches only APKs with the same version (runtime) |
+
+## Version numbers
+
+Both workflows set the version themselves and commit it back (`src/versionCore.js`, `scripts/version.mjs`):
+
+| Release | Version | Runtime version |
+| --- | --- | --- |
+| **Build APK** | the middle number goes up: 1.0.x → **1.1.0** → 1.2.0 (and a new Android versionCode) | becomes the APK's version: `1.1.0` |
+| **Publish OTA update** | the last number goes up: 1.1.0 → **1.1.1** → 1.1.2 | unchanged |
+
+An update reaches only phones whose APK has the same runtime version, so updates 1.1.1, 1.1.2 go to the 1.1.0 APK, and after
+the next APK (1.2.0) the updates are 1.2.1, 1.2.2. Do not change `version` or `runtimeVersion` in `app.json` by hand.
 
 ## Releasing (one run per release)
 

@@ -16,6 +16,9 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: write
+
 concurrency:
   group: ota-update
   cancel-in-progress: false
@@ -60,10 +63,15 @@ jobs:
           node -e "
             const e = require('./app.json').expo;
             const id = e.extra && e.extra.eas && e.extra.eas.projectId;
+            if (typeof e.runtimeVersion !== 'string') { console.error('::error::app.json: runtimeVersion must be the APK version, e.g. \"1.1.0\"'); process.exit(1); }
             if (!e.updates || e.updates.enabled === false || !id || e.updates.url !== 'https://u.expo.dev/' + id) {
               console.error('::error::app.json: updates must be enabled with url https://u.expo.dev/<extra.eas.projectId>'); process.exit(1);
             }
-            console.log('Runtime', e.version, '- project', id);"
+            console.log('Runtime', e.runtimeVersion, '- project', id);"
+
+      - name: Set the update's version (the last number goes up)
+        id: version
+        run: echo "version=$(node scripts/version.mjs ota)" >> "$GITHUB_OUTPUT"
 
       - name: Publish to the production channel
         env:
@@ -75,6 +83,15 @@ jobs:
           npx --yes eas-cli@latest branch:create production --non-interactive || true
           npx --yes eas-cli@latest channel:create production --non-interactive || true
           npx --yes eas-cli@latest channel:edit production --branch production --non-interactive
-          npx --yes eas-cli@latest update --branch production --platform android --message "$MESSAGE" --non-interactive
+          npx --yes eas-cli@latest update --branch production --platform android --message "${{ steps.version.outputs.version }}: $MESSAGE" --non-interactive
           echo "--- The production channel now serves:"
           npx --yes eas-cli@latest channel:view production --non-interactive
+
+      - name: Save the new version
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.json
+          git commit -m "OTA update ${{ steps.version.outputs.version }}"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

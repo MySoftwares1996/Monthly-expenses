@@ -5,6 +5,10 @@ name: Build APK
 # Only needed when something under modules/, plugins/ or app.json changed (or the version went up); every other change goes
 # out with "Publish OTA update" (docs/OTA_UPDATES.md).
 #
+# Versions (src/versionCore.js): every APK raises the middle number (1.0.x -> 1.1.0 -> 1.2.0) and gets that version as its
+# runtime version and a new versionCode; OTA updates then raise the last number (1.1.1, 1.1.2). The new version is committed
+# back to the branch after a good build.
+#
 # Signing needs four repository secrets (Settings > Secrets and variables > Actions):
 #   ANDROID_KEYSTORE_BASE64   the keystore file, base64-encoded
 #   ANDROID_KEYSTORE_PASSWORD the store password
@@ -13,6 +17,9 @@ name: Build APK
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -60,6 +67,10 @@ jobs:
       - name: Code check, accessibility, native check and tests
         run: npm run verify
 
+      - name: Set the APK version (the middle number goes up)
+        id: version
+        run: echo "version=$(node scripts/version.mjs apk)" >> "$GITHUB_OUTPUT"
+
       - name: Generate the Android project
         run: npx expo prebuild -p android --no-install --clean
         env:
@@ -81,7 +92,7 @@ jobs:
 
       - name: Name the APK
         run: |
-          v=$(node -p "require('./app.json').expo.version")
+          v=${{ steps.version.outputs.version }}
           mkdir -p out
           cp android/app/build/outputs/apk/release/app-release.apk "out/monthly-expenses-$v.apk"
           ls -la out
@@ -91,3 +102,12 @@ jobs:
           name: monthly-expenses-apk
           path: out/*.apk
           retention-days: 30
+
+      - name: Save the new version
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.json
+          git commit -m "APK ${{ steps.version.outputs.version }}"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
