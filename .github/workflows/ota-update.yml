@@ -70,5 +70,11 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           MESSAGE: ${{ inputs.message }}
         run: |
+          # The channel the APK asks for ("production") must serve the branch we publish to. Create the branch and the channel if they
+          # are missing, then point the channel at the branch whatever it pointed at before (an existing channel may point elsewhere).
+          npx --yes eas-cli@latest branch:create production --non-interactive || true
           npx --yes eas-cli@latest channel:create production --non-interactive || true
-          npx --yes eas-cli@latest update --channel production --platform android --message "$MESSAGE" --non-interactive
+          npx --yes eas-cli@latest channel:edit production --branch production --non-interactive
+          npx --yes eas-cli@latest update --branch production --platform android --message "$MESSAGE" --non-interactive
+          echo "--- The production channel now serves:"
+          npx --yes eas-cli@latest channel:view production --non-interactive
