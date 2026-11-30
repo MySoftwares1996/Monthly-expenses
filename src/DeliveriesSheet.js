@@ -19,7 +19,7 @@ import { DUES_ACCOUNT } from './links';
 import {
   PRESETS, UNITS, DAY_LETTERS, DAY_NAMES, dayKey, monthKeyOf, shiftMonth, monthLabel, monthSummary, itemLine, billText, fmtQty, money, setMark, clearMark, skipRange, plannedQty, presetItem, parseKey,
 } from './deliveryCore';
-import { addItem, updateItem, removeItem, markPaid, unmarkPaid, paymentOf, startFor } from './deliveryActions';
+import { addItem, updateItem, removeItem, markPaid, unmarkPaid, paymentOf, startFor, dayBefore, withOutstandingAsOf, recordPayment } from './deliveryActions';
 
 const toStr = (v) => (v === undefined || v === null ? '' : String(v));
 
@@ -36,6 +36,7 @@ export default function DeliveriesSheet({ visible, onClose, data, update }) {
   const [other, setOther] = useState('');          // "Other..." amount typed for a day
   const [awayFor, setAwayFor] = useState(null);    // { item, from, to }
   const [payFor, setPayFor] = useState(null);      // { item, amount, account }
+  const [oweFor, setOweFor] = useState(null);      // { asOf, amount }: "Outstanding as on ..." typed on its own
   const d = data.deliveries || { items: [], marks: {} };
   const accounts = data.expenses?.accounts || [];
   const summary = useMemo(() => monthSummary(d, mk, todayKey), [d, mk, todayKey]);
@@ -55,14 +56,19 @@ export default function DeliveriesSheet({ visible, onClose, data, update }) {
   const openAdd = (presetKey) => {
     const p = presetItem(presetKey, today);
     const st = startFor(data, today);
-    setForm({ id: null, name: p.name, emoji: p.emoji, unit: p.unit, qty: toStr(p.qty), alt: toStr(p.alt), price: '', days: p.days, start: st.start, carried: st.carried });
+    setForm({ id: null, name: p.name, emoji: p.emoji, unit: p.unit, qty: toStr(p.qty), alt: toStr(p.alt), price: '', days: p.days, start: st.start, carried: st.carried, owe: '', oweDate: dayBefore(st.start) });
   };
   const openEdit = (item) => setForm({ id: item.id, name: item.name, emoji: item.emoji, unit: item.unit, qty: toStr(item.qty), alt: toStr(item.alt), price: toStr(item.price), days: item.days, start: item.start, carried: false });
   const saveForm = () => {
     const input = { name: form.name, emoji: form.emoji, unit: form.unit, qty: form.qty, alt: form.alt, price: form.price, days: form.days, start: form.start };
     const res = form.id ? updateItem(d, form.id, input, today) : addItem(d, input, today);
     if (res.error) return alertTr('Cannot save', res.error);
-    update((db) => ({ ...db, deliveries: (form.id ? updateItem(db.deliveries, form.id, input, today) : addItem(db.deliveries, input, today)).deliveries }));
+    const oweOn = !form.id && String(form.owe).trim() !== '';
+    if (oweOn && !(Number(form.owe) >= 0)) return alertTr('Cannot save', 'Enter the amount you owe as a number.');
+    update((db) => {
+      const next = { ...db, deliveries: (form.id ? updateItem(db.deliveries, form.id, input, today) : addItem(db.deliveries, input, today)).deliveries };
+      return oweOn ? (withOutstandingAsOf(next, form.oweDate, Number(form.owe), today).db || next) : next;
+    });
     setForm(null);
   };
   const deleteItem = () => alertTr(trf('Remove {name}?', { name: form.name }), 'Its days and payments go with it, and so do the entries it made.', [
@@ -109,6 +115,7 @@ export default function DeliveriesSheet({ visible, onClose, data, update }) {
             const planned = plannedQty(item, todayKey);
             const todayState = m.days.find((x) => x.key === todayKey);
             const marked = !!(d.marks?.[todayKey] || {})[item.id];
+            const before = !!fromMonth && mk < fromMonth;       // a month the tool did not count: its payment is an ordinary transfer
             return (
               <View key={item.id} style={{ backgroundColor: k.group, borderRadius: k.radius, borderWidth: k.dark ? 0 : 1, borderColor: k.sep, padding: 12, marginBottom: 8 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -152,7 +159,7 @@ export default function DeliveriesSheet({ visible, onClose, data, update }) {
                   <Chip tone="blue" label="Away: skip several days" onPress={() => setAwayFor({ item, from: todayKey, to: todayKey })} />
                   {pay
                     ? <Chip tone="good" label={`✓ ${trf('Paid {amt} on {date}', { amt: inr(pay.amount), date: new Date(pay.at).toLocaleDateString([], { day: 'numeric', month: 'short' }) })}`} onPress={() => alertTr('Take this payment back?', 'The money goes back to the account it came from and the month is owed again.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Take back', style: 'destructive', onPress: () => save((x) => unmarkPaid(x, mk, item.id)) }])} />
-                    : <Chip selected label={`Mark ${label} paid`} onPress={() => setPayFor({ item, amount: toStr(m.amount || m.projectedAmount), account: payFrom[0] ? payFrom[0].id : null })} />}
+                    : <Chip selected label={before ? `Record a payment for ${label}` : `Mark ${label} paid`} onPress={() => setPayFor({ item, amount: toStr(before ? owed || '' : m.amount || m.projectedAmount), account: payFrom[0] ? payFrom[0].id : null, plain: before })} />}
                 </ChipRow>
               </View>
             );
@@ -161,6 +168,7 @@ export default function DeliveriesSheet({ visible, onClose, data, update }) {
           <ChipRow wrap style={{ marginBottom: 6 }}>
             <Chip tone="blue" label="＋ Add another" onPress={() => openAdd('other')} />
             <Chip tone="blue" label="Share the bill" onPress={share} />
+            <Chip tone="blue" label="Outstanding as on…" onPress={() => { const o = d.outstanding; setOweFor({ asOf: o ? o.asOf : dayKey(new Date(today.getFullYear(), today.getMonth(), 0, 12)), amount: o ? String(o.amount) : '' }); }} />
           </ChipRow>
           <Text style={{ color: k.secondary, fontSize: t.fs(12), lineHeight: t.fs(16), marginBottom: 8 }}>{tr('Days you do not mark count as received at the usual amount, so only skips and different amounts need a tap. After month end, mark the month paid: the money moves from the account you pay from, and the bill under Accounts > Bills to pay clears.')}</Text>
         </>
@@ -197,7 +205,7 @@ export default function DeliveriesSheet({ visible, onClose, data, update }) {
       </Sheet>
 
       {/* Pay the month */}
-      <Sheet visible={!!payFor} onClose={() => setPayFor(null)} title={payFor ? `Mark ${label} paid` : ''}>
+      <Sheet visible={!!payFor} onClose={() => setPayFor(null)} title={payFor ? (payFor.plain ? `Payment for ${label}` : `Mark ${label} paid`) : ''}>
         {!!payFor && (
           <View>
             <Field label={`${tr('Amount paid')} (₹)`} keyboardType="decimal-pad" value={payFor.amount} onChangeText={(v) => setPayFor({ ...payFor, amount: v.replace(/[^0-9.]/g, '') })} />
@@ -207,11 +215,36 @@ export default function DeliveriesSheet({ visible, onClose, data, update }) {
               <Chip label="Outside the app" selected={!payFor.account} onPress={() => setPayFor({ ...payFor, account: null })} />
             </ChipRow>
             <Text style={{ color: k.secondary, fontSize: t.fs(12), marginBottom: 10 }}>{tr('The money moves from that account into Milk & Water (to pay), and what you owed is cleared.')}</Text>
-            <IosButton title="Mark paid" disabled={!(Number(payFor.amount) > 0)} onPress={() => {
+            <IosButton title={payFor.plain ? 'Record payment' : 'Mark paid'} disabled={!(Number(payFor.amount) > 0)} onPress={() => {
+              if (payFor.plain) {
+                const pr = recordPayment(data, payFor.amount, payFor.account, new Date(), `Milk & Water · ${label}`);
+                if (pr.error) return alertTr('Cannot save', pr.error);
+                update((db) => recordPayment(db, payFor.amount, payFor.account, new Date(), `Milk & Water · ${label}`).db || db);
+                setPayFor(null);
+                return undefined;
+              }
               const r = markPaid(d, mk, payFor.item.id, payFor.amount, payFor.account, new Date());
               if (r.error) return alertTr('Cannot save', r.error);
               save((x) => markPaid(x, mk, payFor.item.id, payFor.amount, payFor.account, new Date()).deliveries);
               setPayFor(null);
+              return undefined;
+            }} />
+          </View>
+        )}
+      </Sheet>
+
+      {/* Outstanding as on a date, typed on its own */}
+      <Sheet visible={!!oweFor} onClose={() => setOweFor(null)} title="Outstanding as on…">
+        {!!oweFor && (
+          <View>
+            <Field label={`${tr('Amount you owe')} (₹)`} keyboardType="decimal-pad" value={oweFor.amount} onChangeText={(v) => setOweFor({ ...oweFor, amount: v.replace(/[^0-9.]/g, '') })} placeholder="0" />
+            <DateTimeField label="As on" mode="date" value={new Date(`${oweFor.asOf}T12:00:00`).toISOString()} onChange={(v) => v && setOweFor({ ...oweFor, asOf: dayKey(new Date(v)) })} />
+            <Text style={{ color: k.secondary, fontSize: t.fs(12), marginBottom: 10 }}>{tr('What you still owe for Milk & Water up to that date. Entries after it add to it and payments take it off; the entries themselves stay as they are.')}</Text>
+            <IosButton title="Save" disabled={!(Number(oweFor.amount) >= 0 && oweFor.amount !== '')} onPress={() => {
+              const r = withOutstandingAsOf(data, oweFor.asOf, Number(oweFor.amount), new Date());
+              if (r.error) return alertTr('Cannot save', r.error);
+              update((db) => withOutstandingAsOf(db, oweFor.asOf, Number(oweFor.amount), new Date()).db || db);
+              setOweFor(null);
             }} />
           </View>
         )}
@@ -232,6 +265,13 @@ export default function DeliveriesSheet({ visible, onClose, data, update }) {
               {DAY_NAMES.map((n, i) => <Chip key={n} label={n} selected={form.days.includes(i)} onPress={() => setForm({ ...form, days: form.days.includes(i) ? form.days.filter((x) => x !== i) : [...form.days, i].sort() })} />)}
             </ChipRow>
             <DateTimeField label="Counting from" mode="date" value={new Date(`${form.start}T12:00:00`).toISOString()} onChange={(v) => v && setForm({ ...form, start: dayKey(new Date(v)) })} />
+            {!form.id && (
+              <>
+                <Field label={`${tr('Outstanding as on')} ${parseKey(form.oweDate || form.start).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })} (₹, ${tr('optional')})`} keyboardType="decimal-pad" value={form.owe} onChangeText={(v) => setForm({ ...form, owe: v.replace(/[^0-9.]/g, '') })} placeholder="0" />
+                <DateTimeField label="Outstanding as on (date)" mode="date" value={new Date(`${form.oweDate || form.start}T12:00:00`).toISOString()} onChange={(v) => v && setForm({ ...form, oweDate: dayKey(new Date(v)) })} />
+                <Text style={{ color: k.secondary, fontSize: t.fs(12), marginBottom: 10 }}>{tr('What you still owe for Milk & Water up to that date, this month\'s included. It becomes the amount under Accounts > Bills to pay; days from the counting date add to it, and a payment takes it off.')}</Text>
+              </>
+            )}
             {form.carried && <Text style={{ color: k.secondary, fontSize: t.fs(12), marginBottom: 10 }}>{tr('This month\'s Milk & Water is already in your accounts (it came from your old app), so counting starts next month and nothing is doubled.')}</Text>}
             <IosButton title="Save" onPress={saveForm} />
             {!!form.id && <Pressable accessibilityRole="button" onPress={deleteItem} style={{ paddingVertical: 14, alignItems: 'center' }}><Text style={{ color: k.red, fontSize: t.fs(15), fontWeight: '600' }}>{tr('Remove this item')}</Text></Pressable>}

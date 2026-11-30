@@ -1,4 +1,4 @@
-import { addItem, updateItem, removeItem, markPaid, unmarkPaid, paymentOf } from '../../src/deliveryActions.js';
+import { addItem, updateItem, removeItem, markPaid, unmarkPaid, paymentOf, withOutstandingAsOf, dayBefore, recordPayment } from '../../src/deliveryActions.js';
 import { setMark, clearMark, skipRange, presetItem, monthSummary, dayKey } from '../../src/deliveryCore.js';
 import { syncLinkedEntries, DUES_ACCOUNT } from '../../src/links.js';
 import { accountSummaries, ALL_MONTHS } from '../../src/expenseFilter.js';
@@ -55,4 +55,23 @@ export async function run({ ck, section }) {
   ck('November already came in: the tool starts clean in December, nothing is doubled', mixed.deliveries.duesFrom === '2026-12' && balOf(mixed, DUES_ACCOUNT.id) === -2520);
   ck('another tool\'s entry stays as an ordinary entry', mixed.expenses.txns.some((x) => x.id === 'o2' && !x.link));
   ck('with nothing set up, entries from the old Milk & Water stay as ordinary ones', (() => { const r = syncLinkedEntries({ ...old, expenses: { ...old.expenses, txns: [{ ...old.expenses.txns[0], link: { src: 'delivery', key: 'day:1' } }] } }, now); return r.expenses.txns.length === 1 && !r.expenses.txns[0].link; })());
+
+  section('Milk & Water: outstanding as on a date');
+  ck('the day before the counting date', dayBefore('2026-12-01') === '2026-11-30' && dayBefore('2026-03-01') === '2026-02-28' && dayBefore('x') === '');
+  const o = clone(old);
+  o.expenses.accounts.push({ id: 'csv_milk2', name: 'Other', kind: 'bank', opening: 0 });
+  const second = addItem(o.deliveries, { ...input, start: '2026-12-01' }, now);
+  const withItem = syncLinkedEntries({ ...o, deliveries: second.deliveries }, now);
+  const set = withOutstandingAsOf(withItem, '2026-11-30', 3520, now);
+  ck('outstanding as on 30/11/2026 = ₹3,520 shows as owed exactly, whatever the imported entries add up to', !set.error && balOf(set.db, DUES_ACCOUNT.id) === -3520);
+  ck('the entries are not touched; the date and amount are remembered', set.db.expenses.txns.length === withItem.expenses.txns.length && set.db.deliveries.outstanding.asOf === '2026-11-30' && set.db.deliveries.outstanding.amount === 3520);
+  const dec = syncLinkedEntries(set.db, new Date(2026, 11, 3, 12, 0, 0));
+  ck('December\'s days then add to it: 3 days of ₹90 = ₹3,790', balOf(dec, DUES_ACCOUNT.id) === -(3520 + 270));
+  const plain = recordPayment(dec, 3520, 'bank', new Date(2026, 11, 3, 13), 'Milk & Water · November 2026', new Date(2026, 11, 3, 13));
+  ck('paying the outstanding (a month the tool did not count) is an ordinary transfer: it clears just that, once', !plain.error && balOf(plain.db, DUES_ACCOUNT.id) === -270 && balOf(plain.db, 'bank') === balOf(dec, 'bank') - 3520);
+  const paidDec = syncLinkedEntries({ ...plain.db, deliveries: markPaid(plain.db.deliveries, '2026-12', second.item.id, 270, 'bank', new Date(2026, 11, 3, 14)).deliveries }, new Date(2026, 11, 3, 14, 0, 0));
+  ck('then December, paid through the tool, clears the rest', balOf(paidDec, DUES_ACCOUNT.id) === 0);
+  ck('a payment of nothing is refused', !!recordPayment(dec, 0).error);
+  ck('zero is allowed; a bad date or amount is refused in words', withOutstandingAsOf(withItem, '2026-11-30', 0, now).db && !!withOutstandingAsOf(withItem, 'x', 5, now).error && !!withOutstandingAsOf(withItem, '2026-11-30', -1, now).error);
+  ck('no Milk & Water yet: asks to add it first', /Add Milk/.test(withOutstandingAsOf(clone(base), '2026-11-30', 5, now).error));
 }

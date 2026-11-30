@@ -5,6 +5,8 @@
  * db.deliveries: { items, marks, paid: { 'YYYY-MM': { [itemId]: { amount, at, account } } }, duesFrom: 'YYYY-MM' }
  */
 import { makeItem } from './deliveryCore';
+import { ensureDuesAccount, DUES_ACCOUNT } from './links';
+import { effectOn } from './accountTxnCore';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -85,4 +87,59 @@ export function startFor(db, now = new Date()) {
   if (!carried) return { start: `${mk}-${p2(now.getDate())}`, carried: false };
   const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   return { start: `${next.getFullYear()}-${p2(next.getMonth() + 1)}-01`, carried: true };
+}
+
+const dayKeyOfIso = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; };
+/** The day before a 'YYYY-MM-DD' key (the default "outstanding as on" date of an item that counts from `start`). */
+export function dayBefore(key) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''));
+  if (!m) return '';
+  const d = new Date(+m[1], +m[2] - 1, +m[3] - 1, 12);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * db with "Milk & Water (to pay)" showing that you owed `amount` AS ON `asOf` ('YYYY-MM-DD'): the account's opening figure is moved so that the
+ * entries up to that day plus the opening make exactly -amount. Entries after that day (the tool's days from 1 December, a payment) then move it
+ * on. The entries themselves are not touched. Returns { db } or { error }.
+ */
+export function withOutstandingAsOf(db, asOf, amount, now = new Date()) {
+  const a = r2(amount);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(asOf)) || !(a >= 0)) return { error: 'Enter the amount you owe, and the date.' };
+  const fixed = ensureDuesAccount(db, now);
+  const accounts = (fixed.expenses && fixed.expenses.accounts) || [];
+  const acct = accounts.find((x) => x.id === DUES_ACCOUNT.id);
+  if (!acct) return { error: 'Add Milk & Water first.' };
+  let upTo = 0;
+  for (const x of fixed.expenses.txns || []) {
+    if (!x || x.needsReview) continue;
+    const e = effectOn(x, acct.id);
+    if (e && dayKeyOfIso(x.at) && dayKeyOfIso(x.at) <= asOf) upTo += e;
+  }
+  const opening = r2(-a - upTo);
+  return {
+    db: {
+      ...fixed,
+      expenses: { ...fixed.expenses, accounts: accounts.map((x) => (x.id === acct.id ? { ...x, opening, balanceAt: new Date(now).toISOString(), balanceFrom: 'typed' } : x)) },
+      deliveries: { ...fixed.deliveries, outstanding: { asOf, amount: a } },
+    },
+  };
+}
+
+/**
+ * A payment for a month the tool did not count (before its counting date, or the "outstanding as on" amount): an ordinary transfer from
+ * `account` (null = from outside the app's accounts) into "Milk & Water (to pay)". The month stays as it is; only what is owed goes down.
+ */
+export function recordPayment(db, amount, account = null, at = new Date(), label = 'Milk & Water', now = new Date()) {
+  const a = r2(amount);
+  if (!(a > 0)) return { error: 'Enter the amount paid.' };
+  const fixed = ensureDuesAccount(db, now);
+  const accounts = (fixed.expenses && fixed.expenses.accounts) || [];
+  if (!accounts.some((x) => x.id === DUES_ACCOUNT.id)) return { error: 'Add Milk & Water first.' };
+  const from = account && accounts.some((x) => x.id === account) ? account : null;
+  const txn = {
+    id: `pay_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, type: 'transfer', amount: a, at: new Date(at).toISOString(), account: from, toAccount: DUES_ACCOUNT.id,
+    mode: 'Bank Transfer', party: `Paid: ${label}`, note: '', isExpense: false, category: 'Transfer', sub: null, tags: [], attachments: [], source: 'manual', needsReview: false,
+  };
+  return { db: { ...fixed, expenses: { ...fixed.expenses, txns: [txn, ...(fixed.expenses.txns || [])] } } };
 }
