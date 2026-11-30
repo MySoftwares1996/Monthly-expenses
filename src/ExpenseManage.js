@@ -15,6 +15,9 @@ import { tr, trf } from './i18n';
 import { SOURCES } from './optionSources';
 import { ALL_MONTHS, accountSummaries } from './expenseFilter';
 import BalanceSheet from './BalanceSheet';
+import AccountsSetupSheet from './AccountsSetupSheet';
+import { Chip as KitChip, ChipRow as KitChipRow } from './kit/Chip';
+import { withGuessedKinds } from './accountSetupCore';
 import AccountTxnSheet from './AccountTxnSheet';
 import { updatedWords } from './balanceCore';
 import { AccountCard, AddAccountCard, AccountsGroupCard, AccountsSummary } from './ExpensesAccountsTab';
@@ -74,6 +77,7 @@ export default function ManageTab({ data, update, onEditAccount, onOpenEntry, on
   const [addItem, setAddItem] = useState(null);   // { key, title, name }
   const [item, setItem] = useState(null);         // { key, title, value, name, used }
   const [txFor, setTxFor] = useState(null);       // the account whose transactions are shown
+  const [setupOpen, setSetupOpen] = useState(false);   // "Set up accounts": types and balances after a CSV import
   const [balFor, setBalFor] = useState(null);     // the bank or credit card account whose balance is being updated
   const ex = data.expenses || {};
   const accounts = useMemo(() => accountRows(data), [data]);
@@ -145,6 +149,11 @@ export default function ManageTab({ data, update, onEditAccount, onOpenEntry, on
   return (
     <View>
       {cards && !!accounts.length && <AccountsSummary balance={summary.balance} toPay={summary.toPay} spent={summary.spent} count={accounts.length} />}
+      {cards && (
+        <KitChipRow wrap style={{ marginBottom: 2 }}>
+          <KitChip tone="blue" label="Set up accounts" onPress={() => { update((db) => withGuessedKinds(db).db); setSetupOpen(true); }} />
+        </KitChipRow>
+      )}
       {!cards && <Small style={{ marginBottom: 14, ...(t.ios ? { marginHorizontal: t.iosTok.inset } : null) }}>Your banks, cards and categories in one place. What you change here shows in every list when you add an entry.</Small>}
 
       {showAccounts && ACCOUNT_GROUPS.map((g) => {
@@ -219,6 +228,8 @@ export default function ManageTab({ data, update, onEditAccount, onOpenEntry, on
             )}          </View>
         );
       })}
+
+      <AccountsSetupSheet visible={setupOpen} onClose={() => setSetupOpen(false)} data={data} update={update} />
 
       <Sheet visible={!!addAcct} onClose={() => setAddAcct(null)} title={addAcct?.kind === 'credit card' ? 'Add credit card' : addAcct?.kind === 'bank' ? 'Add bank' : 'Add cash or wallet'}>
         {!!addAcct && (

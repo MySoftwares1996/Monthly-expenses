@@ -940,7 +940,7 @@ export default function Expenses({ navigation, route }) {
       if (!res.txns.length) return alertTr('Nothing new to import', `${tr('No new transactions found.')}${dupNote}${skippedNote}`);
       alertTr(
         'Import transactions',
-        `${trf(res.txns.length === 1 ? 'Add {n} transaction?' : 'Add {n} transactions?', { n: res.txns.length })}${dupNote}${skippedNote}`,
+        `${trf(res.txns.length === 1 ? 'Add {n} transaction?' : 'Add {n} transactions?', { n: res.txns.length })}${dupNote}${skippedNote}\n\n${tr('After importing, open Accounts > Set up accounts to match each account\'s type and balance.')}`,
         [
           { text: 'Cancel' },
           {

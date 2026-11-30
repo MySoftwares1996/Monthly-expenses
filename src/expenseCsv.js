@@ -17,6 +17,7 @@
 import { uid } from './storeCore';
 import { quiet } from './errorLog';
 import { parseCsvRows } from './csv';
+import { inferKind } from './accountSetupCore';
 
 export const EXPENSE_CSV_COLUMNS = [
   'Date', 'Time', 'Type', 'Amount', 'Party', 'Main category', 'Category', 'Sub-category',
@@ -192,7 +193,7 @@ export function csvRowsToExpenses(rows = [], { accounts = [], existing = [] } = 
     if (!name) return null;
     const hit = accts.find((a) => norm(a.name) === norm(name) || a.id === name);
     if (hit) return hit.id;
-    const acct = { id: uid(), name: String(name).trim().replace(/\s+/g, ' '), kind: /cash/i.test(name) ? 'cash' : 'bank', opening: 0 };
+    const acct = { id: uid(), name: String(name).trim().replace(/\s+/g, ' '), kind: inferKind(name), opening: 0 };
     accts.push(acct);
     return acct.id;
   };
