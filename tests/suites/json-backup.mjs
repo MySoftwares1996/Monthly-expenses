@@ -1,4 +1,4 @@
-import { parseBackupText, backupSummary, restoreBackup, backupFileName, LOCKED_BACKUP, JSON_BACKUP_SECTIONS } from '../../src/jsonBackupCore.js';
+import { parseBackupText, backupSummary, restoreBackup, restoreImpact, backupFileName, LOCKED_BACKUP, JSON_BACKUP_SECTIONS } from '../../src/jsonBackupCore.js';
 import { buildBackup } from '../../src/backup.js';
 import { DEFAULT_DB } from '../../src/storeCore.js';
 
@@ -31,4 +31,9 @@ export async function run({ ck, section }) {
   const wide = clone(rich); wide.steps = { stepGoal: 1 }; wide.notes = { items: [{ id: 'n', text: 'x' }] };
   const w = restoreBackup(clone(base), { app: 'Monthly_Expenses', data: buildBackup(wide).data }, 'replace');
   ck('a bigger backup from the older app: only expenses and settings are taken', JSON.stringify(w.notes) === JSON.stringify(base.notes) && JSON.stringify(w.steps) === JSON.stringify(base.steps) && w.expenses.txns.length === 2);
+
+  section('JSON backup: what restoring would do');
+  const imp = restoreImpact(mine, ok.backup);
+  ck('Replace would delete the entries here that the backup lacks; Add would bring the ones it has', imp.mine === 2 && imp.inBackup === 2 && imp.lost === 1 && imp.added === 1);
+  ck('an empty app loses nothing', restoreImpact(clone(base), ok.backup).lost === 0 && restoreImpact(clone(base), ok.backup).added === 2);
 }

@@ -37,6 +37,18 @@ export function backupSummary(backup) {
   return { entries: Array.isArray(ex.txns) ? ex.txns.length : 0, accounts: Array.isArray(ex.accounts) ? ex.accounts.length : 0, exportedAt: backup && backup.exportedAt || '' };
 }
 
+/**
+ * What restoring would do to what is here: { mine (entries here), inBackup, lost (entries here that the backup does not have: "Replace everything" would
+ * delete them), added (entries the backup has that are not here: "Add what is missing" would bring them) }.
+ */
+export function restoreImpact(db, backup) {
+  const here = Array.isArray(db && db.expenses && db.expenses.txns) ? db.expenses.txns : [];
+  const there = backup && backup.data && backup.data.expenses && Array.isArray(backup.data.expenses.txns) ? backup.data.expenses.txns : [];
+  const hereIds = new Set(here.map((x) => x && x.id));
+  const thereIds = new Set(there.map((x) => x && x.id));
+  return { mine: here.length, inBackup: there.length, lost: here.filter((x) => x && !thereIds.has(x.id)).length, added: there.filter((x) => x && !hereIds.has(x.id)).length };
+}
+
 /** The backup cut down to what this app keeps (expenses and settings only), then applied: 'merge' adds what is missing, 'replace' overwrites. */
 export function restoreBackup(db, backup, mode = 'merge') {
   const data = {};

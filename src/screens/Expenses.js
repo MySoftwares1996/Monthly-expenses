@@ -15,7 +15,7 @@ import { normaliseAppearance, SHORT_APPEARANCES } from '../nightModeCore';
 import { addSampleData, removeSampleData, hasSampleData } from '../sampleData';
 import AppUpdate from '../AppUpdate';
 import { saveJsonBackup, pickJsonBackupText, withPhotosRestored } from '../jsonBackup';
-import { parseBackupText, backupSummary, restoreBackup } from '../jsonBackupCore';
+import { parseBackupText, backupSummary, restoreBackup, restoreImpact } from '../jsonBackupCore';
 import ExpensesRing from '../ExpensesRing';
 import FilterTabMulti from '../FilterTabMulti';
 import { emptyFilters, activeCountOf } from '../multiFilterCore';
@@ -972,6 +972,7 @@ export default function Expenses({ navigation, route }) {
       const parsed = parseBackupText(text);
       if (parsed.error) return alertTr('Cannot restore', parsed.error);
       const sum = backupSummary(parsed.backup);
+      const impact = restoreImpact(data, parsed.backup);
       const when = sum.exportedAt ? new Date(sum.exportedAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       const apply = async (mode) => {
         try {
@@ -982,11 +983,11 @@ export default function Expenses({ navigation, route }) {
       };
       alertTr(
         'Restore backup',
-        `${when ? `${trf('Backup from {date}', { date: when })}: ` : ''}${trf('{n} entries, {a} accounts.', { n: sum.entries, a: sum.accounts })}\n\n${tr('Add what is missing keeps everything you have here. Replace everything makes this app match the backup.')}`,
+        `${when ? `${trf('Backup from {date}', { date: when })}: ` : ''}${trf('{n} entries, {a} accounts.', { n: sum.entries, a: sum.accounts })}\n${trf('Here now: {n} entries.', { n: impact.mine })}\n\n${tr('Add what is missing keeps everything you have here and adds')} ${impact.added}. ${tr('Replace everything makes this app match the backup')}${impact.lost > 0 ? `: ${trf('{n} entries here are not in the backup and would be deleted.', { n: impact.lost })}` : '.'}`,
         [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Add what is missing', onPress: () => apply('merge') },
-          { text: 'Replace everything', style: 'destructive', onPress: () => alertTr('Replace everything?', 'Entries and accounts that are not in the backup will be gone from this app.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Replace', style: 'destructive', onPress: () => apply('replace') }]) },
+          { text: 'Replace everything', style: 'destructive', onPress: () => alertTr('Replace everything?', impact.lost > 0 ? trf('{n} entries that are not in the backup will be gone from this app, and income or transfers among them change your balances. Add what is missing is safer.', { n: impact.lost }) : 'Entries and accounts that are not in the backup will be gone from this app.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Replace', style: 'destructive', onPress: () => apply('replace') }]) },
         ],
       );
     } catch (e) { alertTr('Restore failed', e.message); }
