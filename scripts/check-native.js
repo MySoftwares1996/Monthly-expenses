@@ -140,7 +140,8 @@ if (fs.existsSync(manPath)) {
     if (cls.startsWith('android.')) continue;
     if (!declaredClasses.has(cls)) problems.push(`MANIFEST declares ${cls} but no such class exists`);
   }
-  if (/foregroundServiceType/.test(man) && !/FOREGROUND_SERVICE_/.test(man)) {
+  // A type other than shortService needs its FOREGROUND_SERVICE_* permission (shortService needs none).
+  if (/foregroundServiceType="(?!shortService")/.test(man) && !/FOREGROUND_SERVICE_/.test(man)) {
     problems.push('MANIFEST foregroundServiceType set but no matching FOREGROUND_SERVICE_* permission');
   }
 }

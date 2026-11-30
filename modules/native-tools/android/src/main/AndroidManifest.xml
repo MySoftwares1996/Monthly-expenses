@@ -1,15 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
-  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-  <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
   <!-- Screen time: Android's "Usage access" (the person turns it on in Settings) and the names of the apps used. -->
-  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
-  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
   <!--
     The apps that appear on the home screen are visible to Screen time without QUERY_ALL_PACKAGES, which the Play build
     leaves out (Google Play allows it only for a few kinds of app). Every app a person opens and uses has a launcher entry.
@@ -27,7 +22,6 @@
     full screen when the device is locked or asleep, instead of only ever
     showing a heads-up banner - see AlarmReceiver's own doc comment.
   -->
-  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
   <application>
     <!--
@@ -42,14 +36,14 @@
       android:enabled="true"
       android:exported="false"
       android:stopWithTask="false"
-      android:foregroundServiceType="health|shortService" />
+      android:foregroundServiceType="shortService" />
 
     <!-- Plays a ringing task alarm (looping sound + vibration) until it is answered. -->
     <service
       android:name="expo.modules.nativetools.AlarmRingService"
       android:enabled="true"
       android:exported="false"
-      android:foregroundServiceType="mediaPlayback|shortService" />
+      android:foregroundServiceType="shortService" />
 
     <!-- The Snooze / Done buttons on the ringing notification: no screen, hands the action to the app. -->
     <activity
