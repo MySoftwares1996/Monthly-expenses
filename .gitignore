@@ -4,3 +4,4 @@ node_modules/
 .expo/
 *.keystore
 *.jks
+modules/*/android/build/
