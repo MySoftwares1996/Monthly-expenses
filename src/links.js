@@ -166,6 +166,7 @@ export function medicineEntries(db) {
 export const DUES_ACCOUNT = { id: 'acct_dues_deliveries', name: 'Milk & Water (to pay)', kind: 'payable', opening: 0, auto: true };
 export const isLiability = (a) => /credit|payable/i.test(String(a?.kind || ''));
 const MAX_DUE_MONTHS = 24;
+const MAX_DAY_MONTHS = 36;   // how far back the tool's days are listed in Transactions
 
 /**
  * db with the deliveries' dues account when something with a price is delivered (same db otherwise), and deliveries.duesFrom:
@@ -217,8 +218,11 @@ export function deliveryEntries(db, now = new Date()) {
   const today = dayKeyOfDate(now); const thisMonth = monthKeyOf(now);
   const starts = (d.items || []).map((x) => String(x.start || '').slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m));
   let mk = starts.length ? starts.sort()[0] : thisMonth;
-  const oldest = [shiftMonth(thisMonth, -(MAX_DUE_MONTHS - 1)), /^\d{4}-\d{2}$/.test(String(d.duesFrom || '')) ? d.duesFrom : thisMonth].sort().pop();
+  const duesFrom = /^\d{4}-\d{2}$/.test(String(d.duesFrom || '')) ? d.duesFrom : thisMonth;
+  const oldest = shiftMonth(thisMonth, -(MAX_DAY_MONTHS - 1));
   if (mk < oldest) mk = oldest;
+  // Days that already came in as ordinary entries (from the older app) on the dues account are not entered twice.
+  const plainDays = new Set((db.expenses?.txns || []).filter((x) => x && !x.link && x.account === DUES_ACCOUNT.id && x.type === 'spend').map((x) => dayOf(x.at)));
   // The spend for each item's month: what was delivered so far, or what was paid for it when that is more (a month paid at its
   // month-end amount shows that amount, the same as Milk & Water says). So the spend and the payment always agree.
   const paidOf = (pmk, itemId) => { const p = d.paid?.[pmk]?.[itemId]; return p && num(p.amount) > 0 && dayAt(p.at) ? p : null; };
@@ -234,13 +238,16 @@ export function deliveryEntries(db, now = new Date()) {
   for (const { mk: smk, item, days, delivered } of spends.values()) {
     const p = paidOf(smk, item.id);
     const label = `${clean(item.name) || 'Delivery'} · ${monthLabel(smk)}`;
+    const settled = smk < duesFrom;      // a month before the tool took over: its days are listed, but it is not owed again (see backfillAdjust)
     // Each delivered day is its own spend ON that day (so Today and the 7-day bars show only that day's milk), all owed to the dues account.
     for (const x of days) {
+      if (plainDays.has(x.key)) continue;
       out.push(spendEntry({ src: 'delivery', key: `day:${x.key}:${item.id}`, at: dayAt(x.key), amount: r2(x.qty * x.price), account: DUES_ACCOUNT.id,
         party: clean(item.name) || 'Delivery', category: 'Bills', tag: 'delivery', note: `${r2(x.qty)} ${clean(item.unit) || ''}`.trim() + (p ? ' · month paid' : ' · not paid yet') }));
     }
     // A month paid at more than what was delivered (its month-end amount): the rest is one more spend, so the spend and the payment agree.
     const rest = r2(Math.max(0, (p ? num(p.amount) : 0) - delivered));
+    if (settled) continue;
     if (rest > 0) {
       const at = smk === thisMonth ? dayAt(today) : new Date(new Date(dayAt(`${shiftMonth(smk, 1)}-01`)).getTime() - 86400000).toISOString();
       out.push(spendEntry({ src: 'delivery', key: `due:${smk}:${item.id}`, at, amount: rest, account: DUES_ACCOUNT.id, party: label, category: 'Bills', tag: 'delivery', note: 'Rest of the paid bill' }));
@@ -328,13 +335,30 @@ export const settlementsInUse = (db) => (db?.expenses?.settlements || []).length
  * record was missing, which silently removed spending, income and transfers; now they stay, and only their link goes, so they are ordinary
  * entries that can be edited and deleted. The same db comes back when nothing changed.
  */
+/**
+ * The tool lists the days of months before it took over (they show in Transactions), but those months were settled before: the dues account's
+ * opening moves by exactly what those days add, so its balance (and the "outstanding as on" figure) does not change. The sum counted so far is
+ * kept on the account (backfill), so each sync moves the opening only by the difference.
+ */
+function backfillAdjust(db, want) {
+  const from = /^\d{4}-\d{2}$/.test(String(db.deliveries?.duesFrom || '')) ? `${db.deliveries.duesFrom}-01` : '';
+  const sum = from ? r2(want.filter((w) => w.link.src === 'delivery' && w.link.key.startsWith('day:') && dayOf(w.at) < from).reduce((s, w) => s + num(w.amount), 0)) : 0;
+  const acct = (db.expenses.accounts || []).find((a) => a.id === DUES_ACCOUNT.id);
+  if (!acct) return db;
+  const had = num(acct.backfill);
+  if (Math.abs(sum - had) < 0.005) return db;
+  const accounts = db.expenses.accounts.map((a) => (a.id === DUES_ACCOUNT.id ? { ...a, opening: r2(num(a.opening) + (sum - had)), backfill: sum } : a));
+  return { ...db, expenses: { ...db.expenses, accounts } };
+}
+
 export function syncLinkedEntries(db0, now = new Date()) {
   if (!db0 || typeof db0 !== 'object' || !db0.expenses || !Array.isArray(db0.expenses.txns)) return db0;
   const milk = deliveriesInUse(db0);
-  const db = milk ? ensureDuesAccount(db0, now) : db0;
+  let db = milk ? ensureDuesAccount(db0, now) : db0;
   const managed = { delivery: milk, loan: loansInUse(db), split: settlementsInUse(db) };
   const want = [...(managed.delivery ? deliveryEntries(db, now) : []), ...(managed.loan ? loanEntries(db) : []), ...(managed.split ? splitEntries(db) : [])];
   const byKey = new Map(want.map((w) => [`${w.link.src}|${w.link.key}`, w]));
+  db = backfillAdjust(db, want);
   const txns = db.expenses.txns;
   let changed = false; const seen = new Set(); const next = [];
   for (const x of txns) {

@@ -20,6 +20,9 @@ import { refreshWidgets } from './src/widgets';
 import { runExpenseChores } from './src/expenseChores';
 import { smsReaderAvailableNow, captureNow, SMS_POLL_MS } from './src/smsCapture';
 import { loadStoreFlavor } from './src/storeFlavor';
+import { syncDeliveryReminders } from './src/deliveryNotify';
+import { takeDeliveryAnswers } from './src/deliveryAnswers';
+import { applyAnswers } from './src/deliveryCore';
 
 /** Runs fn a moment after start and again each time the app comes back to the front (the last booking wins). */
 const startup = {
@@ -61,6 +64,23 @@ function Root() {
     const run = () => runExpenseChores(() => expenseData.current, update).catch(quiet('App'));
     return bookOnStartAndFront(startup, AppState, 'expenseChores', run, 3800);
   }, [ready, data.expenses?.txns, data.expenses?.recurring, data.expenses?.budgets, data.expenses?.categoryBudgets, data.expenses?.dailyLimit, data.expenses?.weeklyBudget]); // eslint-disable-line react-hooks/exhaustive-deps -- update is stable
+
+  // Milk & Water: what was answered on the morning notice (received, another amount, skip) is marked on its day when the app opens or comes back
+  // to the front, and each marked day becomes its bill entry; the next days' reminders are booked again whenever the items or marks change.
+  useEffect(() => {
+    if (!ready) return undefined;
+    const take = async () => {
+      const answers = await takeDeliveryAnswers();
+      if (answers.length) update((db) => ({ ...db, deliveries: applyAnswers(db.deliveries, answers) }));
+    };
+    take().catch(quiet('App'));
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') take().catch(quiet('App')); });
+    return () => sub.remove();
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps -- update is stable
+  useEffect(() => {
+    if (!ready) return undefined;
+    return startup.schedule('deliveryReminders', () => syncDeliveryReminders(data.deliveries, data.settings?.ringtones?.attendance || 'default').catch(quiet('App')), 2500);
+  }, [ready, data.deliveries?.items, data.deliveries?.marks, data.deliveries?.quiet, data.settings?.ringtones]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The home-screen widget follows the saved data.
   useEffect(() => {

@@ -56,11 +56,11 @@ export default function DeliveriesSheet({ visible, onClose, data, update }) {
   const openAdd = (presetKey) => {
     const p = presetItem(presetKey, today);
     const st = startFor(data, today);
-    setForm({ id: null, name: p.name, emoji: p.emoji, unit: p.unit, qty: toStr(p.qty), alt: toStr(p.alt), price: '', days: p.days, start: st.start, carried: st.carried, owe: '', oweDate: dayBefore(st.start) });
+    setForm({ id: null, name: p.name, emoji: p.emoji, unit: p.unit, qty: toStr(p.qty), alt: toStr(p.alt), price: '', days: p.days, start: st.start, carried: st.carried, remind: true, time: p.time || '06:30', autoCount: false, owe: '', oweDate: dayBefore(st.start) });
   };
-  const openEdit = (item) => setForm({ id: item.id, name: item.name, emoji: item.emoji, unit: item.unit, qty: toStr(item.qty), alt: toStr(item.alt), price: toStr(item.price), days: item.days, start: item.start, carried: false });
+  const openEdit = (item) => setForm({ id: item.id, name: item.name, emoji: item.emoji, unit: item.unit, qty: toStr(item.qty), alt: toStr(item.alt), price: toStr(item.price), days: item.days, start: item.start, carried: false, remind: item.remind !== false, time: (item.times && item.times[0]) || item.time || '06:30', autoCount: item.autoCount !== false });
   const saveForm = () => {
-    const input = { name: form.name, emoji: form.emoji, unit: form.unit, qty: form.qty, alt: form.alt, price: form.price, days: form.days, start: form.start };
+    const input = { name: form.name, emoji: form.emoji, unit: form.unit, qty: form.qty, alt: form.alt, price: form.price, days: form.days, start: form.start, remind: form.remind, time: form.time, times: [form.time], autoCount: form.autoCount };
     const res = form.id ? updateItem(d, form.id, input, today) : addItem(d, input, today);
     if (res.error) return alertTr('Cannot save', res.error);
     const oweOn = !form.id && String(form.owe).trim() !== '';
@@ -263,6 +263,16 @@ export default function DeliveriesSheet({ visible, onClose, data, update }) {
             <Text style={{ color: k.secondary, fontSize: t.fs(12.5), marginBottom: 6 }}>{tr('Days it comes')}</Text>
             <ChipRow wrap style={{ marginBottom: 10 }}>
               {DAY_NAMES.map((n, i) => <Chip key={n} label={n} selected={form.days.includes(i)} onPress={() => setForm({ ...form, days: form.days.includes(i) ? form.days.filter((x) => x !== i) : [...form.days, i].sort() })} />)}
+            </ChipRow>
+            <Text style={{ color: k.secondary, fontSize: t.fs(12.5), marginBottom: 6 }}>{tr('A day counts as a bill')}</Text>
+            <ChipRow wrap style={{ marginBottom: 10 }}>
+              <Chip label="When I mark it received" selected={!form.autoCount} onPress={() => setForm({ ...form, autoCount: false })} />
+              <Chip label="Every day it is due" selected={!!form.autoCount} onPress={() => setForm({ ...form, autoCount: true })} />
+            </ChipRow>
+            <Text style={{ color: k.secondary, fontSize: t.fs(12.5), marginBottom: 6 }}>{tr('Daily reminder: received or not?')}</Text>
+            <ChipRow wrap style={{ marginBottom: 10 }}>
+              <Chip label="Off" selected={!form.remind} onPress={() => setForm({ ...form, remind: false })} />
+              {['06:00', '06:30', '07:00', '08:00', '09:00'].map((h) => <Chip key={h} label={h} selected={form.remind && form.time === h} onPress={() => setForm({ ...form, remind: true, time: h })} />)}
             </ChipRow>
             <DateTimeField label="Counting from" mode="date" value={new Date(`${form.start}T12:00:00`).toISOString()} onChange={(v) => v && setForm({ ...form, start: dayKey(new Date(v)) })} />
             {!form.id && (
