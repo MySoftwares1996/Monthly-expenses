@@ -92,17 +92,18 @@ const invTxns = (db) => db?.investments?.txns || [];
  * dueDay. Empty values remove them; on an account that is not a credit card they are all removed. Returns { error } for a bad value.
  */
 function applyCardFields(next, patch) {
-  const FIELDS = ['creditLimit', 'availableCredit', 'availableAsOf', 'statementDay', 'dueDay', 'paidDue'];
+  const FIELDS = ['creditLimit', 'availableCredit', 'availableAsOf', 'statementDay', 'dueDay', 'paidDue', 'outstandingAsOf', 'owedMode'];
   if (!/credit/i.test(String(next.kind || ''))) { for (const f of FIELDS) delete next[f]; return {}; }
   const money = (v) => Number(String(v).replace(/[, ₹]/g, ''));
-  for (const f of ['creditLimit', 'availableCredit']) {
+  for (const f of ['creditLimit', 'availableCredit', 'outstandingAsOf']) {
     if (patch[f] == null) continue;
     const raw = String(patch[f]).trim();
     if (!raw) { delete next[f]; continue; }
     const n = money(raw);
-    if (!Number.isFinite(n) || n < 0) return { error: f === 'creditLimit' ? 'Enter the total credit limit as a number.' : 'Enter the available credit as a number.' };
+    if (!Number.isFinite(n) || n < 0) return { error: f === 'creditLimit' ? 'Enter the total credit limit as a number.' : f === 'outstandingAsOf' ? 'Enter the outstanding amount as a number.' : 'Enter the available credit as a number.' };
     next[f] = Math.round(n * 100) / 100;
   }
+  if (patch.owedMode != null) { if (patch.owedMode === 'outstanding') next.owedMode = 'outstanding'; else delete next.owedMode; }
   if (patch.paidDue != null) { if (/^\d{4}-\d{2}-\d{2}$/.test(String(patch.paidDue))) next.paidDue = String(patch.paidDue); else delete next.paidDue; }
   if (patch.availableAsOf != null) { if (/^\d{4}-\d{2}-\d{2}$/.test(String(patch.availableAsOf))) next.availableAsOf = String(patch.availableAsOf); else delete next.availableAsOf; }
   for (const f of ['statementDay', 'dueDay']) {
@@ -113,6 +114,7 @@ function applyCardFields(next, patch) {
     if (!Number.isInteger(n) || n < 1 || n > 31) return { error: f === 'statementDay' ? 'The statement day is a day of the month, 1 to 31.' : 'The due day is a day of the month, 1 to 31.' };
     next[f] = n;
   }
+  if (next.owedMode === 'outstanding') { if (next.outstandingAsOf != null && !next.availableAsOf) { const d = new Date(); next.availableAsOf = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; } return {}; }
   if (next.creditLimit && next.availableCredit != null && next.availableCredit > next.creditLimit) return { error: 'The available credit cannot be more than the limit.' };
   if (next.creditLimit && next.availableCredit != null && !next.availableAsOf) { const d = new Date(); next.availableAsOf = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   return {};

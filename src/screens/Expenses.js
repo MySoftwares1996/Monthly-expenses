@@ -52,7 +52,8 @@ import { useAfterInteractions } from '../HomeMotion';
 import { rowSwipeActions } from '../expensesHomeCore';
 import { MonthSlide, IosTabFade, IconPop } from '../ExpensesMotion';
 import { SOURCES, normaliseOptions } from '../optionSources';
-import { creditSetup, cardAccountInfo, dueChoice, isBillPayment } from '../cardAccountCore';
+import { creditSetup, cardAccountInfo, dueChoice, isBillPayment, lastStatementDate } from '../cardAccountCore';
+import { cleanDay } from '../cardPlanCore';
 import { Chip as KitChip, ChipRow as KitChipRow } from '../kit/Chip';
 import { filterTxns, isEmptyFilter, isExcluded, filterByCounting, countSplit, ALL_MONTHS, scopeToMonth, monthsWithTxns, accountSummaries, splitForDelete } from '../expenseFilter';
 import { BarChart, ProgressBar, PALETTE } from '../charts';
@@ -329,6 +330,7 @@ const localDayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth(
 const acctDraft = (a) => ({
   id: a.id, name: a.name, kind: a.kind || 'bank', opening: String(a.opening ?? 0), last4: cleanLast4(a.last4),
   creditLimit: a.creditLimit != null ? String(a.creditLimit) : '', availableCredit: a.availableCredit != null ? String(a.availableCredit) : '',
+  outstandingAsOf: a.outstandingAsOf != null ? String(a.outstandingAsOf) : '', owedMode: a.owedMode === 'outstanding' ? 'outstanding' : 'available',
   availableAsOf: a.availableAsOf || localDayKey(), statementDay: a.statementDay ? String(a.statementDay) : '', dueDay: a.dueDay ? String(a.dueDay) : '', paidDue: a.paidDue || '',
 });
 const periodLabel = (mk) => (mk === ALL_MONTHS ? 'All months' : monthLabel(mk));
@@ -2129,18 +2131,37 @@ export default function Expenses({ navigation, route }) {
             )}            {editAcct.kind !== 'cash' && <Field label="Last digits (optional)" keyboardType="number-pad" maxLength={4} value={editAcct.last4 || ''} onChangeText={(v) => setEditAcct({ ...editAcct, last4: cleanLast4(v) })} placeholder="0985" />}
             {editAcct.kind !== 'cash' && <Small style={{ marginTop: -6, marginBottom: 12 }}>The last 4 digits of the account or card number. A bank message that shows them is filed under this account.</Small>}
             {editAcct.kind === 'credit card' && (() => {
-              const draft = { id: editAcct.id, kind: 'credit card', creditLimit: editAcct.creditLimit, availableCredit: editAcct.availableCredit, availableAsOf: editAcct.availableAsOf, opening: Number(editAcct.opening) || 0 };
+              const draft = { id: editAcct.id, kind: 'credit card', creditLimit: editAcct.creditLimit, availableCredit: editAcct.availableCredit, availableAsOf: editAcct.availableAsOf, outstandingAsOf: editAcct.outstandingAsOf, owedMode: editAcct.owedMode, opening: Number(editAcct.opening) || 0 };
               const setup = creditSetup(draft);
               const owedNow = setup ? Math.max(0, -accountSummaries([draft], data.expenses?.txns || [], ALL_MONTHS)[0].balance) : 0;
               return (
                 <View>
-                  <Field label="Total credit limit (₹)" keyboardType="decimal-pad" value={editAcct.creditLimit} onChangeText={(v) => setEditAcct({ ...editAcct, creditLimit: v.replace(/[^0-9.]/g, '') })} />
-                  <Field label="Available credit (₹)" keyboardType="decimal-pad" value={editAcct.availableCredit} onChangeText={(v) => setEditAcct({ ...editAcct, availableCredit: v.replace(/[^0-9.]/g, '') })} />
-                  <DateTimeField label="Available credit as on" mode="date" maximumDate={new Date()} value={new Date(`${editAcct.availableAsOf || localDayKey()}T12:00:00`).toISOString()} onChange={(v) => setEditAcct({ ...editAcct, availableAsOf: v ? localDayKey(new Date(v)) : localDayKey() })} />
+                  {/* How the amount to pay is entered: the available credit (limit minus it), or the OUTSTANDING on the statement's closing date. */}
+                  <Small style={{ marginBottom: 6 }}>{tr('Enter')}</Small>
+                  <KitChipRow wrap style={{ marginBottom: 8 }}>
+                    <KitChip label="Available credit" selected={editAcct.owedMode !== 'outstanding'} onPress={() => setEditAcct({ ...editAcct, owedMode: 'available' })} />
+                    <KitChip label="Outstanding on closing date" selected={editAcct.owedMode === 'outstanding'} onPress={() => {
+                      const sd = cleanDay(editAcct.statementDay);
+                      setEditAcct({ ...editAcct, owedMode: 'outstanding', ...(sd ? { availableAsOf: localDayKey(lastStatementDate(sd, new Date())) } : null) });   // the closing date: the last statement day
+                    }} />
+                  </KitChipRow>
+                  {editAcct.owedMode === 'outstanding' ? (
+                    <>
+                      <Field label="Outstanding on the closing date (₹)" keyboardType="decimal-pad" value={editAcct.outstandingAsOf} onChangeText={(v) => setEditAcct({ ...editAcct, outstandingAsOf: v.replace(/[^0-9.]/g, '') })} placeholder="0" />
+                      <DateTimeField label="Closing date" mode="date" maximumDate={new Date()} value={new Date(`${editAcct.availableAsOf || localDayKey()}T12:00:00`).toISOString()} onChange={(v) => setEditAcct({ ...editAcct, availableAsOf: v ? localDayKey(new Date(v)) : localDayKey() })} />
+                      <Field label="Total credit limit (₹, optional)" keyboardType="decimal-pad" value={editAcct.creditLimit} onChangeText={(v) => setEditAcct({ ...editAcct, creditLimit: v.replace(/[^0-9.]/g, '') })} />
+                    </>
+                  ) : (
+                    <>
+                      <Field label="Total credit limit (₹)" keyboardType="decimal-pad" value={editAcct.creditLimit} onChangeText={(v) => setEditAcct({ ...editAcct, creditLimit: v.replace(/[^0-9.]/g, '') })} />
+                      <Field label="Available credit (₹)" keyboardType="decimal-pad" value={editAcct.availableCredit} onChangeText={(v) => setEditAcct({ ...editAcct, availableCredit: v.replace(/[^0-9.]/g, '') })} />
+                      <DateTimeField label="Available credit as on" mode="date" maximumDate={new Date()} value={new Date(`${editAcct.availableAsOf || localDayKey()}T12:00:00`).toISOString()} onChange={(v) => setEditAcct({ ...editAcct, availableAsOf: v ? localDayKey(new Date(v)) : localDayKey() })} />
+                    </>
+                  )}
                   <View style={{ borderRadius: 14, padding: 12, marginBottom: 12, backgroundColor: blend(t.ios ? t.iosTok.blue : K.bar, 0.1, t.ios ? t.iosTok.group : t.surface) }}>
                     <Small>{tr('To pay now')}</Small>
                     <Text style={{ color: K.text, fontWeight: '800', fontSize: t.fs(22) }}>{setup ? inr(owedNow) : '—'}</Text>
-                    <Small style={{ marginTop: 2 }}>{tr(setup ? 'The limit minus the available credit on that date. After it, what you spend on this card is added and what you pay into it is taken off.' : 'Enter the limit and the available credit to see what you have to pay.')}</Small>
+                    <Small style={{ marginTop: 2 }}>{tr(setup ? (editAcct.owedMode === 'outstanding' ? 'The outstanding on the closing date. After it, what you spend on this card is added and what you pay into it is taken off.' : 'The limit minus the available credit on that date. After it, what you spend on this card is added and what you pay into it is taken off.') : (editAcct.owedMode === 'outstanding' ? 'Enter the outstanding amount on the statement\'s closing date to see what you have to pay.' : 'Enter the limit and the available credit to see what you have to pay.'))}</Small>
                   </View>
                   <Field label="Statement day (1-31)" keyboardType="number-pad" maxLength={2} value={editAcct.statementDay} onChangeText={(v) => setEditAcct({ ...editAcct, statementDay: v.replace(/[^0-9]/g, '') })} />
                   <Field label="Due day (1-31)" keyboardType="number-pad" maxLength={2} value={editAcct.dueDay} onChangeText={(v) => setEditAcct({ ...editAcct, dueDay: v.replace(/[^0-9]/g, '') })} />

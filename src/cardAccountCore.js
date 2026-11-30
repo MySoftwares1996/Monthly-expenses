@@ -2,6 +2,8 @@
  * Credit cards kept as Daily Expenses accounts (the Cards tool is separate and untouched). Pure, tested in tests/suites/card-accounts.mjs.
  *
  * A card account may carry:  creditLimit  (total limit, ₹)  ·  availableCredit (what was available, ₹)  ·  availableAsOf ('YYYY-MM-DD')
+ *                            or, instead of the available credit, owedMode 'outstanding' with outstandingAsOf (the OUTSTANDING on the statement's
+ *                            closing date, ₹; availableAsOf is then that closing date, and the limit is optional)
  *                            statementDay (1-31)  ·  dueDay (1-31)  ·  paidDue ('YYYY-MM-DD': the due date of a bill that is already paid)
  * The amount to pay is  limit - available  on that date, then every entry on the card AFTER that date counts: spends add to it,
  * payments into the card take it off (entries on or before the date are already inside the available credit).
@@ -23,6 +25,13 @@ export const isDayKey = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 export function creditSetup(a) {
   if (!isCreditCardAccount(a)) return null;
   const limit = num(a.creditLimit);
+  // "Outstanding as on the closing date": the amount owed on that day is typed directly; the limit is optional (then `limitKnown` is false).
+  const outstanding = num(a.outstandingAsOf);
+  if (a.owedMode === 'outstanding') {
+    if (String(a.outstandingAsOf ?? '').trim() === '' || !Number.isFinite(outstanding) || outstanding < 0 || !isDayKey(a.availableAsOf)) return null;   // a blank amount is not 0
+    const lim = limit > 0 ? Math.max(limit, outstanding) : outstanding;
+    return { limit: r2(lim), available: r2(lim - outstanding), asOf: a.availableAsOf, limitKnown: limit > 0, outstanding: r2(outstanding) };
+  }
   const available = num(a.availableCredit);
   if (!(limit > 0) || !Number.isFinite(available) || available < 0 || !isDayKey(a.availableAsOf)) return null;
   return { limit: r2(limit), available: r2(Math.min(available, limit)), asOf: a.availableAsOf };
@@ -121,7 +130,7 @@ export function cardAccountInfo(a, balance, now = new Date(), txns = null) {
   // With the entries known, the due date shown is that of a statement bill still to pay; a paid or finished bill leaves no due.
   const due = Array.isArray(txns) ? (bill && !bill.paid ? bill.due : null) : nextDue;
   return {
-    bill, nextDue, owed, limit: setup ? setup.limit : 0, available: setup ? r2(Math.max(0, setup.limit - owed)) : null,
+    bill, nextDue, owed, limit: setup && setup.limitKnown !== false ? setup.limit : 0, available: setup && setup.limitKnown !== false ? r2(Math.max(0, setup.limit - owed)) : null,
     statement, due, daysToStatement: statement ? daysBetween(now, statement) : null, daysToDue: due ? daysBetween(now, due) : null, setup: !!setup,
   };
 }

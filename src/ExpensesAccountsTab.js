@@ -36,7 +36,7 @@ export function AccountCard({ name, kindLabel, spent, balance, updated, tint, is
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={1} style={{ color: L.ink, fontSize: t.fs(14), fontWeight: '700' }}>{name}</Text>
           <CountText play={intro} text={`${tr('Spent')} ${inr(spent)} · ${kindLabel}`} numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(11.5), marginTop: 1 }} />
-          {!!card && card.setup && <Text numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(11.5) }}>{`${tr('Limit')} ${inr(card.limit)} · ${tr('Available')} ${inr(card.available)}`}</Text>}
+          {!!card && card.setup && card.limit > 0 && <Text numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(11.5) }}>{`${tr('Limit')} ${inr(card.limit)} · ${tr('Available')} ${inr(card.available)}`}</Text>}
           {!!card && !!card.due && (
             <Text numberOfLines={1} style={{ color: card.owed > 0 && card.daysToDue <= 3 ? L.danger : L.secondary, fontSize: t.fs(11.5), fontWeight: card.owed > 0 && card.daysToDue <= 3 ? '700' : '400' }}>
               {`${card.bill ? `${tr('Bill')} ${inr(card.bill.amount)} · ` : card.statement ? `${tr('Statement')} ${shortDay(card.statement)} · ` : ''}${tr('Due')} ${shortDay(card.due)} · ${card.daysToDue === 0 ? tr('Due today') : trf('in {n} days', { n: card.daysToDue })}`}
