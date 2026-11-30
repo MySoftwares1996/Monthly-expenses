@@ -222,7 +222,11 @@ export function deliveryEntries(db, now = new Date()) {
   const oldest = shiftMonth(thisMonth, -(MAX_DAY_MONTHS - 1));
   if (mk < oldest) mk = oldest;
   // Days that already came in as ordinary entries (from the older app) on the dues account are not entered twice.
-  const plainDays = new Set((db.expenses?.txns || []).filter((x) => x && !x.link && x.account === DUES_ACCOUNT.id && x.type === 'spend').map((x) => dayOf(x.at)));
+  const plain = new Map();     // day -> the ordinary spends on the dues account that day
+  for (const x of db.expenses?.txns || []) if (x && !x.link && x.account === DUES_ACCOUNT.id && x.type === 'spend') { const k = dayOf(x.at); if (!plain.has(k)) plain.set(k, []); plain.get(k).push(x); }
+  const sameWords = (a, b) => { const p = String(a || '').toLowerCase().trim(); const q = String(b || '').toLowerCase().trim(); return !!p && !!q && (p.includes(q) || q.includes(p)); };
+  // An ordinary entry is that day's milk when it has the item's name or the same amount; anything else on the account (another bill) is not.
+  const alreadyThere = (key, item, amt) => (plain.get(key) || []).some((x) => sameWords(x.party, item.name) || Math.abs(num(x.amount) - amt) < 0.005);
   // The spend for each item's month: what was delivered so far, or what was paid for it when that is more (a month paid at its
   // month-end amount shows that amount, the same as Milk & Water says). So the spend and the payment always agree.
   const paidOf = (pmk, itemId) => { const p = d.paid?.[pmk]?.[itemId]; return p && num(p.amount) > 0 && dayAt(p.at) ? p : null; };
@@ -241,7 +245,7 @@ export function deliveryEntries(db, now = new Date()) {
     const settled = smk < duesFrom;      // a month before the tool took over: its days are listed, but it is not owed again (see backfillAdjust)
     // Each delivered day is its own spend ON that day (so Today and the 7-day bars show only that day's milk), all owed to the dues account.
     for (const x of days) {
-      if (plainDays.has(x.key)) continue;
+      if (alreadyThere(x.key, item, r2(x.qty * x.price))) continue;
       out.push(spendEntry({ src: 'delivery', key: `day:${x.key}:${item.id}`, at: dayAt(x.key), amount: r2(x.qty * x.price), account: DUES_ACCOUNT.id,
         party: clean(item.name) || 'Delivery', category: 'Bills', tag: 'delivery', note: `${r2(x.qty)} ${clean(item.unit) || ''}`.trim() + (p ? ' · month paid' : ' · not paid yet') }));
     }
