@@ -3,16 +3,16 @@
  *
  * Kept as a tiny module with one in-memory flag so hot paths (a press, a list row, a transition, the blur check) read a
  * module variable and never React state. The flag is set when the saved data is ready and again whenever the setting
- * changes (src/store.js), and it starts ON: a phone that has not saved the setting yet is smooth. Pure (no React Native),
+ * changes (src/store.js), and it starts OFF (the mode is retired, see smoothFrom). Pure (no React Native),
  * so the numbers here are tested. What each switch turns off is listed in docs/ or the release note; the callers are
  * src/blurSafe.js, src/glass.js, src/themeData.js (shadows), src/ui.js (press, fade, count-up), src/motion.js and App.js.
  */
 
-let smooth = true;
+let smooth = false;
 const listeners = new Set();
 
-/** Whether the setting is on in a saved settings block: on unless it was switched off on purpose. */
-export const smoothFrom = (settings) => settings?.smoothMode !== false;
+/** Smooth and soft mode is retired: Ledger draws no shadows or blur, and the live motion (count-up, fly-up, pops, wiggle) always plays in full. A saved `smoothMode: true` is ignored. */
+export const smoothFrom = () => false;
 
 /** True while smooth mode is on. */
 export const isSmooth = () => smooth;

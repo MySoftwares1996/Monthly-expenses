@@ -2276,6 +2276,11 @@ export default function Expenses({ navigation, route }) {
             <KitChipRow wrap>
               {['system', 'light', 'dark'].map((key) => <KitChip key={key} label={SHORT_APPEARANCES[key]} selected={normaliseAppearance(data.settings?.appearance) === key} onPress={() => setLook({ appearance: key })} />)}
             </KitChipRow>
+            <Text style={{ color: t.iosTok.secondary, fontSize: t.fs(12.5), marginTop: 6 }}>{tr('Live motion')}</Text>
+            <KitChipRow wrap>
+              <KitChip label="Always animate" selected={data.settings?.motionMode !== 'follow'} onPress={() => setLook({ motionMode: 'always' })} />
+              <KitChip label="Follow phone" selected={data.settings?.motionMode === 'follow'} onPress={() => setLook({ motionMode: 'follow' })} />
+            </KitChipRow>
           </View>
         </IosGroup>
         <IosGroup title="Daily review" footer={review.enabled ? `Every day at ${review.time}: what you spent that day, and anything still to review or categorise.` : 'Off - no daily reminder.'}>

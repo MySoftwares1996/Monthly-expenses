@@ -162,10 +162,11 @@ function HeroCard({ label, isCurrent, spent, budget, income, perDay, showSafe, r
 function ListHead({ title, total, link, onLink }) {
   const t = useTheme();
   const L = useExpensesLook();
+  const shown = useCountUp(wholeRupees(total || 0));   // counts on to each new total, like the figures on the card
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 4, marginTop: 6 }}>
       <Text accessibilityRole="header" style={{ color: L.secondary, fontSize: t.fs(10.5), fontWeight: '700', letterSpacing: 0.7, textTransform: 'uppercase' }}>
-        {tr(title)}{total != null && <Text style={{ color: L.ink, fontVariant: ['tabular-nums'] }}>{` · ${inr(total)}`}</Text>}
+        {tr(title)}{total != null && <Text style={{ color: L.ink, fontVariant: ['tabular-nums'] }}>{` · ${inr(shown)}`}</Text>}
       </Text>
       {!!link && <Pressable accessibilityRole="button" accessibilityLabel={tr(link)} onPress={onLink} hitSlop={8} style={{ minHeight: 36, justifyContent: 'center' }}><Text style={{ color: L.blue, fontSize: t.fs(13), fontWeight: '600' }}>{`${tr(link)} ›`}</Text></Pressable>}
     </View>
@@ -183,7 +184,8 @@ export default function LedgerHome({ label, isCurrent, spent, budget, income, da
   const L = useExpensesLook();
   const showSafe = Number(budget) > 0 && isCurrent && daysLeft > 0;
   const fresh = useFreshIds(rows);
-  const [pos, setPos] = useState({ hero: null, list: null });
+  // Where the new entry's amount flies from and to, in this view's own space: the Today list's top, and the card's amount.
+  const [pos, setPos] = useState({ hero: null, section: 0, list: 0 });
   const flying = flyingEntry(rows, fresh);
   const shownToday = rows.slice(0, 6);
   const shownYesterday = yesterday.slice(0, 4);
@@ -217,6 +219,7 @@ export default function LedgerHome({ label, isCurrent, spent, budget, income, da
         </SlideInRight>
       )}
 
+      <View onLayout={(e) => { const { y } = e.nativeEvent.layout; setPos((p) => ({ ...p, section: y })); }}>
       <HomeRise index={2}>
         <ListHead title="Today" total={rows.length ? todayTotal(rows) : null} link="See all" onLink={onSeeAll} />
         <View onLayout={(e) => { const { y } = e.nativeEvent.layout; setPos((p) => ({ ...p, list: y })); }}>
@@ -232,7 +235,8 @@ export default function LedgerHome({ label, isCurrent, spent, budget, income, da
           </ListCard>
         </View>
       </HomeRise>
-      {flying && <FlyChip stamp={flying.id} text={`−${inr(wholeRupees(flying.amount))}`} fromY={pos.list} toY={pos.hero} color={L.blue} ink={L.onPrimary} />}
+      </View>
+      {flying && <FlyChip stamp={flying.id} text={`−${inr(wholeRupees(flying.amount))}`} fromY={pos.section + pos.list} toY={pos.hero} color={L.blue} ink={L.onPrimary} />}
 
       {shownYesterday.length > 0 && (
         <HomeRise index={3}>

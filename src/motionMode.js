@@ -1,18 +1,18 @@
 /**
- * "Animations" (Settings > Look and feel): follow the phone's Remove animations / Reduce motion switch (the default), or always show the
- * app's own animations. One in-memory flag like src/smoothMode.js, so hot paths read a module variable. It is set when the saved data is
+ * "Animations" (Expenses > Settings > Look): always show the app's own live motion (the default), or follow the phone's Remove animations /
+ * Reduce motion switch. One in-memory flag like src/smoothMode.js, so hot paths read a module variable. It is set when the saved data is
  * ready and whenever the setting changes (src/store.js). Pure (no React Native), tested in tests/suites/motion-mode.mjs.
  *
- *   settings.motionMode  'follow' (default: anything else counts as follow) | 'always'
+ *   settings.motionMode  'always' (default: anything else counts as always) | 'follow'
  */
 
 export const MOTION_MODES = ['follow', 'always'];
 
-let mode = 'follow';
+let mode = 'always';
 const listeners = new Set();
 
-/** The mode in a saved settings block: 'always' only when it was chosen on purpose. */
-export const motionModeFrom = (settings) => (settings?.motionMode === 'always' ? 'always' : 'follow');
+/** The mode in a saved settings block: 'always' (the live motion plays, the default) unless 'follow the phone' was chosen on purpose. */
+export const motionModeFrom = (settings) => (settings?.motionMode === 'follow' ? 'follow' : 'always');
 
 /** The current mode. */
 export const getMotionMode = () => mode;

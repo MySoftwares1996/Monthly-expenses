@@ -66,8 +66,10 @@ export const DEFAULT_DB = {
     lookStyleChosen: false,    // true once the person picks a style, so a saved 'clean' is a choice and not the old default
     // Settings > Look > Reduce transparency: solid panels and a plain background instead of the glass look (src/glass.js).
     reduceTransparency: false,
-    // Settings > Look > Smooth and soft mode (default ON): no real blur, a plain background, light shadows, shorter and gentler motion (src/smoothMode.js).
-    smoothMode: true,
+    // Smooth and soft mode is retired (src/smoothMode.js): the live motion always plays in full.
+    smoothMode: false,
+    // Settings > Look > Animations: 'always' (the app's own live motion, the default) or 'follow' (the phone's Remove animations switch).
+    motionMode: 'always',
     glassBlur: true,           // Settings > Look and feel > Glass blur: real blur behind the iOS look's floating bar (src/blurSafe.js); off = the see-through bar
     // The drawn signature (a small PNG) kept for signing PDFs in the editor; empty until one is drawn.
     signature: '',
