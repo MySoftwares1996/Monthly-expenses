@@ -5,3 +5,4 @@ node_modules/
 *.keystore
 *.jks
 modules/*/android/build/
+.native-cache/
