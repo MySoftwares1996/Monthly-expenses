@@ -14,6 +14,8 @@ import LedgerHome, { HeroCard } from '../LedgerHome';
 import { normaliseAppearance, SHORT_APPEARANCES } from '../nightModeCore';
 import { addSampleData, removeSampleData, hasSampleData } from '../sampleData';
 import AppUpdate from '../AppUpdate';
+import { saveJsonBackup, pickJsonBackupText, withPhotosRestored } from '../jsonBackup';
+import { parseBackupText, backupSummary, restoreBackup } from '../jsonBackupCore';
 import ExpensesRing from '../ExpensesRing';
 import FilterTabMulti from '../FilterTabMulti';
 import { emptyFilters, activeCountOf } from '../multiFilterCore';
@@ -953,6 +955,38 @@ export default function Expenses({ navigation, route }) {
         ],
       );
     } catch (e) { alertTr('Import failed', e.message); }
+  };
+
+  // The JSON backup: save a file (entries, accounts with their types and balances, budgets, receipts, settings), or restore one by adding
+  // what is missing or replacing everything. A backup locked with an account key cannot be opened here (src/jsonBackupCore.js).
+  const saveBackupFile = async () => {
+    try { await saveJsonBackup(data); } catch (e) { alertTr('Backup failed', e.message); }
+  };
+  const restoreBackupFile = async () => {
+    try {
+      const text = await pickJsonBackupText();
+      if (text == null) return;
+      const parsed = parseBackupText(text);
+      if (parsed.error) return alertTr('Cannot restore', parsed.error);
+      const sum = backupSummary(parsed.backup);
+      const when = sum.exportedAt ? new Date(sum.exportedAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+      const apply = async (mode) => {
+        try {
+          const restored = await withPhotosRestored(parsed.backup);
+          update((db) => restoreBackup(db, restored, mode));
+          alertTr('Restored', trf('{n} entries and {a} accounts are in this backup.', { n: sum.entries, a: sum.accounts }));
+        } catch (e) { alertTr('Restore failed', e.message); }
+      };
+      alertTr(
+        'Restore backup',
+        `${when ? `${trf('Backup from {date}', { date: when })}: ` : ''}${trf('{n} entries, {a} accounts.', { n: sum.entries, a: sum.accounts })}\n\n${tr('Add what is missing keeps everything you have here. Replace everything makes this app match the backup.')}`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Add what is missing', onPress: () => apply('merge') },
+          { text: 'Replace everything', style: 'destructive', onPress: () => alertTr('Replace everything?', 'Entries and accounts that are not in the backup will be gone from this app.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Replace', style: 'destructive', onPress: () => apply('replace') }]) },
+        ],
+      );
+    } catch (e) { alertTr('Restore failed', e.message); }
   };
 
   const deletePlan = useMemo(
@@ -2327,7 +2361,10 @@ export default function Expenses({ navigation, route }) {
           <IosRow icon="list" tint="indigo" title="Categories & tags" onPress={() => { setSetOpen(false); setMoreSheet('lists'); }} />
           <IosRow icon="search" tint="orange" title="Merchant rules" onPress={() => { setSetOpen(false); setMoreSheet('rules'); }} />
           <IosRow icon="bell" tint="red" title="Repeating expenses" onPress={() => { setSetOpen(false); setMoreSheet('repeat'); }} />
-          <IosRow icon="cloud" tint="blue" title="Backup (Google Drive)" onPress={() => { setSetOpen(false); navigation.navigate('Settings', { topic: 'backup' }); }} />
+        </IosGroup>
+        <IosGroup title="Backup" footer="A plain JSON file with your entries, accounts, budgets, receipt photos and settings. Save it somewhere safe; restore it here or on a new phone.">
+          <IosRow icon="cloud" tint="blue" title="Save backup file (JSON)" onPress={saveBackupFile} />
+          <IosRow icon="download" tint="green" title="Restore from a backup file" onPress={restoreBackupFile} />
         </IosGroup>
         <IosGroup title="Data">
           <IosRow icon="download" tint="green" title="Export CSV" onPress={exportCsv} />
