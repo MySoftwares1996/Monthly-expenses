@@ -7,5 +7,7 @@ import { glassBox } from './glassCore';
 
 export const panel = (t, radius) => {
   if (t.glassy && t.flat === false) return glassBox(t, { radius: radius || t.iosTok.radius || 26 });
-  return { backgroundColor: t.iosTok.group, borderRadius: radius || t.iosTok.radius };
+  const k = t.iosTok;
+  // Ledger: a hairline round the card on the light grey page (dark: the card colour alone separates).
+  return { backgroundColor: k.group, borderRadius: radius || k.radius, ...(k.ledger && !k.dark ? { borderWidth: 1, borderColor: k.sep } : null) };
 };

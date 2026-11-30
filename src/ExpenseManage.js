@@ -17,7 +17,7 @@ import { ALL_MONTHS, accountSummaries } from './expenseFilter';
 import BalanceSheet from './BalanceSheet';
 import AccountTxnSheet from './AccountTxnSheet';
 import { updatedWords } from './balanceCore';
-import { AccountCard, AddAccountCard } from './ExpensesAccountsTab';
+import { AccountCard, AddAccountCard, AccountsGroupCard, AccountsSummary } from './ExpensesAccountsTab';
 import { cardAccountInfo } from './cardAccountCore';
 import { accountCardFigures } from './expensesHomeCore';
 import { cleanLast4, accountSubtitle } from './expensesStageBCore';
@@ -128,8 +128,23 @@ export default function ManageTab({ data, update, onEditAccount, onOpenEntry, on
   const pos = item ? listRows(data, item.key).findIndex((o) => o.value === item.value) : -1;
   const count = item ? listRows(data, item.key).length : 0;
 
+  // The summary card (Accounts tab): money in the accounts, what is owed on cards and credit, and this month's spend.
+  const summary = useMemo(() => {
+    let balanceSum = 0; let toPay = 0; let spent = 0;
+    for (const a of accounts) {
+      const bal = balance[a.id] ?? a.opening ?? 0;
+      const f = accountCardFigures(a, ex.txns || [], figureMonth);
+      const c = cardAccountInfo(a, bal, new Date(), ex.txns || []);
+      spent += f.spent || 0;
+      if (a.kind === 'credit card' || a.kind === 'payable') toPay += c && c.setup ? c.owed : Math.max(0, -bal);
+      else balanceSum += bal;
+    }
+    return { balance: balanceSum, toPay, spent };
+  }, [accounts, balance, ex.txns, figureMonth]);
+
   return (
     <View>
+      {cards && !!accounts.length && <AccountsSummary balance={summary.balance} toPay={summary.toPay} spent={summary.spent} count={accounts.length} />}
       {!cards && <Small style={{ marginBottom: 14, ...(t.ios ? { marginHorizontal: t.iosTok.inset } : null) }}>Your banks, cards and categories in one place. What you change here shows in every list when you add an entry.</Small>}
 
       {showAccounts && ACCOUNT_GROUPS.map((g) => {
@@ -140,6 +155,7 @@ export default function ManageTab({ data, update, onEditAccount, onOpenEntry, on
             <Head title={g.title} add={cards ? null : g.add || null} onAdd={() => setAddAcct({ kind: g.kinds[0], name: '', opening: '' })} />
             {cards ? (
               <View>
+                {!!rows.length && <AccountsGroupCard>
                 {rows.map((a, accIndex) => {
                   const f = accountCardFigures(a, ex.txns || [], figureMonth);
                   const card = cardAccountInfo(a, balance[a.id] ?? a.opening ?? 0, new Date(), ex.txns || []);
@@ -151,6 +167,7 @@ export default function ManageTab({ data, update, onEditAccount, onOpenEntry, on
                       onRefresh={() => setBalFor(a)} onAdd={() => onAddFor && onAddFor(a)} />
                   );
                 })}
+                </AccountsGroupCard>}
                 {!!g.add && <AddAccountCard label={tr(g.add)} onPress={() => setAddAcct({ kind: g.kinds[0], name: '', opening: '' })} />}
               </View>
             ) : t.ios ? (

@@ -11,7 +11,9 @@ import { inr } from './store';
 import { useExpensesLook } from './expensesLook';
 import { initialOf } from './expensesHomeCore';
 import { StaggerItem } from './kit';
+import { Chip } from './kit/Chip';
 import { useIntroOnce, CountText } from './HomeMotion';
+import { useCountUp } from './iosMotion';
 
 const shortDay = (d) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
@@ -20,38 +22,40 @@ export function AccountCard({ name, kindLabel, spent, balance, updated, tint, is
   const L = useExpensesLook();
   const intro = useIntroOnce('expenses-accounts');          // the figures count up once per start
   const panel = L.bank[tint % L.bank.length];
-  // One compact row (simpler, the owner's "my style" go-ahead): a coloured initial, the name with this month's spend, the balance.
+  const owing = card && card.setup ? card.owed > 0 : balance < 0;
+  // Ledger: one 52 dp row of the group's list: a 28 dp coloured initial, the name with what was spent this month, the balance.
   return (
     <StaggerItem index={index}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: L.card, borderRadius: L.radius ? L.radius - 6 : 18, borderWidth: L.border ? 1 : 0, borderColor: L.border, marginBottom: 8, paddingLeft: 12, minHeight: 64, shadowColor: L.shadow, shadowOpacity: L.shadowOpacity != null ? L.shadowOpacity / 1.4 : 0.05, shadowRadius: 6, shadowOffset: { width: 0, height: 1 }, elevation: L.elevation ?? 1 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52 }}>
+      {index > 0 && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 38, right: 0, height: 1, backgroundColor: L.hair }} />}
       <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${kindLabel}. ${tr('Spent this month')} ${inr(spent)}. ${tr('Balance')} ${inr(balance)}`} onPress={onPress}
-        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 10 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: panel, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-          <Text style={{ color: L.ink, fontSize: t.fs(17), fontWeight: '800' }}>{initialOf(name)}</Text>
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}>
+        <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: panel, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+          <Text style={{ color: L.ink, fontSize: t.fs(13), fontWeight: '800' }}>{initialOf(name)}</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ color: L.ink, fontSize: t.fs(15.5), fontWeight: '700' }}>{name}</Text>
-          <CountText play={intro} text={`${tr('Spent')} ${inr(spent)} · ${kindLabel}`} numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(12.5), marginTop: 1 }} />
-          {!!card && card.setup && <Text numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(12.5), marginTop: 1 }}>{`${tr('Limit')} ${inr(card.limit)} · ${tr('Available')} ${inr(card.available)}`}</Text>}
+          <Text numberOfLines={1} style={{ color: L.ink, fontSize: t.fs(14), fontWeight: '700' }}>{name}</Text>
+          <CountText play={intro} text={`${tr('Spent')} ${inr(spent)} · ${kindLabel}`} numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(11.5), marginTop: 1 }} />
+          {!!card && card.setup && <Text numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(11.5) }}>{`${tr('Limit')} ${inr(card.limit)} · ${tr('Available')} ${inr(card.available)}`}</Text>}
           {!!card && !!card.due && (
-            <Text numberOfLines={1} style={{ color: card.owed > 0 && card.daysToDue <= 3 ? L.danger : L.secondary, fontSize: t.fs(12.5), marginTop: 1, fontWeight: card.owed > 0 && card.daysToDue <= 3 ? '700' : '400' }}>
+            <Text numberOfLines={1} style={{ color: card.owed > 0 && card.daysToDue <= 3 ? L.danger : L.secondary, fontSize: t.fs(11.5), fontWeight: card.owed > 0 && card.daysToDue <= 3 ? '700' : '400' }}>
               {`${card.bill ? `${tr('Bill')} ${inr(card.bill.amount)} · ` : card.statement ? `${tr('Statement')} ${shortDay(card.statement)} · ` : ''}${tr('Due')} ${shortDay(card.due)} · ${card.daysToDue === 0 ? tr('Due today') : trf('in {n} days', { n: card.daysToDue })}`}
             </Text>
           )}
           {!!card && !card.due && !!card.bill && !!card.statement && (
-            <Text numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(12.5), marginTop: 1 }}>{`${tr('Bill paid')} · ${tr('Next statement')} ${shortDay(card.statement)}`}</Text>
+            <Text numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(11.5) }}>{`${tr('Bill paid')} · ${tr('Next statement')} ${shortDay(card.statement)}`}</Text>
           )}
         </View>
-        <View style={{ alignItems: 'flex-end', marginLeft: 8, marginRight: canRefresh || isCash ? 4 : 14 }}>
-          <CountText play={intro} text={card && card.setup ? inr(card.owed) : inr(balance)} numberOfLines={1} style={{ color: (card && card.setup ? card.owed > 0 : balance < 0) ? L.danger : L.ink, fontSize: t.fs(16), fontWeight: '800' }} />
-          {card && card.setup ? <Text numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(11) }}>{tr('To pay')}</Text> : !!updated && <Text numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(11) }}>{updated}</Text>}
+        <View style={{ alignItems: 'flex-end', marginLeft: 8 }}>
+          <CountText play={intro} text={card && card.setup ? inr(card.owed) : inr(balance)} numberOfLines={1} style={{ color: owing ? L.danger : L.ink, fontSize: t.fs(14), fontWeight: '800', fontVariant: ['tabular-nums'] }} />
+          {card && card.setup ? <Text numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(10.5) }}>{tr('To pay')}</Text> : !!updated && <Text numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(10.5) }}>{updated}</Text>}
         </View>
       </Pressable>
       {(canRefresh || isCash) && (
         <Pressable accessibilityRole="button" accessibilityLabel={isCash ? `${tr('Add')} ${name}` : `${tr('Update balance')}: ${name}`} onPress={isCash ? onAdd : onRefresh} hitSlop={6}
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: 6 }}>
-          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: L.chip, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: L.primary, fontSize: t.fs(16), fontWeight: '800' }}>{isCash ? '＋' : '⟳'}</Text>
+          style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: L.chip, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: L.primary, fontSize: t.fs(15), fontWeight: '800' }}>{isCash ? '＋' : '⟳'}</Text>
           </View>
         </Pressable>
       )}
@@ -60,16 +64,41 @@ export function AccountCard({ name, kindLabel, spent, balance, updated, tint, is
   );
 }
 
-/** The dashed "＋ Add account" card under a group. */
-export function AddAccountCard({ label, onPress }) {
+/** The accounts of one kind as one grouped list card (hairlines between rows). */
+export function AccountsGroupCard({ children }) {
+  const L = useExpensesLook();
+  return <View style={{ backgroundColor: L.card, borderRadius: L.radius, borderWidth: L.border ? 1 : 0, borderColor: L.border, paddingHorizontal: 12, marginBottom: 10 }}>{children}</View>;
+}
+
+/** The ink summary card of the Accounts tab: what is in the accounts, what is owed on cards, what was spent this month. */
+export function AccountsSummary({ balance = 0, toPay = 0, spent = 0, count = 0, label }) {
   const t = useTheme();
   const L = useExpensesLook();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      style={{ minHeight: 46, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: L.secondary, alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-      <Text style={{ color: L.primary, fontSize: t.fs(15), fontWeight: '800' }}>{`＋ ${label}`}</Text>
-    </Pressable>
+  const H = L.hero;
+  const balShown = inr(useCountUp(Math.round(balance)));
+  const owedShown = inr(useCountUp(Math.round(toPay)));
+  const spentShown = inr(useCountUp(Math.round(spent)));
+  const cell = (cap, val, first, danger) => (
+    <View style={{ flex: 1, paddingLeft: first ? 0 : 10, borderLeftWidth: first ? 0 : 1, borderLeftColor: H.hair }}>
+      <Text numberOfLines={1} style={{ color: H.dim, fontSize: t.fs(10.5) }}>{cap}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: danger ? H.over : H.ink, fontSize: t.fs(16), fontWeight: '800', marginTop: 1, fontVariant: ['tabular-nums'] }}>{val}</Text>
+    </View>
   );
+  return (
+    <View accessible accessibilityLabel={`${tr('In your accounts')} ${inr(balance)}. ${tr('To pay on cards')} ${inr(toPay)}. ${tr('Spent')} ${inr(spent)}`} style={{ backgroundColor: H.bg, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 10 }}>
+      <Text numberOfLines={1} style={{ color: H.dim, fontSize: t.fs(10.5), fontWeight: '700', letterSpacing: 0.7, textTransform: 'uppercase' }}>{`${count} ${tr(count === 1 ? 'account' : 'accounts')}${label ? ` · ${label}` : ''}`}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: H.ink, fontSize: t.fs(30), fontWeight: '800', letterSpacing: -0.6, marginTop: 2, fontVariant: ['tabular-nums'] }}>{balShown}</Text>
+      <View style={{ flexDirection: 'row', marginTop: 10, paddingTop: 9, borderTopWidth: 1, borderTopColor: H.hair }}>
+        {cell(tr('To pay on cards'), owedShown, true, toPay > 0)}
+        {cell(tr('Spent this month'), spentShown, false, false)}
+      </View>
+    </View>
+  );
+}
+
+/** "＋ Add bank" under a group: a small chip (30 dp, 44 dp to touch). */
+export function AddAccountCard({ label, onPress }) {
+  return <View style={{ flexDirection: 'row', marginBottom: 10 }}><Chip tone="blue" label={`＋ ${label}`} accessibilityLabel={label} onPress={onPress} /></View>;
 }
 
 export default AccountCard;

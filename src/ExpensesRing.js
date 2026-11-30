@@ -41,16 +41,16 @@ export default function ExpensesRing({ rows, total, label, onPick }) {
   const intro = useIntroOnce('expenses-ring');
   const progress = useDrawProgress(intro, 'ring');
   if (!segs.length) return null;
-  const size = 164; const c = size / 2; const r = 66; const w = 22;
+  const size = 128; const c = size / 2; const r = 52; const w = 16;
   const tint = (slot) => k.icons[SLOT_TINTS[slot % SLOT_TINTS.length]];
   return (
-    <View style={{ ...panel(t), padding: 16, marginBottom: 16 }}>
+    <View style={{ ...panel(t), padding: 10, marginBottom: 10 }}>
       <View accessible accessibilityLabel={`${tr('Spent')} ${inr(total)}. ${segs.map((s) => `${s.label} ${inr(s.value)}`).join(', ')}`} style={{ alignItems: 'center', justifyContent: 'center', height: size }}>
         <Svg width={size} height={size} style={{ position: 'absolute' }}>
           <Circle cx={c} cy={c} r={r} stroke={k.fill} strokeWidth={w} fill="none" />
           {drawnArcs(segs, progress).map((s) => <Path key={s.label} d={arcPath(c, c, r, s.start, Math.max(s.start, s.end - (progress < 1 ? 0 : 0.004)))} stroke={tint(s.slot)} strokeWidth={w} fill="none" />)}
         </Svg>
-        <CountText play={intro} text={inr(total)} style={{ color: k.label, fontSize: t.fs(22), fontWeight: '700' }} />
+        <CountText play={intro} text={inr(total)} style={{ color: k.label, fontSize: t.fs(18), fontWeight: '800' }} />
         <Text style={{ color: k.secondary, fontSize: t.fs(12) }}>{label}</Text>
       </View>
     </View>

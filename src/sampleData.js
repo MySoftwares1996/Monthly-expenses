@@ -11,9 +11,10 @@ export const SAMPLE_PREFIX = 'sample-';
 export const SAMPLE_BUDGET = 40000;
 
 const ACCOUNTS = [
-  { id: 'sample-hdfc', name: 'HDFC Bank', kind: 'bank', opening: 62000, sample: true },
+  { id: 'sample-hdfc', name: 'HDFC Bank', kind: 'bank', opening: 30000, sample: true },
   { id: 'sample-icici', name: 'ICICI card', kind: 'credit card', opening: 0, sample: true },
   { id: 'sample-paytm', name: 'Paytm', kind: 'wallet', opening: 1500, sample: true },
+  { id: 'sample-savings', name: 'Savings account', kind: 'bank', opening: 50000, sample: true },
 ];
 
 // The recent days, fixed: [days ago, hour, party, type, amount, main, category, account, tags]. Bills and salary come from the monthly generator.
@@ -61,8 +62,8 @@ const salaryFor = (y) => 38000 + Math.max(0, y - 2024) * 7000;
 /** The month `back` months before `now`'s: { y, m } (m 0-11). */
 const monthBack = (now, back) => { const d = new Date(now.getFullYear(), now.getMonth() - back, 1); return { y: d.getFullYear(), m: d.getMonth() }; };
 
-/** One earlier month's entries: bills, salary, groceries, food, transport and a few extras; dated within the month, never after `now`. */
-function monthEntries(y, m, now, tag) {
+/** One month's generated entries before money moves between accounts: bills, salary, groceries, food, transport and a few extras; never after `now`. */
+function rawMonth(y, m, now) {
   const r = rng(y * 100 + m + 7);
   const pick = (list) => list[Math.floor(r() * list.length)];
   const out = [];
@@ -87,10 +88,37 @@ function monthEntries(y, m, now, tag) {
   for (let i = 0; i < 2 + Math.floor(r() * 3); i++) { const [p, mn, c, lo, hi] = pick(MISC); add(3 + Math.floor(r() * 24), 16 + Math.floor(r() * 5), p, 'spend', roundTo(lo + r() * (hi - lo), 10), mn, c, pick(PAY)); }
   if (m === 11 || m === 4) add(20, 15, m === 11 ? 'Year-end trip' : 'Summer holiday', 'spend', roundTo(6500 + r() * 5000, 100), 'Wants', 'Travel', 'sample-icici');   // one bigger month a year, so a month can go over budget
   if (m % 3 === 0) add(15, 10, 'Savings interest', 'income', roundTo(380 + r() * 300, 10), null, 'Interest', 'sample-hdfc');
-  return out.map((e, i) => ({
+  return out;
+}
+
+const NAME = { 'sample-hdfc': 'HDFC Bank', 'sample-icici': 'ICICI card', 'sample-paytm': 'Paytm', 'sample-savings': 'Savings account', cash: 'Cash' };
+const sumOf = (list, f) => list.filter(f).reduce((a, e) => a + e.amount, 0);
+
+/**
+ * One month's entries, like real life: the card's bill for LAST month is paid from the bank on the 5th, the wallet and cash are topped up
+ * from the bank on the 1st (what they will spend), and what is left of the salary goes to the Savings account on the 27th. So no account
+ * runs far negative or piles up, and the current month's card spend shows as still to pay.
+ */
+function monthEntries(y, m, now, tag) {
+  const out = rawMonth(y, m, now);
+  const prev = monthBack(new Date(y, m, 1), 1);
+  const lastMonthCard = sumOf(rawMonth(prev.y, prev.m, now), (e) => e.type === 'spend' && e.account === 'sample-icici');
+  const walletUse = sumOf(out, (e) => e.type === 'spend' && e.account === 'sample-paytm');
+  const cashUse = sumOf(out, (e) => e.type === 'spend' && e.account === 'cash');
+  const transfers = [];
+  const move = (day, hour, from, to, amount, bill) => { if (amount > 0) transfers.push({ party: `${NAME[from]} → ${NAME[to]}`, type: 'transfer', amount, at: new Date(y, m, day, hour, 0, 0), main: null, category: 'Transfer', account: from, toAccount: to, tags: [], billPay: bill }); };
+  move(1, 9, 'sample-hdfc', 'sample-paytm', Math.ceil(walletUse / 100) * 100);
+  move(1, 9, 'sample-hdfc', 'cash', Math.ceil(cashUse / 100) * 100);
+  move(5, 10, 'sample-hdfc', 'sample-icici', lastMonthCard, true);
+  const hdfcIn = sumOf(out, (e) => e.type === 'income');
+  const hdfcOut = sumOf(out, (e) => e.type === 'spend' && e.account === 'sample-hdfc') + Math.ceil(walletUse / 100) * 100 + Math.ceil(cashUse / 100) * 100 + lastMonthCard;
+  move(27, 11, 'sample-hdfc', 'sample-savings', Math.max(0, Math.floor((hdfcIn - hdfcOut - 500) / 1000) * 1000));
+  const all = [...out, ...transfers.filter((e) => e.at.getTime() <= now.getTime())];
+  return all.map((e, i) => ({
     id: `${SAMPLE_PREFIX}${tag}${i + 1}`, sample: true, type: e.type, amount: e.amount, at: e.at.toISOString(), party: e.party,
     mode: 'UPI', account: e.account, isExpense: e.type === 'spend', main: e.main, sub: null, tags: e.tags, repeats: false, category: e.category, note: '', attachments: [],
     source: 'manual', needsReview: false,
+    ...(e.type === 'transfer' ? { toAccount: e.toAccount, ...(e.billPay ? { billPay: true } : {}), isExpense: false } : {}),
   }));
 }
 

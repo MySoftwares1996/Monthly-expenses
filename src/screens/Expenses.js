@@ -10,7 +10,7 @@ import ResetExpensesSheet from '../ResetExpensesSheet';
 import { requestTrackingPermissions, startTracking, openAppSettings } from '../tracker';
 import { countState, whereOf } from '../txnWhereCore';
 import ExpensesHome from '../ExpensesHome';
-import LedgerHome from '../LedgerHome';
+import LedgerHome, { HeroCard } from '../LedgerHome';
 import { normaliseAppearance, SHORT_APPEARANCES } from '../nightModeCore';
 import { addSampleData, removeSampleData, hasSampleData } from '../sampleData';
 import AppUpdate from '../AppUpdate';
@@ -145,8 +145,8 @@ function SectionHead({ title, right, rightIcon, onRight }) {
   if (t.ios) {
     // iOS: a small grey upper-case header above the group; the link on the right in system blue.
     return (
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 7, paddingHorizontal: k.inset }}>
-        <Text accessibilityRole="header" style={{ color: k.secondary, fontSize: t.fs(k.headerText), textTransform: 'uppercase', flexShrink: 1 }}>{tr(title)}</Text>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 5, paddingHorizontal: 4 }}>
+        <Text accessibilityRole="header" style={{ color: k.secondary, fontSize: t.fs(k.headerText), fontWeight: '700', letterSpacing: 0.7, textTransform: 'uppercase', flexShrink: 1 }}>{tr(title)}</Text>
         {!!right && <Pressable accessibilityRole="button" onPress={onRight} hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 28 }}>{!!rightIcon && <UiGlyph name={rightIcon} size={16} color={k.blue} />}<Text style={{ color: k.blue, fontSize: t.fs(k.headerText + 1) }}>{tr(right)}</Text></Pressable>}
       </Row>
     );
@@ -165,11 +165,11 @@ function SummaryStrip({ items }) {
   const K = usePal();
   const k = t.iosTok;
   return (
-    <View style={{ flexDirection: 'row', ...(t.ios ? { ...panel(t) } : glassBox(t, { radius: 22 })), paddingVertical: 14, marginBottom: 14 }}>
+    <View style={{ flexDirection: 'row', ...(t.ios ? { ...panel(t) } : glassBox(t, { radius: 22 })), paddingVertical: 8, marginBottom: 10 }}>
       {items.map(([label, value, tone], i) => (
-        <View key={label} style={{ flex: 1, alignItems: 'center', paddingHorizontal: 6, borderLeftWidth: i ? (t.ios ? k.sepWidth : 1) : 0, borderLeftColor: t.ios ? k.sep : t.glass.line }}>
+        <View key={label} style={{ flex: 1, alignItems: 'flex-start', paddingHorizontal: 10, borderLeftWidth: i ? (t.ios ? k.sepWidth : 1) : 0, borderLeftColor: t.ios ? k.sep : t.glass.line }}>
           <Caption numberOfLines={1}>{label}</Caption>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: t.ios ? k.label : tone || K.text, fontWeight: '800', fontSize: t.fs(16), marginTop: 3 }}>{value}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: t.ios ? k.label : tone || K.text, fontWeight: '800', fontSize: t.fs(16), marginTop: 1, fontVariant: ['tabular-nums'] }}>{value}</Text>
         </View>
       ))}
     </View>
@@ -448,23 +448,23 @@ const CatRow = React.memo(function CatRow({ item, status, series, first, onPress
   const k = t.iosTok;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={rowLabel({ name, amount: item.value, status: status.text })} accessibilityHint={tr('Opens the transactions for this category')} onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 10, borderTopWidth: first ? 0 : t.ios ? k.sepWidth : 1, borderTopColor: t.ios ? k.sep : K.sep }}>
-      <View style={{ width: t.ios ? k.icon : 40, height: t.ios ? k.icon : 40, borderRadius: t.ios ? k.iconRadius : 13, backgroundColor: blend(item.color || K.bar, 0.18, t.surface), alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
+      style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 6, borderTopWidth: first ? 0 : t.ios ? 1 : 1, borderTopColor: t.ios ? k.sep : K.sep }}>
+      <View style={{ width: t.ios ? k.icon : 40, height: t.ios ? k.icon : 40, borderRadius: t.ios ? k.iconRadius : 13, backgroundColor: blend(item.color || K.bar, 0.18, t.surface), alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
         <Text style={{ fontSize: t.fs(t.ios ? 16 : 20) }}>{getIcon(item.label)}</Text>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Row style={{ alignItems: 'center' }}>
-          <Text style={{ flex: 1, color: t.ios ? k.label : K.text, fontWeight: t.ios ? '400' : '700', fontSize: t.fs(t.ios ? 17 : 16.5) }} numberOfLines={1}>{name}</Text>
-          <Text style={{ color: t.ios ? k.label : K.text, fontWeight: t.ios ? '600' : '800', fontSize: t.fs(t.ios ? 17 : 16.5), marginLeft: 8 }} numberOfLines={1}>{inr(item.value)}</Text>
+          <Text style={{ flex: 1, color: t.ios ? k.label : K.text, fontWeight: '700', fontSize: t.fs(t.ios ? 14 : 16.5) }} numberOfLines={1}>{name}</Text>
+          <Text style={{ color: t.ios ? k.label : K.text, fontWeight: '800', fontSize: t.fs(t.ios ? 14 : 16.5), marginLeft: 8, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{inr(item.value)}</Text>
         </Row>
-        {!!status.text && <Text style={{ color: t.ios ? (over ? k.red : k.secondary) : over ? K.red : K.dim, fontWeight: over ? '700' : '500', fontSize: t.fs(13), marginTop: 2 }} numberOfLines={1}>{status.text}</Text>}
+        {!!status.text && <Text style={{ color: t.ios ? (over ? k.red : k.secondary) : over ? K.red : K.dim, fontWeight: over ? '700' : '500', fontSize: t.fs(11.5), marginTop: 1 }} numberOfLines={1}>{status.text}</Text>}
       </View>
-      <View style={{ marginLeft: 12, opacity: flat ? 0.4 : 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Svg width={56} height={26}>
-          <Polyline points={sparkPoints(series, 56, 26)} fill="none" stroke={t.ios ? (flat ? k.secondary : k.blue) : item.color || K.bar} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+      <View style={{ marginLeft: 10, opacity: flat ? 0.4 : 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Svg width={48} height={22}>
+          <Polyline points={sparkPoints(series, 48, 22)} fill="none" stroke={t.ios ? (flat ? k.secondary : k.blue) : item.color || K.bar} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
       </View>
-      {t.ios && <Text accessibilityElementsHidden importantForAccessibility="no" style={{ color: k.chevron, fontSize: t.fs(26), fontWeight: '600', marginLeft: 8, marginTop: -2 }}>›</Text>}
+      {t.ios && <Text accessibilityElementsHidden importantForAccessibility="no" style={{ color: k.chevron, fontSize: t.fs(22), fontWeight: '600', marginLeft: 6, marginTop: -2 }}>›</Text>}
     </Pressable>
   );
 });
@@ -505,13 +505,13 @@ function MoreRow({ title, sub, badge, badgeDanger, open, onToggle, onPress, firs
       <View style={{ borderTopWidth: first ? 0 : k.sepWidth, borderTopColor: k.sep }}>
         <Pressable accessibilityRole="button" accessibilityState={expandable ? { expanded: !!open } : undefined}
           accessibilityLabel={[tr(title), sub, badge ? String(badge) : ''].filter(Boolean).join(', ')}
-          onPress={expandable ? onToggle : onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', minHeight: k.rowMin + 10, paddingVertical: 10, backgroundColor: pressed ? k.pressed : 'transparent' })}>
+          onPress={expandable ? onToggle : onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', minHeight: k.rowMin, paddingVertical: 6, backgroundColor: pressed ? k.pressed : 'transparent' })}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ color: k.label, fontSize: t.fs(k.rowText) }} numberOfLines={2}>{tr(title)}</Text>
             {!!sub && <Text style={{ color: badgeDanger ? k.red : k.secondary, fontSize: t.fs(k.subText), marginTop: 1 }} numberOfLines={2}>{sub}</Text>}
           </View>
           {!!badge && <View style={{ marginLeft: 8 }}><IosBadge count={Number(badge)} tone={badgeDanger ? 'red' : 'blue'} /></View>}
-          <Text style={{ color: k.chevron, fontSize: t.fs(26), fontWeight: '600', marginLeft: 10, width: 18, textAlign: 'center', marginTop: expandable && open ? 0 : -2 }}>{expandable && open ? '⌄' : '›'}</Text>
+          <Text style={{ color: k.chevron, fontSize: t.fs(22), fontWeight: '600', marginLeft: 8, width: 16, textAlign: 'center', marginTop: expandable && open ? 0 : -2 }}>{expandable && open ? '⌄' : '›'}</Text>
         </Pressable>
         {expandable && open && <InCardCtx.Provider value><View style={{ paddingBottom: 6 }}>{children}</View></InCardCtx.Provider>}
       </View>
@@ -661,7 +661,7 @@ export default function Expenses({ navigation, route }) {
 
   const txns = data.expenses.txns || NO_LIST;
   // The Home's last seven days (counted spends, refunds taken off), only while Home is the tab in front.
-  const homeWeek = useMemo(() => (t.ios && activeTab === 'home' ? weekSpend(txns, new Date()) : null), [txns, t.ios, activeTab]);
+  const homeWeek = useMemo(() => (t.ios && (activeTab === 'home' || activeTab === 'dashboard') ? weekSpend(txns, new Date()) : null), [txns, t.ios, activeTab]);
   // The daily limit's one notification a day, checked whenever entries change (a save, a delete).
   // Repeating expenses turn into entries on their day when the screen opens; an entry is never made twice for one date.
   useEffect(() => {
@@ -1349,7 +1349,16 @@ export default function Expenses({ navigation, route }) {
           ) : activeTab === 'dashboard' ? (
             <>
               {/* 1. Summary: what was spent this month, and where it stands against the budget. */}
-              {t.ios ? (
+              {t.ledger ? (
+                // Ledger: the same ink summary card as Home; "Check this total" and the budget are chips under it.
+                <View style={{ marginBottom: 10 }}>
+                  <HeroCard label={periodLabel(mk)} isCurrent={isCurrent} spent={ring.spent} budget={ring.limit} income={earned} perDay={ring.perDay} showSafe={ring.limit > 0 && isCurrent && daysLeft > 0} ring={ring} week={isCurrent ? homeWeek : null} onBudget={openBudget} />
+                  <KitChipRow style={{ marginTop: 6 }}>
+                    <KitChip tone="blue" label="Check this total" onPress={() => setCheckOpen(true)} />
+                    {hasSavingsShare && <KitChip label={`${inr(monthSaving.target)} ${tr('kept for savings')}`} />}
+                  </KitChipRow>
+                </View>
+              ) : t.ios ? (
                 // iOS: a flat summary card: grey caption, the month's spend as one large number, the budget and a status with an icon and words.
                 <Card style={{ marginBottom: 14, padding: 18 }}>
                   <Pressable accessibilityRole="button" onPress={() => setCheckOpen(true)} accessibilityLabel={`${isCurrent ? tr('Spent this month') : `${tr('Spent in')} ${periodLabel(mk)}`}, ${inr(spent)}. ${tr('Check this total')}`} style={{ minHeight: 56 }}>
@@ -1398,7 +1407,7 @@ export default function Expenses({ navigation, route }) {
 
               {/* 2. Where it went: the biggest categories, each with its last 7 days. A tap lists that category's entries. */}
               <SectionHead title="Where it went" />
-              <Card style={{ marginBottom: 14, paddingVertical: 4, paddingHorizontal: 14 }}>
+              <Card style={{ marginBottom: 10, paddingVertical: 2, paddingHorizontal: 12 }}>
                 {!topCats.top.length && <P dim style={{ paddingVertical: 12 }}>No spending in {periodLabel(mk)} yet.</P>}
                 {topCats.top.map((item, i) => {
                   const lim = limitFor(item.label);
@@ -1406,15 +1415,15 @@ export default function Expenses({ navigation, route }) {
                 })}
                 {topCats.top.length > 0 && (
                   <Pressable accessibilityRole="button" onPress={() => setActiveTab('insights')} accessibilityLabel={topCats.hasMore ? `${tr('All categories')}, ${trf('{n} more', { n: topCats.rest.count })}` : tr('All categories')}
-                    style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, borderTopWidth: t.ios ? t.iosTok.sepWidth : 1, borderTopColor: t.ios ? t.iosTok.sep : K.sep }}>
-                    <Text style={{ flex: 1, color: t.ios ? t.iosTok.blue : K.blue, fontWeight: t.ios ? '400' : '700', fontSize: t.fs(t.ios ? 17 : 16) }}>{tr('All categories')}{topCats.hasMore ? <Text style={{ color: t.ios ? t.iosTok.secondary : K.dim, fontWeight: '500', fontSize: t.fs(14) }}>{`  ·  ${trf('{n} more', { n: topCats.rest.count })}`}</Text> : null}</Text>
+                    style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, borderTopWidth: 1, borderTopColor: t.ios ? t.iosTok.sep : K.sep }}>
+                    <Text style={{ flex: 1, color: t.ios ? t.iosTok.blue : K.blue, fontWeight: '600', fontSize: t.fs(t.ios ? 14 : 16) }}>{tr('All categories')}{topCats.hasMore ? <Text style={{ color: t.ios ? t.iosTok.secondary : K.dim, fontWeight: '500', fontSize: t.fs(14) }}>{`  ·  ${trf('{n} more', { n: topCats.rest.count })}`}</Text> : null}</Text>
                     <Text style={{ color: t.ios ? t.iosTok.chevron : K.blue, fontSize: t.fs(t.ios ? 26 : 22) }}>›</Text>
                   </Pressable>
                 )}
               </Card>
 
               {/* 3. Today and the cash in hand. */}
-              <Row gap={10} style={{ marginBottom: 14 }}>
+              <Row gap={8} style={{ marginBottom: 10 }}>
                 <FigureTile grad="teal" tone={K.bar} label={tr('Today')} value={inr(todaySt.spent)} danger={todaySt.over} a11y={`${tr('Today')}, ${inr(todaySt.spent)}. ${tr('Opens the transactions for today')}`} onPress={openToday} />
                 {!!cashNow && (
                   <FigureTile grad={cashNow.balance < 0 ? 'coral' : 'amber'} tone={cashNow.balance < 0 ? K.danger : K.ok} label={tr('Cash in hand')} value={cashNow.balance < 0 ? `⚠ ${inr(cashNow.balance)}` : inr(cashNow.balance)} danger={cashNow.balance < 0} sub={tr('＋ Withdrew cash')} a11y={`${tr('Cash in hand')}, ${inr(cashNow.balance)}. ${tr('Withdrew cash')}`} onPress={withdrawCash} />
@@ -1423,14 +1432,14 @@ export default function Expenses({ navigation, route }) {
 
               {/* 4. The newest three entries. */}
               <SectionHead title="Recent" right={month.length ? 'See all' : null} onRight={() => toTransactions(EMPTY_LIST_FILTER)} />
-              <Card style={{ marginBottom: 18, paddingVertical: 2, paddingHorizontal: 12 }}>
+              <Card style={{ marginBottom: 10, paddingVertical: 2, paddingHorizontal: 12 }}>
                 {!recent.length && <P dim style={{ paddingVertical: 12 }}>Nothing recorded in {periodLabel(mk)}.</P>}
                 {recent.map((x, i) => <TxnRow key={x.id} x={x} first={!i} onPress={() => navigation.navigate('AddTransaction', { edit: x })} />)}
               </Card>
 
               {/* 5. More this month: everything else the Overview used to show, one tap away and closed to begin with. */}
               <SectionHead title="More this month" />
-              <Card style={{ marginBottom: 24, paddingVertical: 0, paddingHorizontal: 14 }}>
+              <Card style={{ marginBottom: 16, paddingVertical: 0, paddingHorizontal: 12 }}>
                 {/* MORE_KEYS (src/expenseOverview.js): topay, due, sms, monthend, today, pace, plan, loans, savings, calendar, insights. */}
                 {owed.length > 0 && (
                   <MoreRow first title="To pay" sub={trf('{amt} owed', { amt: inr(owedTotal) })} badge={owed.length} badgeDanger open={!!moreOpen.topay} onToggle={() => toggleMore('topay')}>

@@ -175,7 +175,7 @@ export function IosButton({ title, onPress, kind = 'filled', icon, disabled, sty
   const colour = filled ? k.onBlue : kind === 'destructive' ? k.red : k.blue;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel || tr(title)} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [{ minHeight: 48, paddingHorizontal: 24, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: filled ? (t.bento ? BENTO.pill.bg : k.blue) : 'transparent', opacity: disabled ? 0.4 : pressed ? 0.6 : 1 }, style]}>
+      style={({ pressed }) => [{ minHeight: k.button || 44, paddingHorizontal: 20, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: filled ? (t.bento ? BENTO.pill.bg : k.blue) : 'transparent', opacity: disabled ? 0.4 : pressed ? 0.6 : 1 }, style]}>
       {!!icon && <UiGlyph name={icon} size={t.fs(18)} color={colour} />}
       <Text numberOfLines={1} style={{ color: colour, fontSize: t.fs(k.rowText), fontWeight: filled ? '600' : '400', flexShrink: 1 }}>{tr(title)}</Text>
     </Pressable>

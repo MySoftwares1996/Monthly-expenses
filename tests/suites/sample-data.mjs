@@ -24,9 +24,21 @@ export async function run({ ck, section }) {
   const early = sampleEntries(new Date(2026, 10, 3, 9, 0, 0));
   ck('early in a month: still no future entries and one salary', early.every((x) => new Date(x.at) <= new Date(2026, 10, 3, 9)) && early.filter((x) => localMonth(x) === '2026-11' && x.category === 'Salary').length === 1);
 
+  section('Sample data: money moves between accounts like real life');
+  const bal = { 'sample-hdfc': 30000, 'sample-icici': 0, 'sample-paytm': 1500, 'sample-savings': 50000, cash: 0 };
+  const low = { ...bal };
+  for (const x of rows.slice().sort((p, q) => new Date(p.at) - new Date(q.at))) {
+    if (x.type === 'income') bal[x.account] += x.amount; else if (x.type === 'spend') bal[x.account] -= x.amount; else { bal[x.account] -= x.amount; bal[x.toAccount] += x.amount; }
+    for (const k of Object.keys(bal)) low[k] = Math.min(low[k], bal[k]);
+  }
+  ck('the bank, wallet, cash and savings never go below zero', ['sample-hdfc', 'sample-paytm', 'cash', 'sample-savings'].every((k) => low[k] >= 0));
+  ck('the bank does not pile up (under ₹1,00,000) and the card owes less than ₹30,000', bal['sample-hdfc'] < 100000 && bal['sample-icici'] > -30000);
+  ck('the card bill is paid from the bank each month, marked as a bill payment', rows.some((x) => x.type === 'transfer' && x.toAccount === 'sample-icici' && x.billPay === true && x.account === 'sample-hdfc'));
+  ck('a transfer has both accounts and is not an expense', rows.filter((x) => x.type === 'transfer').every((x) => x.account && x.toAccount && x.isExpense === false && x.category === 'Transfer'));
+
   section('Sample data: adding');
   const s = addSampleData(db, now);
-  ck('entries, accounts and a budget for every month; the own entry stays', hasSampleData(s) && s.expenses.txns.includes(mine) && s.expenses.accounts.length === 4 && months.every((mk) => s.expenses.budgets[mk] === SAMPLE_BUDGET));
+  ck('entries, accounts and a budget for every month; the own entry stays', hasSampleData(s) && s.expenses.txns.includes(mine) && s.expenses.accounts.length === 5 && months.every((mk) => s.expenses.budgets[mk] === SAMPLE_BUDGET));
   ck('adding twice adds nothing more', addSampleData(s, now) === s);
 
   section('Sample data: a budget you set yourself');

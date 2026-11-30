@@ -167,10 +167,10 @@ export function IosCard({ title, footer, children, style }) {
   const t = useTheme();
   const k = t.iosTok;
   return (
-    <View style={[{ marginBottom: 28 }, style]}>
-      {!!title && <Text accessibilityRole="header" style={t.chat ? { color: k.blue, fontSize: t.fs(k.headerText), fontWeight: '600', marginLeft: k.inset, marginBottom: 5 } : { color: k.secondary, fontSize: t.fs(k.headerText), textTransform: 'uppercase', marginLeft: k.inset, marginBottom: 7 }}>{tr(title)}</Text>}   {/* Chat: a small green heading in the text's own case */}
+    <View style={[{ marginBottom: 14 }, style]}>
+      {!!title && <Text accessibilityRole="header" style={t.chat ? { color: k.blue, fontSize: t.fs(k.headerText), fontWeight: '600', marginLeft: k.inset, marginBottom: 5 } : { color: k.secondary, fontSize: t.fs(k.headerText), fontWeight: '700', letterSpacing: 0.7, textTransform: 'uppercase', marginLeft: k.inset, marginBottom: 5 }}>{tr(title)}</Text>}   {/* Chat: a small green heading in the text's own case */}
       <View style={[t.flat === false ? glassBox(t, { radius: 24 }) : { ...panel(t) }, { overflow: 'hidden' }]}>{!!t.glassy && t.flat === false && <Sheen radius={24} height={64} />}{children}</View>
-      {!!footer && <Text style={{ color: k.secondary, fontSize: t.fs(k.headerText), lineHeight: t.fs(18), marginHorizontal: k.inset, marginTop: 7 }}>{trChildren(footer)}</Text>}
+      {!!footer && <Text style={{ color: k.secondary, fontSize: t.fs(12), lineHeight: t.fs(16), marginHorizontal: k.inset, marginTop: 5 }}>{trChildren(footer)}</Text>}
     </View>
   );
 }
@@ -198,12 +198,12 @@ export function IosRowView({ title, subtitle, subtitleColor, value, valueColor, 
         </View>
       )}
       {!!icon && !avatar && (
-        <View style={{ width: k.icon, height: k.icon, borderRadius: k.iconRadius, backgroundColor: iconBg || k.icons.blue, alignItems: 'center', justifyContent: 'center', marginRight: 12, overflow: 'hidden' }}>
+        <View style={{ width: k.icon, height: k.icon, borderRadius: k.iconRadius, backgroundColor: iconBg || k.icons.blue, alignItems: 'center', justifyContent: 'center', marginRight: 10, overflow: 'hidden' }}>
           {t.bento && <LinearGradient pointerEvents="none" colors={[blend(BRAND.white, 0.28, iconBg || k.icons.blue), iconBg || k.icons.blue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}
           {hasUiIcon(icon) ? <UiGlyph name={icon} size={k.glyph} color={k.onBlue} /> : <Text style={{ fontSize: t.fs(16) }}>{icon}</Text>}
         </View>
       )}
-      <View style={{ flex: 1, minWidth: 0, paddingVertical: compact ? 7 : 11, paddingRight: 8 }}>
+      <View style={{ flex: 1, minWidth: 0, paddingVertical: compact ? 5 : 7, paddingRight: 8 }}>
         <Text style={{ color: destructive ? k.red : k.label, fontSize: t.fs(avatar ? 20 : k.rowText), fontWeight: avatar ? '600' : '400' }}>{text}</Text>
         {!!subtitle && <Text numberOfLines={3} style={{ color: subtitleColor || k.secondary, fontSize: t.fs(k.subText), marginTop: 2 }}>{tr(subtitle)}</Text>}
       </View>
@@ -211,7 +211,7 @@ export function IosRowView({ title, subtitle, subtitleColor, value, valueColor, 
       {isSwitch && <View style={{ marginLeft: 10 }}><IosSwitch decorative value={!!switchValue} /></View>}
       {right}
       {isTick && tick && <Text style={{ color: k.blue, fontSize: t.fs(20), fontWeight: '700' }}>✓</Text>}
-      {showChevron && <Text style={{ color: k.chevron, fontSize: t.fs(26), fontWeight: '600', marginLeft: 8, marginTop: -2 }}>›</Text>}
+      {showChevron && <Text style={{ color: k.chevron, fontSize: t.fs(22), fontWeight: '600', marginLeft: 6, marginTop: -2 }}>›</Text>}
       {!last && <View pointerEvents="none" style={{ position: 'absolute', left: icon || avatar ? k.sepInsetIcon : k.sepInset, right: 0, bottom: 0, height: k.sepWidth, backgroundColor: k.sep }} />}
     </View>
   );

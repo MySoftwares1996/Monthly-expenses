@@ -25,6 +25,7 @@ export async function run({ ck, section }) {
   const k = iosTokens(false);
   ck('the shared tokens take Ledger colours', k.ledger === true && k.bg === LEDGER_COLOURS.light.bg && k.group === LEDGER_COLOURS.light.card && k.blue === LEDGER_COLOURS.light.accent && k.green === LEDGER_MONEY.light.in && k.red === LEDGER_MONEY.light.out);
   ck('tight sizes: 14 corners, 48 rows, 28 icons, 12 margins', k.radius === 14 && k.rowMin === 48 && k.icon === 28 && k.inset === 12 && LEDGER_SIZES.gutter === 12);
+  ck('inside screens are tight too: 15 pt rows, 44 pt buttons, small headings, 22 pt page titles', k.rowText === 15 && k.valueText === 15 && k.subText === 12 && k.headerText === 11 && k.button === 44 && k.largeTitle === 22 && k.detailTitle === 20);
   ck('dark mode has its own colours', iosTokens(true).bg === LEDGER_COLOURS.dark.bg && iosTokens(true).dark === true);
   ck('a chosen chip is filled with the accent, its text readable', ledgerTokens({ icons: {} }, false).onBlue === LEDGER_COLOURS.light.onAccent);
   const look = ledgerExpensesLook({ bank: ['#000000'] }, false);

@@ -17,7 +17,7 @@ export function useExpensesLook() {
 /** A rounded white card with a soft shadow. */
 export function LookCard({ children, style, padded = true }) {
   const L = useExpensesLook();
-  return <View style={[{ backgroundColor: L.card, borderRadius: L.radius || 22, borderWidth: L.border ? 1 : 0, borderColor: L.border, paddingHorizontal: padded ? 14 : 0, paddingVertical: padded ? 4 : 0, marginBottom: 10, shadowColor: L.shadow, shadowOpacity: L.shadowOpacity ?? 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: L.elevation ?? 2 }, style]}>{children}</View>;
+  return <View style={[{ backgroundColor: L.card, borderRadius: L.radius || 22, borderWidth: L.border ? 1 : 0, borderColor: L.border, paddingHorizontal: padded ? 12 : 0, paddingVertical: padded ? 2 : 0, marginBottom: 8, shadowColor: L.shadow, shadowOpacity: L.shadowOpacity ?? 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: L.elevation ?? 2 }, style]}>{children}</View>;
 }
 
 /** A 44 pt round button with a glyph (the header and Transactions icons). */

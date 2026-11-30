@@ -29,7 +29,7 @@ export function FlatCard({ children, style, classicStyle, onPress, accessibility
   const t = useTheme();
   if (!t.ios) return onPress ? <Card style={[style, classicStyle]} onPress={onPress}>{children}</Card> : <Card style={[style, classicStyle]}>{children}</Card>;
   const k = t.iosTok;
-  const base = { ...panel(t), padding: 16, marginBottom: 14 };
+  const base = { ...panel(t), padding: 12, marginBottom: 10 };
   if (onPress) {
     return (
       <Pressable onPress={onPress} accessibilityRole={accessibilityRole || 'button'} accessibilityLabel={accessibilityLabel} style={({ pressed }) => [base, style, pressed && { backgroundColor: k.pressed }]}>
@@ -83,12 +83,12 @@ export function Tile({ label, figure, sub, onPress, accessibilityLabel, style, f
   const body = (
     <>
       <Text style={{ color: k.secondary, fontSize: t.fs(13), fontWeight: '500' }} numberOfLines={1}>{label}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: figureColor || k.label, fontSize: t.fs(24), fontWeight: '700', marginTop: 4 }}>{figure}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: figureColor || k.label, fontSize: t.fs(20), fontWeight: '800', marginTop: 2, fontVariant: ['tabular-nums'] }}>{figure}</Text>
       {!!sub && <Text numberOfLines={2} style={{ color: subColor || k.secondary, fontSize: t.fs(13), marginTop: 2 }}>{sub}</Text>}
       {children}
     </>
   );
-  const base = { flex: 1, minWidth: 0, minHeight: t.fs(84), backgroundColor: inCard ? k.fill : k.group, borderRadius: inCard ? 10 : k.radius, padding: 14 };
+  const base = { flex: 1, minWidth: 0, minHeight: t.fs(64), ...(inCard ? { backgroundColor: k.fill, borderRadius: 10 } : panel(t)), padding: 10 };
   if (onPress) return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [base, style, pressed && { backgroundColor: k.pressed }]}>{body}</Pressable>;
   return <View style={[base, style]}>{body}</View>;
 }
@@ -97,8 +97,8 @@ export function Head({ children, right, style }) {
   const t = useTheme();
   const k = t.iosTok;
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginLeft: k.inset, marginRight: k.inset, marginBottom: 7 }, style]}>
-      <Text accessibilityRole="header" style={{ color: k.secondary, fontSize: t.fs(k.headerText), textTransform: 'uppercase', flexShrink: 1 }}>{children}</Text>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginLeft: k.inset, marginRight: k.inset, marginBottom: 5 }, style]}>
+      <Text accessibilityRole="header" style={{ color: k.secondary, fontSize: t.fs(k.headerText), fontWeight: '700', letterSpacing: 0.7, textTransform: 'uppercase', flexShrink: 1 }}>{children}</Text>
       {right}
     </View>
   );
@@ -115,8 +115,8 @@ export function Chip({ label, on, onPress, accessibilityLabel, strong, style }) 
   const k = t.iosTok;
   const hi = on != null ? on : !!strong;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={on != null ? { selected: !!on } : undefined} accessibilityLabel={accessibilityLabel || tr(label)} onPress={onPress}
-      style={({ pressed }) => [{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 16, marginRight: 8, marginBottom: 6, opacity: pressed ? 0.7 : 1 }, t.ios ? { borderRadius: 20, backgroundColor: hi ? k.blue : k.fill } : chipGlass(t, hi), style]}>
+    <Pressable accessibilityRole="button" accessibilityState={on != null ? { selected: !!on } : undefined} accessibilityLabel={accessibilityLabel || tr(label)} onPress={onPress} hitSlop={{ top: 7, bottom: 7, left: 2, right: 2 }}
+      style={({ pressed }) => [{ height: 30, justifyContent: 'center', paddingHorizontal: 12, marginRight: 6, marginBottom: 6, opacity: pressed ? 0.7 : 1 }, t.ios ? { borderRadius: 15, backgroundColor: hi ? k.blue : k.fill } : chipGlass(t, hi), style]}>
       <Text numberOfLines={1} style={{ color: t.ios ? (hi ? k.onBlue : k.blue) : (hi ? BRAND.white : t.text), fontWeight: '600', fontSize: t.fs(13) }}>{label}</Text>
     </Pressable>
   );
@@ -136,7 +136,7 @@ export function AdaptCard({ children, style, onPress, tone }) {
     return <View style={flat}>{children}</View>;
   }
   delete flat.borderRadius;
-  const base = [{ backgroundColor: tone || k.group, borderRadius: k.radius, padding: 16 }, flat];
+  const base = [{ ...panel(t), ...(tone ? { backgroundColor: tone } : null), padding: 12 }, flat];
   if (onPress) return <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [...base, pressed && { backgroundColor: k.pressed }]}>{children}</Pressable>;
   return <View style={base}>{children}</View>;
 }

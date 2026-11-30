@@ -66,7 +66,7 @@ function HeroStat({ label, value, unit, live, first, H }) {
 }
 
 /** The summary card. */
-function HeroCard({ label, isCurrent, spent, budget, income, perDay, showSafe, ring, week, onBudget }) {
+export function HeroCard({ label, isCurrent, spent, budget, income, perDay, showSafe, ring, week, onBudget }) {
   const t = useTheme();
   const L = useExpensesLook();
   const H = L.hero;

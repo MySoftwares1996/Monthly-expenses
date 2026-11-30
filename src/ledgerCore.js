@@ -54,7 +54,9 @@ export function ledgerTokens(base, dark) {
   return {
     ...base,
     radius: LEDGER_SIZES.radius, searchRadius: 10, iconRadius: LEDGER_SIZES.iconRadius, icon: LEDGER_SIZES.icon, glyph: 16,
-    inset: LEDGER_SIZES.gutter, rowMin: LEDGER_SIZES.row, sepInsetIcon: 50, largeTitle: 28, detailTitle: 22, segHeight: 30, searchHeight: 36, button: 46,
+    inset: LEDGER_SIZES.gutter, rowMin: LEDGER_SIZES.row, sepInsetIcon: 50, largeTitle: 22, detailTitle: 20, navTitle: 16, segHeight: 30, searchHeight: 36, button: 44,
+    // Text: 15 in rows (17 elsewhere), 12 under them, small upper-case group headings.
+    rowText: 15, valueText: 15, subText: 12, headerText: 11,
     bg: c.bg, group: c.card, sep: c.hair, label: c.ink, secondary: c.dim, chevron: c.chevron,
     blue: c.accent, onBlue: c.onAccent, green: m.in, red: m.out,
     pressed: c.chip, fill: c.chip, segThumb: c.card, bar: c.bar, switchOff: c.switchOff, knobColor: '#FFFFFF',
