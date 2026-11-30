@@ -9,26 +9,22 @@ update in the background and uses it from the next start. No new APK is needed f
 | --- | --- |
 | Only JavaScript (`src/`, `App.js`, `assets/`, tests) | **Publish OTA update** |
 | Anything under `modules/`, `plugins/`, `app.json`, or a new native library in `package.json` | **Build APK** (ask the owner first) |
-| `expo.version` or `extra.otaVersion` in `app.json` | Nothing by itself: these two numbers are labels (the runtime is separate, see below) |
 
 ## Version numbers
 
-| What | Numbers | Where it is set | Bump it |
-| --- | --- | --- | --- |
-| **Over-the-air update** | 1.0.1, 1.0.2, 1.0.3 ... | `app.json` > `expo.extra.otaVersion` | before every "Publish OTA update" |
-| **APK build** | 1.1.0, 1.1.1, 1.1.2 ... | `app.json` > `expo.version` | before every "Build APK" |
-| **Update runtime** | `1.0.0` (a fixed string) | `app.json` > `expo.runtimeVersion` | only when native code changes (`modules/`, `plugins/`, a new native library) |
+Both workflows set the version themselves and commit it back (`src/versionCore.js`, `scripts/version.mjs`):
 
-The runtime is what joins an APK to its updates: an update reaches only APKs with the same runtime. It is a fixed string, not the APK
-version, so a new APK (1.1.0) keeps receiving the 1.0.x updates. When native code changes, bump the runtime (for example to `1.1.0`)
-in the same commit as the APK: older APKs then stop receiving updates, which is right, because the new JavaScript may need the new native code.
+| Release | Version | Runtime version |
+| --- | --- | --- |
+| **Build APK** | the middle number goes up: 1.0.x → **1.1.0** → 1.2.0 (and a new Android versionCode) | becomes the APK's version: `1.1.0` |
+| **Publish OTA update** | the last number goes up: 1.1.0 → **1.1.1** → 1.1.2 | unchanged |
 
-The workflow puts the update number in front of its message (`1.0.2: what changed`), and Settings > App updates shows
-`App 1.1.0 · update 1.0.2 · date`.
+An update reaches only phones whose APK has the same runtime version, so updates 1.1.1, 1.1.2 go to the 1.1.0 APK, and after
+the next APK (1.2.0) the updates are 1.2.1, 1.2.2. Do not change `version` or `runtimeVersion` in `app.json` by hand.
 
 ## Releasing (one run per release)
 
-1. Merge everything that is ready together, with `extra.otaVersion` raised by one.
+1. Merge everything that is ready together.
 2. Actions > **Publish OTA update** > Run workflow, on the default branch, with a short message.
    It runs `npm run verify` and `npm run compile:native`, then publishes to the `production` channel.
 3. On the phone: open the app, close it, open it again.

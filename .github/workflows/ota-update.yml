@@ -16,6 +16,9 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: write
+
 concurrency:
   group: ota-update
   cancel-in-progress: false
@@ -60,25 +63,35 @@ jobs:
           node -e "
             const e = require('./app.json').expo;
             const id = e.extra && e.extra.eas && e.extra.eas.projectId;
-            if (!/^\d+\.\d+\.\d+$/.test(String(e.extra && e.extra.otaVersion))) { console.error('::error::app.json: extra.otaVersion must be like 1.0.1'); process.exit(1); }
-            if (typeof e.runtimeVersion !== 'string') { console.error('::error::app.json: runtimeVersion must be a fixed string (for example 1.0.0)'); process.exit(1); }
+            if (typeof e.runtimeVersion !== 'string') { console.error('::error::app.json: runtimeVersion must be the APK version, e.g. \"1.1.0\"'); process.exit(1); }
             if (!e.updates || e.updates.enabled === false || !id || e.updates.url !== 'https://u.expo.dev/' + id) {
               console.error('::error::app.json: updates must be enabled with url https://u.expo.dev/<extra.eas.projectId>'); process.exit(1);
             }
-            console.log('App', e.version, '- update', e.extra.otaVersion, '- runtime', e.runtimeVersion, '- project', id);"
+            console.log('Runtime', e.runtimeVersion, '- project', id);"
+
+      - name: Set the update's version (the last number goes up)
+        id: version
+        run: echo "version=$(node scripts/version.mjs ota)" >> "$GITHUB_OUTPUT"
 
       - name: Publish to the production channel
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           MESSAGE: ${{ inputs.message }}
         run: |
-          OTA=$(node -p "require('./app.json').expo.extra.otaVersion")
-          MESSAGE="$OTA: $MESSAGE"
           # The channel the APK asks for ("production") must serve the branch we publish to. Create the branch and the channel if they
           # are missing, then point the channel at the branch whatever it pointed at before (an existing channel may point elsewhere).
           npx --yes eas-cli@latest branch:create production --non-interactive || true
           npx --yes eas-cli@latest channel:create production --non-interactive || true
           npx --yes eas-cli@latest channel:edit production --branch production --non-interactive
-          npx --yes eas-cli@latest update --branch production --platform android --message "$MESSAGE" --non-interactive
+          npx --yes eas-cli@latest update --branch production --platform android --message "${{ steps.version.outputs.version }}: $MESSAGE" --non-interactive
           echo "--- The production channel now serves:"
           npx --yes eas-cli@latest channel:view production --non-interactive
+
+      - name: Save the new version
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.json
+          git commit -m "OTA update ${{ steps.version.outputs.version }}"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

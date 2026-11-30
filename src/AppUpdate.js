@@ -34,7 +34,7 @@ export default function AppUpdate() {
     }
   };
 
-  const line = runningText({ isEnabled: Updates.isEnabled, isEmbeddedLaunch: Updates.isEmbeddedLaunch, updateId: Updates.updateId, createdAt: Updates.createdAt, version: Constants.expoConfig?.version, otaVersion: Constants.expoConfig?.extra?.otaVersion });
+  const line = runningText({ isEnabled: Updates.isEnabled, isEmbeddedLaunch: Updates.isEmbeddedLaunch, updateId: Updates.updateId, createdAt: Updates.createdAt, version: Constants.expoConfig?.version });
   return (
     <IosGroup title="App updates">
       <View style={{ paddingHorizontal: 16, paddingVertical: 10, gap: 8 }}>
