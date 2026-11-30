@@ -1,18 +1,14 @@
 /** Settings > App updates (Expenses > Settings): which version is running, and a chip that checks for an update now. */
 import React, { useState } from 'react';
-import { View, Text } from 'react-native';
 import * as Updates from 'expo-updates';
 import Constants from 'expo-constants';
-import { useTheme } from './theme';
-import { IosGroup } from './iosKit';
-import { Chip, ChipRow } from './kit/Chip';
+import { IosRow } from './iosKit';
+import { Chip } from './kit/Chip';
 import { tr } from './i18n';
 import { quiet } from './errorLog';
 import { UPDATE_CHIP, updateStatusText, runningText } from './appUpdateCore';
 
 export default function AppUpdate() {
-  const t = useTheme();
-  const k = t.iosTok;
   const [state, setState] = useState(Updates.isEnabled ? 'idle' : 'off');
   const [detail, setDetail] = useState('');
 
@@ -35,15 +31,11 @@ export default function AppUpdate() {
   };
 
   const line = runningText({ isEnabled: Updates.isEnabled, isEmbeddedLaunch: Updates.isEmbeddedLaunch, updateId: Updates.updateId, createdAt: Updates.createdAt, version: Constants.expoConfig?.version });
+  const [head, ...rest] = line.split(' · ');
+  // One row of Settings' first group: "Version 1.0.1", the update and the result of the last check under it, and the check chip.
   return (
-    <IosGroup title="App updates">
-      <View style={{ paddingHorizontal: 16, paddingVertical: 10, gap: 8 }}>
-        <Text style={{ color: k.label, fontSize: t.fs(14), fontWeight: '600' }}>{line}</Text>
-        <ChipRow wrap>
-          <Chip tone={state === 'ready' ? undefined : 'blue'} selected={state === 'ready'} label={UPDATE_CHIP[state]} onPress={check} />
-        </ChipRow>
-        <Text accessibilityLiveRegion="polite" style={{ color: k.secondary, fontSize: t.fs(12.5) }}>{tr(updateStatusText(state, detail))}</Text>
-      </View>
-    </IosGroup>
+    <IosRow compact icon="refresh" tint="blue" title={head}
+      subtitle={[rest.join(' · '), state === 'idle' ? '' : tr(updateStatusText(state, detail))].filter(Boolean).join('\n')}
+      right={<Chip tone={state === 'ready' ? undefined : 'blue'} selected={state === 'ready'} label={state === 'idle' || state === 'off' ? 'Check' : UPDATE_CHIP[state]} onPress={check} />} />
   );
 }

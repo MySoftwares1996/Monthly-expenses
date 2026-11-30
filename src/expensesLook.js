@@ -58,13 +58,14 @@ export function DarkButton({ label, onPress, style, small }) {
 }
 
 /** Ledger's small square icon button (36 dp, 10 dp corners; a 44 dp touch area through hitSlop): grey, or the accent when `active`. */
-export function SquareIconButton({ glyph, label, onPress, active }) {
+export function SquareIconButton({ glyph, label, onPress, active, badge }) {
   const t = useTheme();
   const L = useExpensesLook();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}
       style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 10, backgroundColor: active ? L.primary : L.chip, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
       <Text style={{ color: active ? L.onPrimary : L.ink, fontSize: t.fs(15) }}>{glyph}</Text>
+      {badge > 0 && <View style={{ position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: L.danger }}><Text style={{ color: L.onPrimary, fontSize: t.fs(10), fontWeight: '800' }}>{badge}</Text></View>}
     </Pressable>
   );
 }

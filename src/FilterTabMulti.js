@@ -5,14 +5,14 @@
  */
 import React, { useMemo, useState, useEffect } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
-import { useTheme } from './theme';
+import { useTheme, blend } from './theme';
 import { tr, trf } from './i18n';
 import { inr } from './store';
 import { Sheet } from './ui';
 import { IosSegmented, IosSearchBar, IosGroup, IosRow } from './iosKit';
 import { panel } from './panelStyle';
 import {
-  filterSide, optionsFor, pruneNarrowed, toggleChoice, summarise, emptyFilters, emptySide, activeCountOf, SIDE_FIELDS, MULTI_FIELDS,
+  filterSide, optionsFor, pruneNarrowed, toggleChoice, summarise, emptyFilters, emptySide, activeCountOf, SIDE_FIELDS,
   COUNTING_CHOICES, DATE_CHOICES, SORT_CHOICES, AMOUNT_CHOICES,
 } from './multiFilterCore';
 
@@ -52,7 +52,6 @@ export default function FilterTabMulti({ txns, accounts = [], renderRow, period,
   };
   const single = (field) => field === 'date' || field === 'sort';
   const active = activeCountOf(f) > 0;
-  const chips = MULTI_FIELDS.filter((x) => SIDE_FIELDS[side].includes(x)).flatMap((field) => (f[field] || []).map((v) => ({ field, v })));
   const isSpend = side === 'spend';
 
   const open = picking;
@@ -69,33 +68,33 @@ export default function FilterTabMulti({ txns, accounts = [], renderRow, period,
 
   return (
     <View>
-      <IosSegmented style={{ marginBottom: 8 }} options={[{ key: 'spend', label: 'Spend' }, { key: 'income', label: 'Income' }]} value={side} onChange={setSide} />
-      <IosGroup>
-        {SIDE_FIELDS[side].map((field) => (
-          <IosRow compact key={`${side}-${field}`} title={TITLES[field]} value={valueText(field)} valueColor={(f[field] || []).length && !single(field) || (single(field) && f[field] !== (field === 'date' ? 'any' : 'new')) ? k.blue : undefined}
-            chevron onPress={() => { setQuery(''); setPicking(field); }} />
-        ))}
-      </IosGroup>
-
-      {chips.length > 0 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
-          {chips.map(({ field, v }) => (
-            <Pressable key={`${field}-${v}`} accessibilityRole="button" accessibilityLabel={`${tr('Remove')} ${labelFor(field, v)}`} onPress={() => setF({ [field]: toggleChoice(f[field], v) })}
-              style={{ backgroundColor: k.fill, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 3 }} hitSlop={{ top: 6, bottom: 6 }}>
-              <Text style={{ color: k.blue, fontSize: t.fs(13) }}>{labelFor(field, v)} ✕</Text>
+      <IosSegmented style={{ marginBottom: 6 }} options={[{ key: 'spend', label: 'Spend' }, { key: 'income', label: 'Income' }]} value={side} onChange={setSide} />
+      {/* Every filter as one small chip, "Category: Food ▾" (blue once set), wrapping over a few lines. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 2 }}>
+        {SIDE_FIELDS[side].map((field) => {
+          const set = single(field) ? f[field] !== (field === 'date' ? 'any' : 'new') : (f[field] || []).length > 0;
+          const val = valueText(field);
+          return (
+            <Pressable key={`${side}-${field}`} accessibilityRole="button" accessibilityLabel={`${tr(TITLES[field])}: ${val}`} onPress={() => { setQuery(''); setPicking(field); }} hitSlop={{ top: 7, bottom: 7 }}
+              style={{ height: 30, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, borderRadius: 15, backgroundColor: set ? blend(k.blue, 0.14, k.group) : k.fill }}>
+              <Text numberOfLines={1} style={{ flexShrink: 1, color: set ? k.blue : k.label, fontSize: t.fs(13), fontWeight: set ? '600' : '500' }}>
+                {single(field) ? (set ? val : tr(TITLES[field])) : tr(TITLES[field])}
+                {!single(field) && set ? <Text style={{ fontWeight: '400' }}>{`: ${val}`}</Text> : null}
+              </Text>
+              <Text style={{ color: set ? k.blue : k.secondary, fontSize: t.fs(11) }}>▾</Text>
             </Pressable>
-          ))}
-        </View>
-      )}
+          );
+        })}
+      </View>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', ...panel(t), padding: 10, marginTop: 8 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', ...panel(t), paddingHorizontal: 12, paddingVertical: 7, marginTop: 6 }}>
         <View>
           <Text style={{ color: k.secondary, fontSize: t.fs(12) }}>{tr('Matches')}</Text>
-          <Text style={{ color: k.label, fontSize: t.fs(17), fontWeight: '700' }}>{trf('{n} entries', { n: result.count })}</Text>
+          <Text style={{ color: k.label, fontSize: t.fs(15), fontWeight: '800' }}>{trf('{n} entries', { n: result.count })}</Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={{ color: k.secondary, fontSize: t.fs(12) }}>{tr(isSpend ? 'Spent' : 'Received')}</Text>
-          <Text style={{ color: isSpend ? k.red : k.green, fontSize: t.fs(17), fontWeight: '700' }}>{inr(result.total)}</Text>
+          <Text style={{ color: isSpend ? k.red : k.green, fontSize: t.fs(15), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{inr(result.total)}</Text>
         </View>
       </View>
       {isSpend && result.notCounted > 0 && (
@@ -107,7 +106,7 @@ export default function FilterTabMulti({ txns, accounts = [], renderRow, period,
         </Pressable>
       )}
 
-      <View style={{ ...panel(t), paddingHorizontal: 12, paddingVertical: 2, marginTop: 8 }}>
+      <View style={{ ...panel(t), paddingHorizontal: 12, paddingVertical: 2, marginTop: 6 }}>
         {!result.rows.length && (
           <Text style={{ color: k.secondary, padding: 16, textAlign: 'center', fontSize: t.fs(14) }}>
             {active ? trf('Nothing in {period} matches these filters.', { period }) : trf('No transactions in {period}.', { period })}
