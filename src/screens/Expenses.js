@@ -16,6 +16,7 @@ import { addSampleData, removeSampleData, hasSampleData } from '../sampleData';
 import AppUpdate from '../AppUpdate';
 import DeliveriesSheet from '../DeliveriesSheet';
 import LoansSheet from '../LoansSheet';
+import { duesView } from '../duesView';
 import { loanLine } from '../loanCore';
 import { saveJsonBackup, pickJsonBackupText, withPhotosRestored } from '../jsonBackup';
 import { parseBackupText, backupSummary, restoreBackup, restoreImpact } from '../jsonBackupCore';
@@ -699,6 +700,7 @@ export default function Expenses({ navigation, route }) {
   const reviewPage = pageOf(unreviewed, reviewLimit);
   // Overview's "Recent": the newest three saved entries of the month.
   const recent = useMemo(() => month.filter((x) => !x.needsReview).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 3), [month]);
+  const duesNow = useMemo(() => duesView(data, new Date()), [data.expenses, data.loans, data.deliveries]);   // eslint-disable-line react-hooks/exhaustive-deps
   const todayRows = useMemo(() => todayEntries(txns, new Date()), [txns]);       // Home's "Today" (the new Daily Expenses)
   // Ledger's Home also lists yesterday under its own heading.
   const yesterdayRows = useMemo(() => { if (!t.ledger) return NO_LIST; const n = new Date(); return todayEntries(txns, new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1, 12)); }, [txns, t.ledger]);
@@ -1404,7 +1406,7 @@ export default function Expenses({ navigation, route }) {
         <View style={{ padding: t.ledger ? 12 : 16, paddingTop: t.ledger ? 4 : 16 }}>
 
           {t.ledger && activeTab === 'home' ? (
-            <LedgerHome
+            <LedgerHome dues={duesNow} duesHidden={!!data.settings?.hideDues} onToggleDues={() => update({ settings: { hideDues: !data.settings?.hideDues } })} onOpenLoans={() => setLoansOpen(true)}
               label={periodLabel(mk)} isCurrent={isCurrent} spent={ring.spent} budget={ring.limit} income={earned} daysLeft={daysLeft} perDay={ring.perDay}
               rows={todayRows} yesterday={yesterdayRows} reviewCount={unreviewed.length}
               onTrends={() => { setInsightTab('trends'); setActiveTab('insights'); }}

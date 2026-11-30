@@ -179,7 +179,47 @@ function ListCard({ children }) {
   return <View style={{ backgroundColor: L.card, borderRadius: L.radius, borderWidth: L.border ? 1 : 0, borderColor: L.border, paddingHorizontal: 12 }}>{children}</View>;
 }
 
-export default function LedgerHome({ label, isCurrent, spent, budget, income, daysLeft, perDay, rows, yesterday = [], renderRow, reviewCount, onReview, onSeeAll, onOverview, onBudget, onTrends, onCategories, onAdd, ring, onRing, week }) {
+/** Everything still to pay: cards, bills payable and loans, each with a subtotal, and a Hide / Show chip for the figures (kept in settings). */
+function DuesCard({ dues, hidden, onToggle, onOpen }) {
+  const t = useTheme();
+  const L = useExpensesLook();
+  const money = (n) => (hidden ? '₹ ••••' : inr(n));
+  const groups = [['Credit cards', dues.cards, dues.totals.cards], ['Bills payable', dues.bills, dues.totals.bills], ['Loans payable', dues.loans, dues.totals.loans]].filter((g) => g[1].length);
+  return (
+    <View style={{ marginTop: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, marginBottom: 6, minHeight: 30 }}>
+        <Text accessibilityRole="header" style={{ color: L.secondary, fontSize: t.fs(11), fontWeight: '700', letterSpacing: 0.7, textTransform: 'uppercase', marginLeft: 4 }}>{tr('Outstanding dues')}</Text>
+        <ChipRow>
+          <Chip tone="blue" label={hidden ? 'Show' : 'Hide'} accessibilityLabel={tr(hidden ? 'Show the dues' : 'Hide the dues')} onPress={onToggle} />
+          {!!onOpen && <Chip tone="blue" label="Loans" onPress={onOpen} />}
+        </ChipRow>
+      </View>
+      <ListCard>
+        <View accessible accessibilityLabel={`${tr('Total to pay')} ${hidden ? tr('hidden') : inr(dues.totals.all)}`} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ color: L.ink, fontSize: t.fs(14), fontWeight: '700' }}>{tr('Total to pay')}</Text>
+          <Text style={{ color: L.danger, fontSize: t.fs(18), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{money(dues.totals.all)}</Text>
+        </View>
+        {groups.map(([title, list, sub]) => (
+          <View key={title} style={{ borderTopWidth: 1, borderTopColor: L.hair, paddingBottom: 4 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 32 }}>
+              <Text style={{ color: L.secondary, fontSize: t.fs(11.5), fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{tr(title)}</Text>
+              <Text style={{ color: L.ink, fontSize: t.fs(13), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{money(sub)}</Text>
+            </View>
+            {list.map((x) => (
+              <View key={x.id} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 28, alignItems: 'center' }}>
+                <Text numberOfLines={1} style={{ flex: 1, color: L.ink, fontSize: t.fs(13.5) }}>{x.name}</Text>
+                <Text style={{ color: L.secondary, fontSize: t.fs(13.5), fontVariant: ['tabular-nums'] }}>{money(x.amount)}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
+        {!groups.length && <Text style={{ color: L.secondary, fontSize: t.fs(13.5), paddingVertical: 12 }}>{tr('Nothing to pay. Cards, bills and loans you owe show here.')}</Text>}
+      </ListCard>
+    </View>
+  );
+}
+
+export default function LedgerHome({ dues, duesHidden, onToggleDues, onOpenLoans, label, isCurrent, spent, budget, income, daysLeft, perDay, rows, yesterday = [], renderRow, reviewCount, onReview, onSeeAll, onOverview, onBudget, onTrends, onCategories, onAdd, ring, onRing, week }) {
   const t = useTheme();
   const L = useExpensesLook();
   const showSafe = Number(budget) > 0 && isCurrent && daysLeft > 0;
@@ -218,6 +258,8 @@ export default function LedgerHome({ label, isCurrent, spent, budget, income, da
           </Pressable>
         </SlideInRight>
       )}
+
+      {!!dues && <DuesCard dues={dues} hidden={!!duesHidden} onToggle={onToggleDues} onOpen={onOpenLoans} />}
 
       <View onLayout={(e) => { const { y } = e.nativeEvent.layout; setPos((p) => ({ ...p, section: y })); }}>
       <HomeRise index={2}>
