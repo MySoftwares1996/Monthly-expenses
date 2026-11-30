@@ -12,6 +12,7 @@ import { countState, whereOf } from '../txnWhereCore';
 import ExpensesHome from '../ExpensesHome';
 import LedgerHome from '../LedgerHome';
 import { normaliseAppearance, SHORT_APPEARANCES } from '../nightModeCore';
+import { addSampleData, removeSampleData, hasSampleData } from '../sampleData';
 import ExpensesRing from '../ExpensesRing';
 import FilterTabMulti from '../FilterTabMulti';
 import { emptyFilters, activeCountOf } from '../multiFilterCore';
@@ -2284,6 +2285,15 @@ export default function Expenses({ navigation, route }) {
             <OptionChips label="Time" options={['19:00', '20:00', '21:00', '22:00', '23:00']} value={review.time} onChange={(tm) => setReview({ time: tm })} />
           </View>
         )}
+        <IosGroup title="Sample data" footer={hasSampleData(data) ? 'Sample entries, accounts and budget are on. Removing them never touches your own entries.' : 'Fills this month with example entries, three accounts and a budget so you can see every screen.'}>
+          <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+            <KitChipRow wrap>
+              {hasSampleData(data)
+                ? <KitChip tone="bad" label="Remove sample data" onPress={() => update((db) => removeSampleData(db))} />
+                : <KitChip tone="blue" label="Add sample data" onPress={() => update((db) => addSampleData(db, new Date()))} />}
+            </KitChipRow>
+          </View>
+        </IosGroup>
         <IosGroup title="People and reminders">
           <IosRow icon="person" tint="green" title="Split with people" onPress={() => { setSetOpen(false); setSplitOpen(true); }} />
           <IosRow icon="bell" tint="red" title="Reminders" onPress={() => { setSetOpen(false); setRemindOpen(true); }} />
