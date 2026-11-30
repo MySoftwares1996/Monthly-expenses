@@ -50,7 +50,16 @@ function setIn(obj, path, value) {
  * A plain list of strings at `path`.
  * `usage(db, value)` counts records that use the value, for delete warnings.
  */
-function listSource({ id, title, path, usage = () => 0, defaults = [], icons = false, alsoPath = null }) {
+/**
+ * Lists the person can start over (main categories, categories, sub-categories): a value deleted while records still use it is "retired"
+ * (expenses.retired[retireKey]). The records keep it; it is not offered again, and normaliseOptions() does not add it back.
+ */
+export const RETIRABLE = ['mainCategories', 'spendCategories', 'incomeCategories', 'subCategoryList'];
+export const isRetired = (ex, key, value) => !!value && ((ex && ex.retired && ex.retired[key]) || []).some((x) => same(x, value));
+const retire = (db, key, values) => ({ ...db, expenses: { ...(db.expenses || {}), retired: { ...((db.expenses || {}).retired || {}), [key]: union(((db.expenses || {}).retired || {})[key], values) } } });
+const unretire = (db, key, value) => ({ ...db, expenses: { ...(db.expenses || {}), retired: { ...((db.expenses || {}).retired || {}), [key]: (((db.expenses || {}).retired || {})[key] || []).filter((x) => !same(x, value)) } } });
+
+function listSource({ id, title, path, usage = () => 0, defaults = [], icons = false, alsoPath = null, retireKey = null }) {
   return {
     id,
     title,
@@ -66,6 +75,7 @@ function listSource({ id, title, path, usage = () => 0, defaults = [], icons = f
       const existing = list.find((x) => same(x, name));
       if (existing) return { db, value: existing, existed: true };
       let next = setIn(db, path, [...list, name]);
+      if (retireKey) next = unretire(next, retireKey, name);        // a name used again is offered again
       // `alsoPath`: the combined list filters read. A category made while adding a spend was missing from the
       // "All types" category filter until the app was restarted.
       if (alsoPath) next = setIn(next, alsoPath, union(getIn(next, alsoPath), [name]));
@@ -73,7 +83,8 @@ function listSource({ id, title, path, usage = () => 0, defaults = [], icons = f
     },
     remove(db, value) {
       const list = getIn(db, path) || defaults;
-      return { db: setIn(db, path, list.filter((x) => !same(x, value))) };
+      const next = setIn(db, path, list.filter((x) => !same(x, value)));
+      return { db: retireKey && usage(db, value) > 0 ? retire(next, retireKey, [value]) : next };
     },
     usage,
   };
@@ -122,7 +133,7 @@ function applyCardFields(next, patch) {
 
 export const SOURCES = {
   mainCategory: listSource({
-    id: 'mainCategory', title: 'Main category', path: ['expenses', 'mainCategories'], icons: true,
+    id: 'mainCategory', title: 'Main category', path: ['expenses', 'mainCategories'], icons: true, retireKey: 'mainCategories',
     usage: (db, v) => txns(db).filter((x) => same(x.main, v)).length,
   }),
   // A combined, read-only-ish view of every category (spend + income) for
@@ -134,15 +145,15 @@ export const SOURCES = {
   // Spend and income each pick from their own list, so a Spend never offers
   // an income-only category (Salary, Interest...) and vice versa.
   spendCategory: listSource({
-    id: 'spendCategory', title: 'Category', path: ['expenses', 'spendCategories'], icons: true, alsoPath: ['expenses', 'categories'],
+    id: 'spendCategory', title: 'Category', path: ['expenses', 'spendCategories'], icons: true, alsoPath: ['expenses', 'categories'], retireKey: 'spendCategories',
     usage: (db, v) => txns(db).filter((x) => x.type === 'spend' && same(x.category, v)).length,
   }),
   incomeCategory: listSource({
-    id: 'incomeCategory', title: 'Category', path: ['expenses', 'incomeCategories'], icons: true, alsoPath: ['expenses', 'categories'],
+    id: 'incomeCategory', title: 'Category', path: ['expenses', 'incomeCategories'], icons: true, alsoPath: ['expenses', 'categories'], retireKey: 'incomeCategories',
     usage: (db, v) => txns(db).filter((x) => x.type === 'income' && same(x.category, v)).length,
   }),
   subCategoryList: listSource({
-    id: 'subCategory', title: 'Sub-category', path: ['expenses', 'subCategoryList'], icons: true,
+    id: 'subCategory', title: 'Sub-category', path: ['expenses', 'subCategoryList'], icons: true, retireKey: 'subCategoryList',
     usage: (db, v) => txns(db).filter((x) => same(x.sub, v)).length,
   }),
   tag: listSource({
@@ -254,23 +265,24 @@ export function normaliseOptions(db) {
   // Spend and income keep their own category lists. Every value a record
   // still uses is kept selectable in its own list; `categories` stays as the
   // combined view for filters/search that don't know the transaction type.
-  const spendCategories = union(
+  const live = (key, list) => list.filter((v) => !isRetired(ex, key, v));    // started over: what records still use is not added back to the picker
+  const spendCategories = live('spendCategories', union(
     ex.spendCategories,
     spends.map((x) => x.category).filter((c) => c && c !== 'Transfer'),
-  );
-  const incomeCategories = union(
+  ));
+  const incomeCategories = live('incomeCategories', union(
     ex.incomeCategories,
     incomes.map((x) => x.category).filter(Boolean),
-  );
+  ));
   const categories = union(
     ex.categories, spendCategories, incomeCategories,
     all.map((x) => x.category).filter((c) => c && c !== 'Transfer'),
   );
-  const subCategoryList = union(
+  const subCategoryList = live('subCategoryList', union(
     ex.subCategoryList,
     ...Object.values(ex.subCategories || {}),
     all.map((x) => x.sub),
-  );
+  ));
 
   const expenses = {
     ...ex,
@@ -278,7 +290,7 @@ export function normaliseOptions(db) {
     spendCategories,
     incomeCategories,
     subCategoryList,
-    mainCategories: union(ex.mainCategories, all.map((x) => x.main)),
+    mainCategories: live('mainCategories', union(ex.mainCategories, all.map((x) => x.main))),
     paymentModes: union(ex.paymentModes, all.map((x) => x.mode)),
     tags: union(ex.tags, all.flatMap((x) => x.tags || [])),
   };
@@ -309,3 +321,20 @@ export function normaliseOptions(db) {
 
 // Former alias: subCategory used to be a function returning the source.
 SOURCES.subCategory = () => SOURCES.subCategoryList;
+
+/**
+ * Starts a new category structure: every main category, category and sub-category is cleared from the lists you pick from. Entries keep theirs
+ * (nothing in them changes), filters and reports still find them, and a name added again is offered again. Returns { db, cleared }.
+ */
+export function startNewCategories(db) {
+  const ex = db?.expenses || {};
+  let next = db;
+  let cleared = 0;
+  for (const key of RETIRABLE) {
+    const list = Array.isArray(ex[key]) ? ex[key] : [];
+    cleared += list.length;
+    next = retire(next, key, list);
+    next = { ...next, expenses: { ...next.expenses, [key]: [] } };
+  }
+  return { db: normaliseOptions(next), cleared };
+}

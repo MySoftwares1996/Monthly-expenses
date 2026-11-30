@@ -23,7 +23,7 @@ import { dayKeyOf } from '../screenTimeCore';
 import { adoptEntry } from '../repayMatch';
 import { saveLoan } from '../loanActions';
 import { deleteFile } from '../attachments';
-import { SOURCES } from '../optionSources';
+import { SOURCES, isRetired } from '../optionSources';
 import { useTheme, blend, BRAND, keyboardLook } from '../theme';
 import { useStore, uid, monthKey, inr } from '../store';
 import { parseAmountInput, splitBudget, mainPcts, isSavingsMain } from '../expenseInsights';
@@ -115,6 +115,7 @@ function AddTransactionForm({ navigation, route }) {
   // A bill payment is a transfer to a card (or a bill account): saved as a transfer, marked billPay, and worded as a bill payment.
   const [billPay, setBillPay] = useState(isBillPayment({ ...seed, type: seed.type === 'transfer' || seed.cardPay ? 'transfer' : seed.type }, ex.accounts));
   const typeKey = type === 'transfer' && billPay ? 'billpay' : type;
+  const catKey = type === 'income' ? 'incomeCategories' : 'spendCategories';
   const pickType = (key) => {
     if (key === typeKey) return;
     setBillPay(key === 'billpay'); setType(key === 'billpay' ? 'transfer' : key); setCategory(null);
@@ -457,18 +458,19 @@ function AddTransactionForm({ navigation, route }) {
     if (!hit) {
       // No payee memory: a category rule ("contains petrol -> Fuel") on the payee or the note.
       const rule = ruleFor(ex.categoryRules || [], { party: name, note, type });
-      if (rule) { setCategory(rule.category); if (type === 'spend' && !main && rule.main) setMain(rule.main); setRemembered(true); }
+      if (rule && !isRetired(ex, catKey, rule.category)) { setCategory(rule.category); if (type === 'spend' && !main && rule.main && !isRetired(ex, 'mainCategories', rule.main)) setMain(rule.main); setRemembered(true); }
       return;
     }
-    setCategory(hit.category);
-    if (type === 'spend') { if (!main) setMain(hit.main); if (!sub) setSub(hit.sub); if (!tags.length && hit.tags?.length) setTags(hit.tags); }
+    // A name from before a new category structure is not brought back (src/optionSources.js startNewCategories).
+    setCategory(isRetired(ex, catKey, hit.category) ? null : hit.category);
+    if (type === 'spend') { if (!main && !isRetired(ex, 'mainCategories', hit.main)) setMain(hit.main); if (!sub && !isRetired(ex, 'subCategoryList', hit.sub)) setSub(hit.sub); if (!tags.length && hit.tags?.length) setTags(hit.tags); }
     setRemembered(true);
   };
 
   const applyFavourite = (f) => {
     setType('spend'); setSplitOn(false);
     if (f.amount) setAmount(String(f.amount));
-    setParty(f.party || ''); setMain(f.main || null); setCategory(f.category || null); setSub(f.sub || null); setTags(f.tags || []);
+    setParty(f.party || ''); setMain(isRetired(ex, 'mainCategories', f.main) ? null : f.main || null); setCategory(isRetired(ex, 'spendCategories', f.category) ? null : f.category || null); setSub(isRetired(ex, 'subCategoryList', f.sub) ? null : f.sub || null); setTags(f.tags || []);
     if (f.account) setAccount(f.account);
   };
   handleSaveRef.current = handleSave;       // the "Did the payment go through?" answer saves with the latest form

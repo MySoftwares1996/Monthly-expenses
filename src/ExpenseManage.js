@@ -12,7 +12,7 @@ import { IosGroup, IosRow, IosSegmented } from './iosKit';
 import { useTheme, BRAND } from './theme';
 import { inr } from './store';
 import { tr, trf } from './i18n';
-import { SOURCES } from './optionSources';
+import { SOURCES, startNewCategories } from './optionSources';
 import { ALL_MONTHS, accountSummaries } from './expenseFilter';
 import BalanceSheet from './BalanceSheet';
 import AccountsSetupSheet from './AccountsSetupSheet';
@@ -109,6 +109,13 @@ export default function ManageTab({ data, update, onEditAccount, onOpenEntry, on
     update((db) => src.add(db, addItem.name).db);
     setAddItem(null);
   };
+  // Clears the lists you pick from (main categories, categories, sub-categories); entries keep theirs and filters still find them.
+  const startNewStructure = () => alertTr('Start a new category structure?',
+    'All main categories, categories and sub-categories are cleared from the lists you pick from, so you can add your new ones. Every entry you have saved keeps its own, exactly as it is, and filters and reports still find them. Rename would change old entries too, so add new names with Add.',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Clear the lists', style: 'destructive', onPress: () => update((db) => startNewCategories(db).db) },
+    ]);
   const saveRename = () => {
     const probe = renameItem(data, item.key, item.value, item.name);
     if (probe.error) return alertTr('Cannot rename', probe.error);
@@ -204,6 +211,12 @@ export default function ManageTab({ data, update, onEditAccount, onOpenEntry, on
             )}          </View>
         );
       })}
+
+      {showLists && (
+        <KitChipRow style={{ marginBottom: 8 }}>
+          <KitChip tone="bad" label="Start a new category structure" onPress={startNewStructure} />
+        </KitChipRow>
+      )}
 
       {showLists && MANAGE_LISTS.map((l) => {
         const rows = listRows(data, l.key);
