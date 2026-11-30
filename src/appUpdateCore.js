@@ -14,12 +14,15 @@ export const updateStatusText = (state, detail = '') => ({
   error: `Could not check${detail ? `: ${detail}` : ''}. Check your internet and try again.`,
 }[state] || '');
 
-/** One line saying what is running: the built-in version, or an update (its short id and date). */
-export function runningText({ isEnabled, isEmbeddedLaunch, updateId, createdAt, version } = {}) {
-  const v = version ? `Version ${version}` : 'Version';
-  if (!isEnabled) return `${v} · updates off`;
-  if (isEmbeddedLaunch || !updateId) return `${v} · built-in (no update yet)`;
+/** The version numbers: an APK is 1.1.0, 1.1.1, ... (app.json `version`); an over-the-air update is 1.0.1, 1.0.2, ... (app.json `extra.otaVersion`). */
+export const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
+
+/** One line saying what is running: the app (APK) version and the update number, or that no update has arrived yet. */
+export function runningText({ isEnabled, isEmbeddedLaunch, updateId, createdAt, version, otaVersion } = {}) {
+  const app = version ? `App ${version}` : 'App';
+  if (!isEnabled) return `${app} · updates off`;
+  if (isEmbeddedLaunch || !updateId) return `${app} · built-in (no update yet)`;
   const d = createdAt ? new Date(createdAt) : null;
   const when = d && Number.isFinite(d.getTime()) ? ` · ${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
-  return `${v} · update ${String(updateId).slice(0, 8)}${when}`;
+  return `${app} · update ${otaVersion || String(updateId).slice(0, 8)}${when}`;
 }

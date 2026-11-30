@@ -142,9 +142,7 @@
         }
       ]
     ],
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.0.0",
     "updates": {
       "url": "https://u.expo.dev/249a62da-f0ba-4d8b-8bc5-8e19dd5a8283",
       "requestHeaders": {
@@ -157,7 +155,8 @@
     "extra": {
       "eas": {
         "projectId": "249a62da-f0ba-4d8b-8bc5-8e19dd5a8283"
-      }
+      },
+      "otaVersion": "1.0.1"
     }
   }
 }

@@ -60,16 +60,20 @@ jobs:
           node -e "
             const e = require('./app.json').expo;
             const id = e.extra && e.extra.eas && e.extra.eas.projectId;
+            if (!/^\d+\.\d+\.\d+$/.test(String(e.extra && e.extra.otaVersion))) { console.error('::error::app.json: extra.otaVersion must be like 1.0.1'); process.exit(1); }
+            if (typeof e.runtimeVersion !== 'string') { console.error('::error::app.json: runtimeVersion must be a fixed string (for example 1.0.0)'); process.exit(1); }
             if (!e.updates || e.updates.enabled === false || !id || e.updates.url !== 'https://u.expo.dev/' + id) {
               console.error('::error::app.json: updates must be enabled with url https://u.expo.dev/<extra.eas.projectId>'); process.exit(1);
             }
-            console.log('Runtime', e.version, '- project', id);"
+            console.log('App', e.version, '- update', e.extra.otaVersion, '- runtime', e.runtimeVersion, '- project', id);"
 
       - name: Publish to the production channel
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           MESSAGE: ${{ inputs.message }}
         run: |
+          OTA=$(node -p "require('./app.json').expo.extra.otaVersion")
+          MESSAGE="$OTA: $MESSAGE"
           # The channel the APK asks for ("production") must serve the branch we publish to. Create the branch and the channel if they
           # are missing, then point the channel at the branch whatever it pointed at before (an existing channel may point elsewhere).
           npx --yes eas-cli@latest branch:create production --non-interactive || true
