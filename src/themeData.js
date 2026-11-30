@@ -1,3 +1,4 @@
+import { materialTokens, materialScheme } from './materialCore';
 /**
  * Every colour in the app, as plain data (no React), so the tests can read it too. src/theme.js
  * re-exports all of this and adds the provider and hook.
@@ -408,8 +409,10 @@ const LIQUID = {
 };
 
 /** The iOS look tokens for light or dark: the colours of that mode and the sizes. */
-export const iosTokens = (dark, skin = 'system', th = null) => {
+export const iosTokens = (dark, skin = 'system', th = null, scheme = null) => {
   const base = { ...IOS_SIZES, ...(dark ? IOS_COLOURS.dark : IOS_COLOURS.light), dark: !!dark };
+  // Material 3 (Material You): the app's default look, in the wallpaper's colours on Android 12+ (src/materialCore.js).
+  if (skin === 'material') return materialTokens(base, dark, scheme || materialScheme(dark));
   // 'liquid' is the iOS look (iOS 26 glass: see-through groups and bar over a soft wallpaper); 'clean' is pure white / black with the real system colours; anything else (Bento) is the theme's own colours, below.
   if (skin === 'liquid') return { ...base, ...(dark ? LIQUID.dark : LIQUID.light), radius: 26, searchRadius: 16, iconRadius: 10, dark: !!dark };
   if (skin === 'clean') return { ...base, ...(dark ? CLEAN.dark : CLEAN.light), radius: 20, searchRadius: 12, iconRadius: 9, dark: !!dark };

@@ -6,10 +6,12 @@ import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useTheme } from './theme';
 import { EXPENSES_LOOK, EXPENSES_LOOK_GLASS, EXPENSES_LOOK_CLEAN } from './themeData';
+import { materialExpensesLook } from './materialCore';
 
 /** The palette for the current light / dark mode. */
 export function useExpensesLook() {
   const t = useTheme();
+  if (t.material) return materialExpensesLook(EXPENSES_LOOK[t.dark ? 'dark' : 'light'], t.dark, t.iosTok.material);   // Material 3
   const set = t.style === 'clean' ? EXPENSES_LOOK_CLEAN : t.glassy && t.flat === false ? EXPENSES_LOOK_GLASS : EXPENSES_LOOK;   // Clean = pure white with real colours, Glass = glass; Bento and Reduce transparency = the original
   return t.dark ? set.dark : set.light;
 }

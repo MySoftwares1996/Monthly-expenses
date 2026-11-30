@@ -70,6 +70,8 @@ export default Native
       requestExactAlarmPermission: () => Native.requestExactAlarmPermission(),
 
       installInfo: Native.installInfo ? async () => parse(await Native.installInfo(), null) : null,
+      // Dynamic Color (Android 12+): the wallpaper palette's tones, or null (older Android, or a build made before it existed).
+      dynamicColors: Native.dynamicColors ? async () => parse(await Native.dynamicColors(), null) : null,
       // clearAfterMs > 0 (older builds ignore it): an alarm clears the clipboard later, even with the app closed.
       // An older build's copySensitive takes ONE argument, and a second one makes the phone throw (the crash seen as a NoSuchMethodError in
       // Recent problems), so the second argument is sent only to a build that also has cancelClipboardClear (the build that takes two).

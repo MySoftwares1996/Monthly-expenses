@@ -269,6 +269,23 @@ class NativeToolsModule : Module() {
      * ("com.android.vending" for Google Play) or ""; selfUpdate is whether this build may install an APK itself
      * (the Play build leaves that permission out, and the app then never offers its own downloads).
      */
+    /**
+     * Dynamic Color (Android 12+): the phone's wallpaper palette as tones, { "accent1_600": "#RRGGBB", ... }, for the app's
+     * Material 3 scheme (src/materialCore.js). "" on Android 11 and earlier, so the app keeps its own colours there.
+     */
+    AsyncFunction("dynamicColors") {
+      if (Build.VERSION.SDK_INT < 31) return@AsyncFunction ""
+      val res = context.resources
+      val out = JSONObject()
+      for (palette in listOf("accent1", "accent2", "neutral1", "neutral2")) {
+        for (tone in listOf(0, 10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000)) {
+          val id = res.getIdentifier("system_${palette}_$tone", "color", "android")
+          if (id != 0) out.put("${palette}_$tone", String.format("#%06X", 0xFFFFFF and context.getColor(id)))
+        }
+      }
+      out.toString()
+    }
+
     AsyncFunction("installInfo") {
       val pm = context.packageManager
       val installer = try {
