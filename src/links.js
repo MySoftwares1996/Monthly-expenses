@@ -361,7 +361,13 @@ export function syncLinkedEntries(db0, now = new Date()) {
   db = backfillAdjust(db, want);
   const txns = db.expenses.txns;
   let changed = false; const seen = new Set(); const next = [];
-  for (const x of txns) {
+  for (let x of txns) {
+    // An entry a tool made that lost its link (a restore by an older version stripped it): its id says whose it is, so it is linked again
+    // when that tool still has the record, and then opens in the tool instead of the edit form.
+    if (x && !x.link) {
+      const m = /^lk_(delivery|loan|split)_(.+)$/.exec(String(x.id || ''));
+      if (m && managed[m[1]] && byKey.has(`${m[1]}|${m[2]}`)) { x = { ...x, link: { src: m[1], key: m[2] } }; changed = true; }
+    }
     if (!x || !x.link) { next.push(x); continue; }
     if (!managed[x.link.src]) { next.push(withoutLink(x)); changed = true; continue; }          // a tool this app has no record of: the entry stays, as an ordinary one
     const k = `${x.link.src}|${x.link.key}`;

@@ -18,6 +18,10 @@ import { defaultAccountId } from '../defaultAccount';
 import { findPayeeUpi, rememberPayeeUpi, planTxnUpi, PAID_BY_UPI } from '../txnUpiCore';
 import PayUpiSheet from '../PayUpiSheet';
 import RepayMatch from '../RepayMatchSheet';
+import LoanPick from '../LoanPick';
+import { dayKeyOf } from '../screenTimeCore';
+import { adoptEntry } from '../repayMatch';
+import { saveLoan } from '../loanActions';
 import { deleteFile } from '../attachments';
 import { SOURCES } from '../optionSources';
 import { useTheme, blend, BRAND, keyboardLook } from '../theme';
@@ -63,7 +67,7 @@ function LinkedEntry({ navigation, x }) {
           <Small style={{ marginTop: 6 }}>{x.type === 'spend' ? (isSavingsMain(x.main) ? trf('Filed under Savings: {category}.', { category: tr(x.category || 'Investment') }) : trf('Counted as spending in {category}.', { category: tr(x.category || 'Bills') })) : tr('Not counted as spending or income: it is money moving between your accounts and the tool.')}</Small>
         </View>
         <P style={{ marginTop: 14 }}>{trf('This entry is kept by {tool}. Change or delete it there, and it changes here too.', { tool: tr(tool.name) })}</P>
-        <Btn title={trf('Open {tool}', { tool: tr(tool.name) })} onPress={() => navigation.navigate(tool.route)} style={{ marginTop: 6 }} />
+        <Btn title={trf('Open {tool}', { tool: tr(tool.name) })} onPress={() => navigation.navigate('Expenses', { openTool: tool.route, at: Date.now() })} style={{ marginTop: 6 }} />
       </View>
     </Screen>
   );
@@ -124,6 +128,7 @@ function AddTransactionForm({ navigation, route }) {
   const [repeats, setRepeats] = useState(seed.repeats || false);
   // One payment shared between categories: a part per category, each with its own amount.
   const emptyPart = () => ({ key: uid(), main: null, category: null, sub: null, tags: [], amount: '' });
+  const [loanTarget, setLoanTarget] = useState(null);      // a new entry that settles a loan, or starts one (src/LoanPick.js)
   const [splitOn, setSplitOn] = useState(!!edit?.splitId);
   const [parts, setParts] = useState(() => (edit?.splitId ? partsFromGroup(group) : [emptyPart(), emptyPart()]));
   const setPart = (i, patch) => setParts((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)));
@@ -363,6 +368,14 @@ function AddTransactionForm({ navigation, route }) {
       ? buildSplitRows({ ...row, main: null, category: null, sub: null }, parts, { total: amt, parse: parseAmountInput, firstId: newId })
       : [row];
     const replacing = edit && !addAnother ? new Set(group.map((g) => g.id)) : null;
+    // A new income or spend marked as a loan: it becomes the payment on that loan (or a new loan); the account moves exactly as before.
+    const withLoan = (nd) => {
+      if (!loanTarget || !isNew || splitting || sharing || (type !== 'income' && type !== 'spend') || rows.length !== 1) return nd;
+      if (loanTarget.kind !== 'newloan') return adoptEntry(nd, row.id, loanTarget).db;
+      const without = { ...nd, expenses: { ...nd.expenses, txns: nd.expenses.txns.filter((x) => x.id !== row.id) } };
+      const made = saveLoan(without, { dir: type === 'income' ? 'borrowed' : 'lent', person: row.party, principal: row.amount, rate: '0', unit: 'month', type: 'simple', start: dayKeyOf(new Date(row.at)), due: '', account: row.account, note: row.note || '' });
+      return made.db || nd;
+    };
 
     update((db) => {
       // Editing: the new rows go where the payment was, and any other parts of the old split are removed
@@ -410,9 +423,9 @@ function AddTransactionForm({ navigation, route }) {
       // A message's account, once chosen, is remembered for the next message of that bank and these digits (src/smsAccount.js).
       if (fromSeedSms && effectiveAccount && row.type !== 'transfer') {
         const map = learnAccount(db.settings?.smsAccountMap, { sender: seed.sender, raw: seed.raw, accountLast4: seed.accountLast4 }, effectiveAccount);
-        return { ...db, expenses, settings: { ...db.settings, smsAccountMap: map } };
+        return withLoan({ ...db, expenses, settings: { ...db.settings, smsAccountMap: map } });
       }
-      return { ...db, expenses };
+      return withLoan({ ...db, expenses });
     });
 
     // A photo added this session now belongs to the saved transaction - keep
@@ -774,8 +787,13 @@ function AddTransactionForm({ navigation, route }) {
               </IosGroup>
             )}
 
+            {/* A new entry that is a loan: pick the loan it settles, or start one (src/LoanPick.js). */}
+            {(!edit || edit.needsReview) && !splitting && !sharing && !seed.refundOf && (type === 'income' || type === 'spend') && (parseAmountExpr(amount) || 0) > 0 && (
+              <LoanPick draft={{ type, amount: parseAmountExpr(amount) || 0, at, account: account || defaultAccountId(ex), party }} value={loanTarget} onChange={setLoanTarget} />
+            )}
+
             {/* Someone paying back: match this entry to a loan or a shared bill (src/RepayMatchSheet.js). */}
-            {!!edit && !edit.link && !edit.splitId && (type === 'income' || type === 'spend') && <RepayMatch txn={edit} onLeave={() => navigation.goBack()} />}
+            {!!edit && !edit.link && !edit.splitId && (type === 'income' || type === 'spend' || (type === 'transfer' && !!edit.account !== !!edit.toAccount)) && <RepayMatch txn={edit} onLeave={() => navigation.goBack()} />}
 
             {/* 5. PAYMENT */}
             <IosGroup style={tight}>

@@ -19,14 +19,20 @@ const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').
 const WINDOW_DAYS = 90;
 
 const accountIds = (db) => new Set((db?.expenses?.accounts || []).map((a) => a.id));
-const isPlain = (x) => !!x && !x.link && !x.splitId && num(x.amount) > 0 && (x.type === 'income' || x.type === 'spend');
+/** A transfer with only one account (money moved in from, or out to, nowhere you keep): it is money in (To only) or out (From only), as an income or a spend is. */
+const oneSided = (x) => x.type === 'transfer' && (!!x.account !== !!x.toAccount);
+const isPlain = (x) => !!x && !x.link && !x.splitId && num(x.amount) > 0 && (x.type === 'income' || x.type === 'spend' || oneSided(x));
+/** True when the entry is money coming in. */
+export const isIncoming = (x) => x.type === 'income' || (x.type === 'transfer' && !!x.toAccount && !x.account);
+/** The account the money moved through. */
+const accountOf = (x) => (x.type === 'transfer' ? x.account || x.toAccount : x.account);
 
 /** Entries that could be a repayment: unlinked incomes (money in) or spends (money out) in a known account, newest first. */
 export function repaymentCandidates(db, dir, now = new Date(), limit = 6) {
   const ids = accountIds(db);
-  const type = dir === 'out' ? 'spend' : 'income';
+  const want = dir === 'out' ? (x) => !isIncoming(x) : isIncoming;
   const since = now.getTime() - WINDOW_DAYS * 86400000;
-  return (db?.expenses?.txns || []).filter((x) => isPlain(x) && x.type === type && ids.has(x.account) && new Date(x.at).getTime() >= since)
+  return (db?.expenses?.txns || []).filter((x) => isPlain(x) && want(x) && ids.has(accountOf(x)) && new Date(x.at).getTime() >= since)
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, limit);
 }
 
@@ -39,7 +45,7 @@ export function sharedBalanceOf(db, person) {
 /** The people and loans an entry could be paying back: money in -> who owes you; money out -> whom you owe. The closest amount first. */
 export function repaymentTargets(db, txn, now = new Date()) {
   if (!isPlain(txn)) return [];
-  const incoming = txn.type === 'income';
+  const incoming = isIncoming(txn);
   const out = [];
   for (const r of splitBalances(db?.expenses?.txns || [], db?.expenses?.settlements || [])) {
     if (incoming ? r.net > 0.005 : r.net < -0.005) out.push({ kind: 'shared', person: r.person, owed: r2(Math.abs(r.net)) });
@@ -59,7 +65,7 @@ export const repayDir = (incoming) => (incoming ? 'in' : 'out');
 export function adoptEntry(db, txnId, target) {
   const txn = (db?.expenses?.txns || []).find((x) => x.id === txnId);
   if (!isPlain(txn) || !target) return { db, undo: null, owed: 0, paid: 0, left: 0 };
-  const incoming = txn.type === 'income';
+  const incoming = isIncoming(txn);
   const amount = r2(num(txn.amount));
   const id = `rp_${txn.id}`;
   let next = { ...db, expenses: { ...db.expenses, txns: (db.expenses.txns || []).filter((x) => x.id !== txn.id) } };
@@ -69,12 +75,12 @@ export function adoptEntry(db, txnId, target) {
     const l = items.find((x) => x.id === target.loanId);
     if (!l) return { db, undo: null, owed: 0, paid: 0, left: 0 };
     owed = r2(ledger(makeLoan(l, l.id), dayKeyOf(new Date())).totalDue);
-    const pay = { id, date: dayKeyOf(new Date(txn.at)), amount, note: txn.party ? `From Daily Expenses · ${txn.party}` : 'From Daily Expenses', ...(txn.account ? { account: txn.account } : {}) };
+    const pay = { id, date: dayKeyOf(new Date(txn.at)), amount, note: txn.party ? `From Daily Expenses · ${txn.party}` : 'From Daily Expenses', ...(accountOf(txn) ? { account: accountOf(txn) } : {}) };
     next = { ...next, loans: { ...(db.loans || {}), items: items.map((x) => (x.id === l.id ? { ...x, payments: [...(x.payments || []), pay] } : x)) } };
     return { db: next, undo: { txn, loanId: l.id, payId: id }, owed, paid: amount, left: r2(owed - amount) };
   }
   owed = r2(Math.abs(sharedBalanceOf(db, target.person)));
-  const row = { id, person: target.person, amount, dir: incoming ? 'in' : 'out', at: new Date(txn.at).toISOString(), ...(txn.account ? { account: txn.account } : {}) };
+  const row = { id, person: target.person, amount, dir: incoming ? 'in' : 'out', at: new Date(txn.at).toISOString(), ...(accountOf(txn) ? { account: accountOf(txn) } : {}) };
   next = { ...next, expenses: { ...next.expenses, settlements: [...(db.expenses.settlements || []), row] } };
   return { db: next, undo: { txn, settleId: id }, owed, paid: amount, left: r2(owed - amount) };
 }

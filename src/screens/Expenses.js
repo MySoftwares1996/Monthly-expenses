@@ -795,6 +795,13 @@ export default function Expenses({ navigation, route }) {
   // An entry deleted on the edit screen: Undo here, on the list it came back to.
   useFocusEffect(useCallback(() => { const u = takePendingUndo('Expenses'); if (u) setUndo(u); }, []));
   // Opened for one entry (search, a notification): { openId, at } opens it for editing.
+  // "Open Loans" / "Open Milk & Water" on an entry those tools keep (AddTransaction's LinkedEntry): back here with the tool's sheet open.
+  const openTool = route?.params?.openTool;
+  useEffect(() => {
+    if (!openTool) return;
+    if (openTool === 'Loans') setLoansOpen(true); else if (openTool === 'Deliveries') setMilkOpen(true);
+    navigation.setParams({ openTool: undefined });
+  }, [openTool, route?.params?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   const openId = route?.params?.openId;
   useEffect(() => {
     if (!openId) return;

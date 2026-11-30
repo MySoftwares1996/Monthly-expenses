@@ -13,7 +13,7 @@ import { Sheet, Small } from './ui';
 import { Btn } from './iosMoney';
 import { Chip, ChipRow } from './kit';
 import { rupees } from './loanCore';
-import { repaymentTargets, adoptEntry, undoAdopt } from './repayMatch';
+import { repaymentTargets, adoptEntry, undoAdopt, isIncoming } from './repayMatch';
 
 export default function RepayMatch({ txn, onLeave }) {
   const t = useTheme();
@@ -22,7 +22,7 @@ export default function RepayMatch({ txn, onLeave }) {
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState(null);
   const [done, setDone] = useState(null);      // { undo, person, left, paid } after the match
-  const incoming = txn?.type === 'income';
+  const incoming = !!txn && isIncoming(txn);
   const targets = useMemo(() => repaymentTargets(data, txn, new Date()), [data.expenses?.txns, data.expenses?.settlements, data.loans, txn?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!txn || (!targets.length && !done)) return null;
   const preview = target ? adoptEntry(data, txn.id, target) : null;
