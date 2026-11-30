@@ -146,8 +146,18 @@
       "policy": "appVersion"
     },
     "updates": {
-      "enabled": false
+      "url": "https://u.expo.dev/249a62da-f0ba-4d8b-8bc5-8e19dd5a8283",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      },
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     },
-    "backgroundColor": "#FFFFFF"
+    "backgroundColor": "#FFFFFF",
+    "extra": {
+      "eas": {
+        "projectId": "249a62da-f0ba-4d8b-8bc5-8e19dd5a8283"
+      }
+    }
   }
 }
