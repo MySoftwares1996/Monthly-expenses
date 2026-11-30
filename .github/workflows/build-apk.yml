@@ -1,7 +1,9 @@
 name: Build APK
 
-# Builds the signed release APK of Monthly Expenses. Start it from Actions > Build APK > Run workflow
-# (it also runs on every push to this branch). The APK is attached to the run as "monthly-expenses-apk".
+# Builds the signed release APK of Monthly Expenses. Start it from Actions > Build APK > Run workflow; it never starts by
+# itself (a merge or push starts nothing). The APK is attached to the run as "monthly-expenses-apk".
+# Only needed when something under modules/, plugins/ or app.json changed (or the version went up); every other change goes
+# out with "Publish OTA update" (docs/OTA_UPDATES.md).
 #
 # Signing needs four repository secrets (Settings > Secrets and variables > Actions):
 #   ANDROID_KEYSTORE_BASE64   the keystore file, base64-encoded
@@ -11,8 +13,6 @@ name: Build APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ccr-5d57a70a-tktvva]
 
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -57,8 +57,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Code check, accessibility and native check
-        run: npm run check && npm run check:a11y && npm run check:native
+      - name: Code check, accessibility, native check and tests
+        run: npm run verify
 
       - name: Generate the Android project
         run: npx expo prebuild -p android --no-install --clean
