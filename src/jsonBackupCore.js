@@ -8,7 +8,7 @@
 import { normaliseBackupFile, isSealedBackup, applyBackup } from './backup';
 import { withoutLink } from './links';
 
-export const JSON_BACKUP_SECTIONS = ['settings', 'expenses'];
+export const JSON_BACKUP_SECTIONS = ['settings', 'expenses', 'deliveries'];   // deliveries: Milk & Water (items, daily marks, payments)
 
 export const LOCKED_BACKUP = 'This backup is locked with an account key, so it cannot be opened here. Export it again from the older app as a plain file, or import its CSV and use Accounts > Set up accounts.';
 
@@ -50,11 +50,16 @@ export function restoreImpact(db, backup) {
   return { mine: here.length, inBackup: there.length, lost: here.filter((x) => x && !thereIds.has(x.id)).length, added: there.filter((x) => x && !hereIds.has(x.id)).length };
 }
 
-/** The backup cut down to what this app keeps (expenses and settings only), then applied: 'merge' adds what is missing, 'replace' overwrites. */
+/** The backup cut down to what this app keeps (expenses, Milk & Water and settings only), then applied: 'merge' adds what is missing, 'replace' overwrites. */
 export function restoreBackup(db, backup, mode = 'merge') {
   const data = {};
   for (const k of JSON_BACKUP_SECTIONS) if (backup.data && backup.data[k] !== undefined) data[k] = backup.data[k];
-  // Entries the older app's tools made (a milk delivery, a loan repayment) keep their amount, date and account; only the tool link goes, so they are ordinary entries here.
-  if (data.expenses && Array.isArray(data.expenses.txns)) data.expenses = { ...data.expenses, txns: data.expenses.txns.map(withoutLink) };
+  // Entries the older app's tools made (a loan repayment, a goal) keep their amount, date and account; only the tool link goes, so they are ordinary
+  // entries here. Milk & Water is a tool of this app: when the backup carries its data (items or payments), its entries keep their link and follow it.
+  const d = data.deliveries;
+  const milk = !!d && ((Array.isArray(d.items) && d.items.length > 0) || (d.paid && Object.keys(d.paid).length > 0));
+  if (data.expenses && Array.isArray(data.expenses.txns)) {
+    data.expenses = { ...data.expenses, txns: data.expenses.txns.map((x) => (milk && x && x.link && x.link.src === 'delivery' ? x : withoutLink(x))) };
+  }
   return applyBackup(db, { ...backup, data }, mode);
 }
