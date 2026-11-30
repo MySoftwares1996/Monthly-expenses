@@ -56,7 +56,7 @@ export async function sealBackup(backup, passphrase, deps, onProgress) {
   const packed = await deps.gzip(encode(JSON.stringify(backup)));
   const sealed = await deps.aes.seal(key, packed, aadFor(iterations));
   return JSON.stringify({
-    app: 'My_Personal_Tracker', kind: CLOUD_KIND, version: CLOUD_VERSION,
+    app: 'Monthly_Expenses', kind: CLOUD_KIND, version: CLOUD_VERSION,
     note: 'Encrypted with the owner\'s passphrase. Without it this file cannot be read.',
     kdf: { name: 'PBKDF2-HMAC-SHA256', iterations, salt: toBase64(salt) }, cipher: 'AES-256-GCM', compression: 'gzip',
     data: toBase64(sealed),
@@ -67,7 +67,7 @@ export async function sealBackup(backup, passphrase, deps, onProgress) {
 export function readCloudHeader(text, versions = [CLOUD_VERSION]) {
   let file;
   try { file = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { quiet('cloudCrypto')(e); throw new Error('This is not a Monthly Expenses cloud backup'); }
-  if (!file || file.app !== 'My_Personal_Tracker' || file.kind !== CLOUD_KIND || !file.kdf || typeof file.data !== 'string') throw new Error('This is not a Monthly Expenses cloud backup');
+  if (!file || file.app !== 'Monthly_Expenses' || file.kind !== CLOUD_KIND || !file.kdf || typeof file.data !== 'string') throw new Error('This is not a Monthly Expenses cloud backup');
   if (!versions.includes(file.version)) throw new Error('This backup was made by a newer version of the app. Update the app and try again');
   const iterations = Number(file.kdf.iterations);
   if (file.kdf.name !== 'PBKDF2-HMAC-SHA256' || file.cipher !== 'AES-256-GCM' || !Number.isInteger(iterations) || iterations < MIN_ITER || iterations > MAX_ITER) throw new Error('This backup uses settings this app does not support');
@@ -126,7 +126,7 @@ async function partSealer(passphrase, deps, set, parts, onProgress) {
       const sealed = await deps.aes.seal(key, packed, aadParts(iterations, set, i, parts));
       const data = await base64InSlices(sealed);
       return JSON.stringify({
-        app: 'My_Personal_Tracker', kind: CLOUD_KIND, version: CLOUD_PARTS_VERSION, set, part: i, parts,
+        app: 'Monthly_Expenses', kind: CLOUD_KIND, version: CLOUD_PARTS_VERSION, set, part: i, parts,
         note: 'Encrypted with the owner\'s passphrase. Without it this file cannot be read.',
         kdf: { name: 'PBKDF2-HMAC-SHA256', iterations, salt: toBase64(salt) }, cipher: 'AES-256-GCM', compression: 'gzip',
         data,
@@ -239,7 +239,7 @@ export async function sealBackupFile(backup, passphrase, deps, write, onProgress
   const count = plan.length + 1;
   const set = hex(deps.randomBytes(8));
   const sealer = await partSealer(passphrase, deps, set, count, (f) => onProgress?.(f * 0.3));
-  const head = (v) => `{"app":"My_Personal_Tracker","kind":"${CLOUD_FILE_KIND}","version":${CLOUD_FILE_VERSION},"set":"${set}","count":${count},`
+  const head = (v) => `{"app":"Monthly_Expenses","kind":"${CLOUD_FILE_KIND}","version":${CLOUD_FILE_VERSION},"set":"${set}","count":${count},`
     + (opts.filesRef ? '"files":1,' : '') + (v > 1 ? `"volume":${v},` : '') + '"note":"Encrypted with the owner\'s passphrase. Without it this file cannot be read.","parts":[';
   let volume = 1;
   let size = 0;            // text written to the current volume
@@ -266,7 +266,7 @@ export async function sealBackupFile(backup, passphrase, deps, write, onProgress
 }
 
 /** Whether `file` (already read) is a backup file of parts. */
-export const isBackupFile = (file) => !!file && typeof file === 'object' && file.app === 'My_Personal_Tracker' && file.kind === CLOUD_FILE_KIND;
+export const isBackupFile = (file) => !!file && typeof file === 'object' && file.app === 'Monthly_Expenses' && file.kind === CLOUD_FILE_KIND;
 
 const volumeError = (message, extra) => Object.assign(new Error(message), extra || {});
 const NOT_FILE = 'This is not a Monthly Expenses backup file';

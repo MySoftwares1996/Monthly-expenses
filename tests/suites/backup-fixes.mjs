@@ -3,7 +3,6 @@ import { gzip, ungzip } from 'pako';
 import { fileKey } from '../../src/cloudCrypto.js';
 import { blobName, MAX_FILE_BYTES, NOTE_TOO_BIG, NOTE_CHANGED, NOTE_CLEANUP, diffNeeded, planGc, cleanIndex, openBlob, backupNameTime, OLD_UNREADABLE_MS } from '../../src/backupFilesCore.js';
 import { makeStager, syncFiles, collectGarbage } from '../../src/backupFilesSync.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const aes = {
@@ -99,17 +98,17 @@ export async function run({ ck, section }) {
   const HA = 'a'.repeat(64), HB = 'b'.repeat(64), HC = 'c'.repeat(64);
   const NOW = Date.UTC(2027, 5, 1);
   const mk = (hashes) => { const s = fakeStore(); const present = new Map(); for (const h of hashes) { const uri = s.putRaw(blobName(h), new Uint8Array([1]), NOW - 20 * DAY); present.set(h, { name: blobName(h), uri, at: NOW - 20 * DAY }); } return { s, present }; };
-  const oldName = 'personal-tracker-auto-2027-01-01-100000.json', youngName = 'personal-tracker-auto-2027-05-20-100000.json';
+  const oldName = 'monthly-expenses-auto-2027-01-01-100000.json', youngName = 'monthly-expenses-auto-2027-05-20-100000.json';
   const wrong = async () => { throw new Error('Wrong passphrase, or the backup is damaged'); };
   const run2 = async (kept, hashes = [HA, HB, HC]) => { const { s, present } = mk(hashes); const out = await collectGarbage({ store: s, present, listed: [], keptBackups: kept, inFlight: new Set(), state: cleanIndex(null), passphrases: PASSES, deps, now: NOW }); return { out, s, present }; };
-  ck('backupNameTime reads the date in the name', backupNameTime(oldName) === new Date(2027, 0, 1, 10, 0, 0).getTime() && backupNameTime('personal-tracker-backup-x.json') === 0);
+  ck('backupNameTime reads the date in the name', backupNameTime(oldName) === new Date(2027, 0, 1, 10, 0, 0).getTime() && backupNameTime('monthly-expenses-backup-x.json') === 0);
   let x = await run2([{ name: youngName, read: async () => new Set([HA]) }, { name: oldName, read: wrong }]);
   ck('wrong-key backup older than 60 days: the readable ones decide; what they use is kept, the rest goes', x.out.removed === 2 && x.present.has(HA) && !x.present.has(HB));
   x = await run2([{ name: youngName, read: async () => new Set([HA]) }, { name: youngName.replace('05-20', '05-25'), read: wrong }]);
   ck('wrong-key backup younger than 60 days: nothing is deleted, the reason is given', x.out.removed === 0 && /could not be read/.test(x.out.skipped));
   x = await run2([{ name: youngName, read: async () => new Set([HA]) }, { name: oldName, read: async () => { throw new Error('read failed: EIO'); } }]);
   ck('an old backup that failed to read for another reason (not the key) still blocks', x.out.removed === 0 && !!x.out.skipped);
-  x = await run2([{ name: 'personal-tracker-backup-old.json', read: wrong }, { name: youngName, read: async () => new Set([HA]) }]);
+  x = await run2([{ name: 'monthly-expenses-backup-old.json', read: wrong }, { name: youngName, read: async () => new Set([HA]) }]);
   ck('an unreadable backup whose age is not known still blocks', x.out.removed === 0);
   x = await run2([{ name: oldName, read: wrong }]);
   ck('with no readable kept backup at all nothing is deleted', x.out.removed === 0 && !!x.out.skipped);
@@ -137,7 +136,4 @@ export async function run({ ck, section }) {
 
   /* words */
   section('Backup fixes: Telugu and Hindi');
-  const rows = new Map(NEW_ROWS.map((r2) => [r2[0], r2]));
-  ck('every new line has a Telugu and a Hindi row', [NOTE_TOO_BIG, NOTE_CHANGED, NOTE_CLEANUP].every((w) => rows.get(w)?.[1] && rows.get(w)?.[2]));
-  ck('no English line is listed twice', new Set(NEW_ROWS.map((r2) => r2[0])).size === NEW_ROWS.length);
 }

@@ -24,9 +24,9 @@ export async function run({ ck, section }) {
   ck('active places', activePlaces(on()).join() === 'phone' && activePlaces(normaliseAuto({ phone: { on: true } })).length === 0);
 
   section('Auto backup: files');
-  ck('name is the phone\'s own date and time', autoBackupName(new Date(2026, 0, 5, 23, 59, 7)) === 'personal-tracker-auto-2026-01-05-235907.json');
-  const names = ['personal-tracker-auto-2026-01-01.json', 'personal-tracker-auto-2026-01-03.json', 'personal-tracker-auto-2026-01-02.json', 'notes.txt', 'personal-tracker-backup-2026-01-01.json'];
-  ck('only the oldest automatic copies beyond keep are removed', namesToRemove(names, 2).join() === 'personal-tracker-auto-2026-01-01.json');
+  ck('name is the phone\'s own date and time', autoBackupName(new Date(2026, 0, 5, 23, 59, 7)) === 'monthly-expenses-auto-2026-01-05-235907.json');
+  const names = ['monthly-expenses-auto-2026-01-01.json', 'monthly-expenses-auto-2026-01-03.json', 'monthly-expenses-auto-2026-01-02.json', 'notes.txt', 'monthly-expenses-backup-2026-01-01.json'];
+  ck('only the oldest automatic copies beyond keep are removed', namesToRemove(names, 2).join() === 'monthly-expenses-auto-2026-01-01.json');
   ck('other files are never touched; keep at least one', namesToRemove(['notes.txt'], 3).length === 0 && namesToRemove(names, 0).length === 2);
 
   section('Auto backup: wording');

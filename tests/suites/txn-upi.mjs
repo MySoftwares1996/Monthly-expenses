@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import { findPayeeUpi, rememberPayeeUpi, planTxnUpi, payeeKey, PAID_BY_UPI, cleanMobile, phoneToUpi, parseUpiQr, PHONE_HANDLES } from '../../src/txnUpiCore.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 export async function run({ ck, section }) {
   section('Add transaction: Pay with UPI');
@@ -18,8 +17,6 @@ export async function run({ ck, section }) {
   const s = src('src/screens/AddTransaction.js');
   ck('the Pay button is above Save for a new spend; the entry is saved only after "Did the payment go through?" says yes', /startUpiPay\(\)/.test(s) && /Did the payment go through\?/.test(s) && /handleSaveRef\.current\(false, false, null, true, true\)/.test(s));
   ck('a UPI-paid entry has mode UPI and the note "Paid by UPI"', /mode: upiPaid \? 'UPI' : mode/.test(s) && /upiPaid \? \[note, PAID_BY_UPI\]/.test(s) && PAID_BY_UPI === 'Paid by UPI');
-  const rows = new Map(NEW_ROWS.map((r) => [r[0], r])); const rel = RELEASES.find((r) => r.id === '2027-03-19-txn-upi');
-  ck('a release note with Telugu and Hindi', !!rel && [rel.title, ...rel.items].every((k) => rows.get(k)?.[1] && rows.get(k)?.[2]));
   section('Pay with UPI: phone number, contacts and QR');
   ck('a mobile number is 10 digits: +91 and 0 in front are dropped, a wrong one gives nothing', cleanMobile('+91 98765 43210') === '9876543210' && cleanMobile('098765 43210') === '9876543210' && cleanMobile('12345') === '' && cleanMobile('5876543210') === '');
   ck('a number and a handle make the id; a bad handle gives nothing', phoneToUpi('98765 43210', 'ybl') === '9876543210@ybl' && phoneToUpi('9876543210', '@paytm') === '9876543210@paytm' && phoneToUpi('9876543210', '') === '' && phoneToUpi('1', 'ybl') === '' && PHONE_HANDLES.length >= 4);

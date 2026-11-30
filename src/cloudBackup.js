@@ -88,7 +88,6 @@ export async function openWhole(text, passphrase) {
   return openBackup(texts[0], passphrase, deps());
 }
 
-export const CONTACT_EMAIL = 'mypersonaltracker.app@gmail.com';
 
 /**
  * Delete my account: the account on the owner's script first (details, backups, keys, tool settings) - when that fails

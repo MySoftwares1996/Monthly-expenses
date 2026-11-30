@@ -2,7 +2,6 @@
 import fs from 'node:fs';
 import { googleWords, isDriveFull, makeRoomFor, makeRoomHard, toDelete, DRIVE_FULL, DRIVE_BUSY, googleBackupName } from '../../src/googleBackupCore.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 export async function run({ ck, section }) {
   section('Drive backup: room first');
@@ -20,9 +19,6 @@ export async function run({ ck, section }) {
   ck('other errors are unchanged', e('Google Drive answered 500: backend error') === 'Google Drive answered 500: backend error' && e('no internet') === 'No internet connection. The backup is made when the phone is online.');
   const code = src('src/googleBackup.js');
   ck('the run makes room before uploading and, on a full Drive, removes older copies and tries once more', /makeRoomFor\(await listFiles\(tok\), keepOf\(await loadGoogleCfg\(\)\)\)/.test(code) && /if \(!isDriveFull\(e\)\) throw e;/.test(code) && /makeRoomHard\(await listFiles\(tok\)\)/.test(code));
-  const rel = RELEASES.find((r) => r.id === '2027-08-03-backup-room'); const rows = new Map(NEW_ROWS.map((r) => [r[0], r]));
-  ck('a release note, translated (backup room)', !!rel && [rel.title, ...rel.items].every((k) => rows.get(k)?.[1] && rows.get(k)?.[2]));
-  ck('the busy message is translated', !!rows.get(DRIVE_BUSY)?.[1] && !!rows.get(DRIVE_BUSY)?.[2]);
 
   section('Backup errors are shown whole');
   const home = src('src/HomeExtrasCards.js');

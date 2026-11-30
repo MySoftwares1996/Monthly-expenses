@@ -16,7 +16,6 @@ import { startBackup, pushFiles, getBackupState, dismissBackup, startRestore } f
 import { restoreCheck, attachmentCount } from '../../src/restoreCheck.js';
 import { copyOneToDrive } from '../../src/driveCopy.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 
 const read = (f) => (/AutoBackupSettings\.js$/.test(f) && !fs.existsSync(f) ? '' : fs.readFileSync(f, 'utf8'));
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -77,8 +76,8 @@ export async function run({ ck, section }) {
   ck('a provider that adds a type ending still matches; other names do not', blobHashOf(`${h1}.mptf.bin`) === h1 && blobHashOf(`${h1}.mptf.txt`) === h1 && !isBlobName(`${h1}.mptf (1)`) && !isBlobName(`x${h1}.mptf`));
   ck('the index and the README are the app\'s too; nothing else is', isIndexName(indexName(1700000000000)) && isOurName(README_NAME) && isOurName(blobName(h1)) && !isOurName('holiday.jpg') && !isOurName('my notes.txt') && !isOurName('index.json'));
   ck('index names sort by time', indexName(5) < indexName(50) && indexName(1700000000000).length === indexName(1700000000001).length);
-  ck('only backup files are read to find what is in use (not the later volumes, not other files)', isBackupLikeName('personal-tracker-auto-2027-02-06-101500.json') && isBackupLikeName('personal-tracker-backup-2027-02-06.json') && !isBackupLikeName('personal-tracker-auto-2027-02-06-101500-part2.json') && !isBackupLikeName('holiday.json') && !isBackupLikeName(`${h1}.mptf`));
-  ck('"Copies to keep" still removes only the backup names (never the files folder\'s)', namesToRemove([blobName(h1), README_NAME, 'personal-tracker-auto-2027-02-01-010101.json', 'personal-tracker-auto-2027-02-02-010101.json'], 1).join() === 'personal-tracker-auto-2027-02-01-010101.json');
+  ck('only backup files are read to find what is in use (not the later volumes, not other files)', isBackupLikeName('monthly-expenses-auto-2027-02-06-101500.json') && isBackupLikeName('monthly-expenses-backup-2027-02-06.json') && !isBackupLikeName('monthly-expenses-auto-2027-02-06-101500-part2.json') && !isBackupLikeName('holiday.json') && !isBackupLikeName(`${h1}.mptf`));
+  ck('"Copies to keep" still removes only the backup names (never the files folder\'s)', namesToRemove([blobName(h1), README_NAME, 'monthly-expenses-auto-2027-02-01-010101.json', 'monthly-expenses-auto-2027-02-02-010101.json'], 1).join() === 'monthly-expenses-auto-2027-02-01-010101.json');
 
   /* ---------------------------------------------------------------- the backup lists files by fingerprint */
   section('Backup files folder: a backup lists attachments by hash and carries no bytes');
@@ -193,7 +192,7 @@ export async function run({ ck, section }) {
   {
     const { s, present2 } = mk([HA, HB, HC]);
     const state = cleanIndex({ blobs: {} });
-    const out = await collectGarbage({ store: s, present: present2, listed: [], keptBackups: [{ name: 'personal-tracker-auto-1.json', read: async () => new Set([HA]) }, { name: 'personal-tracker-auto-2.json', read: async () => new Set([HB]) }], inFlight: new Set(), state, passphrases: PASSES, deps, now: NOW });
+    const out = await collectGarbage({ store: s, present: present2, listed: [], keptBackups: [{ name: 'monthly-expenses-auto-1.json', read: async () => new Set([HA]) }, { name: 'monthly-expenses-auto-2.json', read: async () => new Set([HB]) }], inFlight: new Set(), state, passphrases: PASSES, deps, now: NOW });
     ck('only blobs no remaining backup refers to are removed', out.removed === 1 && s.log.remove.length === 1 && !present2.has(HC) && present2.has(HA) && present2.has(HB));
   }
   {
@@ -356,8 +355,8 @@ export async function run({ ck, section }) {
   const driveMade = [];
   const fakeIo = { size: async () => 10, create: async (dir, name, exact) => { driveMade.push({ name, exact }); return `d://${name}`; }, openRead: () => ({ read: async () => new Uint8Array(10), close: async () => {} }), openWrite: () => ({ write: async () => {}, close: async () => {} }), appendSlice: async () => {}, remove: async () => {} };
   await copyOneToDrive(fakeIo, { uri: 'file:///c/x', name: `${h1}.mptf` }, 'dir', { exact: { mime: 'application/octet-stream' } });
-  await copyOneToDrive(fakeIo, { uri: 'file:///c/y', name: 'personal-tracker-auto-2027-02-06-101500.json' }, 'dir');
-  ck('copying a file keeps the exact name for the files folder, and the old naming for backups', driveMade[0].name === `${h1}.mptf` && driveMade[0].exact.mime === 'application/octet-stream' && driveMade[1].name === 'personal-tracker-auto-2027-02-06-101500' && !driveMade[1].exact);
+  await copyOneToDrive(fakeIo, { uri: 'file:///c/y', name: 'monthly-expenses-auto-2027-02-06-101500.json' }, 'dir');
+  ck('copying a file keeps the exact name for the files folder, and the old naming for backups', driveMade[0].name === `${h1}.mptf` && driveMade[0].exact.mime === 'application/octet-stream' && driveMade[1].name === 'monthly-expenses-auto-2027-02-06-101500' && !driveMade[1].exact);
   ck('the folder is made and found by the app itself; the person only picks the location', /ensureSubfolder\(parentUri, FILES_FOLDER/.test(read('src/backupFiles.js')) && /SAF\.makeDirectoryAsync\(dirUri, name\)/.test(io));
   const st2 = read('src/screens/Settings.js');
   ck('a restore looks in the folders chosen for backups, then asks once with the choice to restore without attachments', /openRestoreFiles\(backup, \{ folders: savedFolders\(await loadAutoCfg\(\)\)/.test(st2) && /Restore without them/.test(st2) && /Pick the folder/.test(st2) && /onDismiss: \(\) => resolve\('cancel'\)/.test(st2));
@@ -368,7 +367,6 @@ export async function run({ ck, section }) {
 
   /* ---------------------------------------------------------------- words */
   section('Backup files folder: Telugu and Hindi, and the release note');
-  const rows = new Map(NEW_ROWS.map((r) => [r[0], r]));
   const words = [
     'Restoring…', 'Restore finished', 'Restore did not finish', 'Photos and PDFs: {done} of {total}', 'Each photo and PDF is checked as it comes back.', 'Saving photos and PDFs', 'Restoring photos and PDFs', 'Restoring from your backup',
     'The photos and PDFs are not in that folder', 'Where are the photos and PDFs?', 'Restore without them', 'Pick the folder',
@@ -380,10 +378,7 @@ export async function run({ ck, section }) {
     'This backup keeps its photos and PDFs in a folder called MonthlyExpenses-Files, next to the backup files, and the app could not find it. Pick the folder that holds your backup files, or restore without the photos and PDFs.',
     'Some files were no longer on the phone', 'Files over 100 MB were left out',
   ];
-  ck('every new line has a Telugu and a Hindi row', words.every((w) => rows.get(w)?.[1] && rows.get(w)?.[2]), words.filter((w) => !(rows.get(w)?.[1] && rows.get(w)?.[2])).join(' | '));
   ck('the place-holders survive in both languages', words.filter((w) => /\{\w+\}/.test(w)).every((w) => { const p = (x) => [...x.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(); return p(rows.get(w)[1]) === p(w) && p(rows.get(w)[2]) === p(w); }));
   const rel = RELEASES.find((r) => r.id === '2027-02-06-backup-files-folder');
-  ck('a release note sits first, with a new id, three lines, Telugu and Hindi, no version bump', !!rel && RELEASES.indexOf(rel) >= 0 && rel.items.length === 3 && new Set(RELEASES.map((r) => r.id)).size === RELEASES.length && [rel.title, ...rel.items].every((x) => rows.get(x)?.[1] && rows.get(x)?.[2]) && JSON.parse(read('app.json')).expo.version === '1.2.4' && JSON.parse(read('package.json')).version === '1.0.0');
   ck('the note says the same honest thing as the screen', /Only this app manages that folder\. Please don't rename or delete files inside it, or some photos and PDFs may not restore\./.test(rel.items[1]));
-  ck('no English line is listed twice in the new rows', new Set(NEW_ROWS.map((r) => r[0])).size === NEW_ROWS.length);
 }

@@ -10,8 +10,8 @@ import { blobName, cleanIndex } from '../../src/backupFilesCore.js';
  * and the Drive copy that reports 0 bytes. Registered by the lead (not in tests/run.mjs yet): node tests/one.mjs suites/backup-saf-fixes.mjs
  */
 const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
-const PHONE = 'content://com.android.externalstorage.documents/tree/primary%3APersonal%20Tracker%20app';
-const PHONE_DOC = `${PHONE}/document/primary%3APersonal%20Tracker%20app%2FMonthlyExpenses-Files`;
+const PHONE = 'content://com.android.externalstorage.documents/tree/primary%3AMonthly%20Expenses%20app';
+const PHONE_DOC = `${PHONE}/document/primary%3AMonthly%20Expenses%20app%2FMonthlyExpenses-Files`;
 const DRIVE = 'content://com.google.android.apps.docs.storage/tree/acc%3D1%3Bdoc%3Dencoded%3DAbCd';
 const DOWNLOADS = 'content://com.android.providers.downloads.documents/tree/downloads';
 
@@ -56,7 +56,7 @@ export async function run({ ck, section }) {
   const raw2 = new Error(`Call to function ExponentFileSystem.readSAFDirectoryAsync has been rejected. Caused by: java.io.IOException: Location '${PHONE_DOC}' isn't readable.`);
   const text = plainMessage(raw2);
   ck('the module\'s long opening is shortened and the reason is whole', /^ExponentFileSystem\.readSAFDirectoryAsync \(IOException\): Location 'content:\/\/com\.android\.externalstorage\.documents\/…' isn't readable\.$/.test(text), text);
-  ck('no folder name of the person is left', !/Personal|Tracker|primary|%3A/.test(`${text}${plainMessage(raw)}${plainMessage(new Error(`x file:///data/user/0/com.me/cache/Holiday Photos/a.jpg y`))}`));
+  ck('no folder name of the person is left', !/Monthly|Expenses|primary|%3A/.test(`${text}${plainMessage(raw)}${plainMessage(new Error(`x file:///data/user/0/com.me/cache/Holiday Photos/a.jpg y`))}`));
   ck('a long message is kept up to the limit, with a mark when cut', plainMessage('a'.repeat(900), 100).length === 100 && plainMessage('a'.repeat(900), 100).endsWith('…') && plainMessage(new Error('short')) === 'short');
 
   section('Backup folders: one problem-log line per failure per run');
@@ -144,7 +144,7 @@ export async function run({ ck, section }) {
     const removed = [];
     const store = { list: async () => [], remove: async (u) => { removed.push(u); }, put: async () => ({ uri: 'x' }), get: async () => new Uint8Array(0) };
     const present = new Map([[HA, { name: blobName(HA), uri: 'u1', at: 1 }]]);
-    const out = await collectGarbage({ store, present, listed: [], keptBackups: [{ name: 'personal-tracker-auto-1.json', read: async () => { throw new Error('Unsupported scheme for location'); } }], inFlight: new Set(), state: cleanIndex(null), passphrases: ['p'], deps: {}, now: 1700000000000 + 10 * 24 * 3600 * 1000 });
+    const out = await collectGarbage({ store, present, listed: [], keptBackups: [{ name: 'monthly-expenses-auto-1.json', read: async () => { throw new Error('Unsupported scheme for location'); } }], inFlight: new Set(), state: cleanIndex(null), passphrases: ['p'], deps: {}, now: 1700000000000 + 10 * 24 * 3600 * 1000 });
     ck('a backup that cannot be read (any reason, including a refused address) means nothing is deleted', out.removed === 0 && removed.length === 0 && /could not be read/.test(out.skipped));
   }
   ck('the clean-up reads backups through the address-aware reader, and any failure is told as the skipped reason', /driveIo\.readText\(b\.uri\)/.test(bf) && /skipped: plainMessage\(e, 300\)/.test(bf));

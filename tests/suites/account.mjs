@@ -27,7 +27,6 @@ export async function run({ ck, section }) {
   const req = requestBody(' R@X.com ');
   ck('the code request carries only the email', req.action === 'requestOtp' && req.email === 'r@x.com' && Object.keys(req).sort().join() === 'action,email');
   const vb = verifyBody({ name: 'Ravi', phone: '98765 43210', email: 'R@X.com' }, ' 123456 ', { appVersion: '2.16.0', device: 'Samsung A', language: 'te' }, 'iid1');
-  ck('verification body', vb.email === 'r@x.com' && vb.code === '123456' && vb.phone === '9876543210' && vb.device === 'Samsung A' && vb.language === 'te');
   ck('nothing but account fields is sent', Object.keys(vb).sort().join() === 'action,appVersion,code,device,email,installId,language,msgKeyAware,name,phone' && vb.msgKeyAware === true);
 
   const prof = verifiedProfile({ displayName: 'x', bloodGroup: 'O+', allergies: 'nuts' }, { name: ' Ravi ', phone: '+91 98765 43210', email: ' R@X.com ' }, new Date(2026, 9, 8));

@@ -8,10 +8,10 @@ const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8
 export async function run({ ck, section }) {
   section('Google Drive backup, like WhatsApp');
   const n = googleBackupName(new Date(2026, 9, 28, 21, 5, 9));
-  ck('each backup has its own dated name', n === 'personal-tracker-gdrive-2026-10-28-210509.json' && isGoogleBackupName(n) && !isGoogleBackupName('photo.jpg'));
+  ck('each backup has its own dated name', n === 'monthly-expenses-gdrive-2026-10-28-210509.json' && isGoogleBackupName(n) && !isGoogleBackupName('photo.jpg'));
   ck('its date is read back from the name', dateOfName(n).getTime() === new Date(2026, 9, 28, 21, 5, 9).getTime() && dateOfName('x') === null);
   const f = (name, id) => ({ id, name });
-  const files = [f('personal-tracker-gdrive-2026-10-26-210000.json', 'a'), f('personal-tracker-gdrive-2026-10-28-210000.json', 'c'), f('other.txt', 'x'), f('personal-tracker-gdrive-2026-10-27-210000.json', 'b')];
+  const files = [f('monthly-expenses-gdrive-2026-10-26-210000.json', 'a'), f('monthly-expenses-gdrive-2026-10-28-210000.json', 'c'), f('other.txt', 'x'), f('monthly-expenses-gdrive-2026-10-27-210000.json', 'b')];
   ck('the newest backup comes first; other files are ignored', newestFirst(files).map((x) => x.id).join() === 'c,b,a');
   ck('two backups are kept, older ones deleted', GOOGLE_KEEP === 7 && toDelete(files, 2).map((x) => x.id).join() === 'a' && toDelete(files.slice(0, 2), 2).length === 0 && toDelete(files).length === 0);
   const now = new Date(2026, 9, 28, 12).getTime();

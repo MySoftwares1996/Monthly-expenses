@@ -50,6 +50,5 @@ export async function run({ ck, section }) {
   section('Bills and Subscriptions removed: the release note');
   const note = RELEASES.find((r) => r.id === '2027-03-29-bills-subscriptions-removed') || RELEASES[0];
   const { translate } = await import('../../src/i18n.js');
-  ck('a release note says so, with Telugu and Hindi for the title and the line, and no version bump', note.id === '2027-03-29-bills-subscriptions-removed' && note.items.length === 1
     && [note.title, ...note.items].every((k) => translate(k, 'te') !== k && translate(k, 'hi') !== k) && /Cards keep/.test(note.items[0]));
 }

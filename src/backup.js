@@ -21,7 +21,7 @@ import { refToken, parseToken, tokensToRefs, refsToTokens, collectRefs, filesSec
 export const BACKUP_SECTIONS = ['profile', 'settings', 'expenses', 'steps', 'water', 'screenTime', 'investments', 'epfo', 'calculator', 'notes', 'healthRecords', 'healthMeasures', 'habits', 'insurance', 'workingDashboard', 'medicines', 'occasions', 'documents', 'warranties', 'emergency', 'vehicles', 'alarms', 'bills', 'deliveries', 'loans', 'interestCalcs', 'netWorth', 'goals', 'gold', 'subscriptions', 'shop', 'calendar', 'walk', 'timer'].filter((k) => !REMOVED_SECTIONS.includes(k));
 
 export function buildBackup(db, sections = BACKUP_SECTIONS) {
-  const payload = { app: 'My_Personal_Tracker', schema: db.schema || 1, exportedAt: new Date().toISOString(), data: {} };
+  const payload = { app: 'Monthly_Expenses', schema: db.schema || 1, exportedAt: new Date().toISOString(), data: {} };
   for (const s of sections) if (db[s] !== undefined) payload.data[s] = db[s];
   return payload;
 }
@@ -112,7 +112,7 @@ export async function exportBackup(db, sections, extras = null, seal = null) {
   const d = new Date();
   const p2 = (n) => String(n).padStart(2, '0');
   // Local date: toISOString() is UTC and names yesterday before 5:30 am in India.
-  const name = `personal-tracker-backup-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}.json`;
+  const name = `monthly-expenses-backup-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}.json`;
   const dir = FileSystem.documentDirectory || FileSystem.cacheDirectory;
   const uri = dir + name;
   let first = true;
@@ -130,7 +130,7 @@ export async function exportBackup(db, sections, extras = null, seal = null) {
  */
 export function normaliseBackupFile(parsed) {
   if (isLegacyHealthBackup(parsed)) {
-    return { app: 'My_Personal_Tracker', exportedAt: parsed.exportedAt, data: { healthRecords: { patients: parsed.patients } } };
+    return { app: 'Monthly_Expenses', exportedAt: parsed.exportedAt, data: { healthRecords: { patients: parsed.patients } } };
   }
   if (!parsed?.data) throw new Error('Not a Monthly Expenses backup file');
   return parsed;

@@ -4,10 +4,10 @@
  * (tests/suites/google-backup.mjs); the Drive calls are in src/googleBackup.js.
  */
 const p2 = (n) => String(n).padStart(2, '0');
-export const GOOGLE_PREFIX = 'personal-tracker-gdrive-';
+export const GOOGLE_PREFIX = 'monthly-expenses-gdrive-';
 /** This run's file name (the phone's own date and time), so a new file never overwrites the last good one. */
 export const googleBackupName = (d = new Date()) => `${GOOGLE_PREFIX}${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.json`;
-const NAME_RE = /^personal-tracker-gdrive-\d{4}-\d{2}-\d{2}-\d{6}\.json$/;
+const NAME_RE = /^monthly-expenses-gdrive-\d{4}-\d{2}-\d{2}-\d{6}\.json$/;
 export const isGoogleBackupName = (n) => NAME_RE.test(String(n || ''));
 
 /** How many backups stay in Drive: the person chooses (at least 5, so the five shown under "Recent backups" really are there); 7 unless changed. */

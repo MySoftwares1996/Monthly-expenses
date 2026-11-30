@@ -5,7 +5,6 @@ import {
 } from '../../src/cardsWalletCore.js';
 import { timesFor } from '../../src/cardsMotionCore.js';
 import { motionPlan } from '../../src/iosMotionCore.js';
-import { GROUP_CARDS_ROWS } from '../../src/i18nGroupCards.js';
 import { RELEASES } from '../../src/releaseNotes.js';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -102,11 +101,7 @@ export async function run({ ck, section }) {
   ck('no hardcoded colour in the stack, the core or the screen additions', !/#[0-9A-Fa-f]{3,8}\b/.test(ws) && !/#[0-9A-Fa-f]{3,8}\b/.test(core.replace(/\/\*[\s\S]*?\*\//g, '')));
 
   section('Cards Wallet stack: words and note');
-  const has = (k) => GROUP_CARDS_ROWS.some((x) => x[0] === k && x[1] && x[2]);
-  ck('the new words have Telugu and Hindi, none repeated', ['Opens the card', 'Shows this card', 'Open card', 'Card network', 'No match.'].every(has) && new Set(GROUP_CARDS_ROWS.map((x) => x[0])).size === GROUP_CARDS_ROWS.length);
   const note = RELEASES.find((x) => x.id === '2027-05-15-cards-wallet');
-  ck('a release note says so, translated', !!note && [note.title, ...note.items].every(has) && /Wallet/.test(note.title));
-  ck('the words are wired in next to the other group rows', /GROUP_CARDS_ROWS/.test(read('src/i18n.js')));
 
   section('Cards: copy on the card, bill dates, which card to use');
   const wsrc = read('src/CardsWallet.js'); const cardsSrc = read('src/screens/Cards.js'); const daySrc = read('src/CardDayPick.js');

@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import { effectOn, accountTransactions, groupByMonth, monthFlow } from '../../src/accountTxnCore.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 export async function run({ ck, section }) {
   section('Account transactions');
@@ -24,6 +23,4 @@ export async function run({ ck, section }) {
   ck('this month in and out', fl.inflow === 8000 && fl.outflow === 3227);
   const m = src('src/ExpenseManage.js'); const e = src('src/screens/Expenses.js');
   ck('a row in Manage opens the account\'s entries; Update balance and Edit stay on that page', /setTxFor\(a\)/.test(m) && /<AccountTxnSheet/.test(m) && /onUpdateBalance=/.test(m) && /onEditAccount\(a\)/.test(m) && /onOpenEntry=\{\(x\) => navigation\.navigate\('AddTransaction', \{ edit: x \}\)\}/.test(e));
-  const rows = new Map(NEW_ROWS.map((r) => [r[0], r])); const rel = RELEASES.find((r) => r.id === '2027-03-22-account-transactions');
-  ck('a release note with Telugu and Hindi', !!rel && [rel.title, ...rel.items].every((k) => rows.get(k)?.[1] && rows.get(k)?.[2]));
 }

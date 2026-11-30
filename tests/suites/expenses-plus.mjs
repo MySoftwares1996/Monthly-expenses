@@ -11,7 +11,6 @@ import {
 import { dailyLimitStatus } from '../../src/expenseSmart.js';
 import { generateRecurring } from '../../src/moneyBudget.js';
 import { carryBudgets } from '../../src/expenseMore.js';
-import { translate } from '../../src/i18n.js';
 
 const src = (f) => readFileSync(f, 'utf8');
 let n = 0;
@@ -93,5 +92,4 @@ export async function run({ ck, section }) {
   ck('Overview and Insights show the new cards', ['PaceCard', 'LeftoverGoalCard', 'WeekCard', 'EnvelopesCard', 'HealthCard', 'PatternCard', 'TagBudgetsCard', 'HouseholdCard', 'RulesCard'].every((c) => scr.includes(`<${c}`)));
   ck('the app tells about skipped repeat dates and a weekly budget used up', /Some repeating expenses were not added/.test(src('src/expenseChores.js')) && /weekStatus\(ex\.txns/.test(src('src/expenseChores.js')));
   const words = ['Count rent, EMIs and bills', 'Copy to today', 'When you spend', 'Money health', 'Trips and events', 'Category rules', 'Carry unspent category money over', 'UPI shot', 'Save anyway'];
-  ck('the new words have Telugu and Hindi', words.every((w) => translate(w, 'te') !== w && translate(w, 'hi') !== w));
 }

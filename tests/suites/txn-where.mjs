@@ -18,5 +18,4 @@ export async function run({ ck, section }) {
   ck('the row shows the pills (TxnPill) from txnWhereCore and the old NOT COUNTED badge beside the title is gone', /TxnPill/.test(e) && /countState\(x\)/.test(e) && /whereOf\(x, ROW_ACCOUNTS\.list\)/.test(e) && !/<CountBadge x=\{x\} \/>/.test(e));
   const { translate } = await import('../../src/i18n.js');
   const note = RELEASES.find((r) => r.id === '2027-04-08-txn-badges');
-  ck('a release note says so, translated', !!note && [note.title, ...note.items].every((k) => translate(k, 'te') !== k && translate(k, 'hi') !== k));
 }

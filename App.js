@@ -14,7 +14,7 @@ import { StoreProvider, useStore } from './src/store';
 import ErrorBoundary from './src/ErrorBoundary';
 import { setCurrency } from './src/currency';
 import { ThemeProvider, useTheme, SPLASH } from './src/theme';
-import { setLanguage, tr } from './src/i18n';
+import { tr } from './src/i18n';
 import { initNotifications } from './src/notify';
 import { refreshWidgets } from './src/widgets';
 import { runExpenseChores } from './src/expenseChores';
@@ -84,7 +84,6 @@ function Root() {
   }, [ready, smsCaptureOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   setCurrency(data.settings?.currency);
-  setLanguage(data.settings?.language || 'en');
   const t = useTheme();
   const base = t.dark ? DarkTheme : DefaultTheme;
   const navTheme = { ...base, colors: { ...base.colors, background: t.bg, card: t.surface, text: t.text, primary: t.accent, border: t.border } };

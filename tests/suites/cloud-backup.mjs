@@ -16,7 +16,7 @@ export async function run({ ck, section }) {
     async open(key, combined, aad) { const b = Buffer.from(combined); const d = createDecipheriv('aes-256-gcm', Buffer.from(key), b.subarray(0, 12)); d.setAAD(Buffer.from(aad)); d.setAuthTag(b.subarray(b.length - 16)); return new Uint8Array(Buffer.concat([d.update(b.subarray(12, b.length - 16)), d.final()])); },
   };
   const deps = { aes, randomBytes: (n) => new Uint8Array(nodeRandom(n)), gzip: (b) => gzip(b), gunzip: (b) => ungzip(b), iterations: 10000 };
-  const backup = { app: 'My_Personal_Tracker', exportedAt: '2026-10-08T10:00:00Z', data: { profile: { displayName: 'Ravi', email: 'r@x.com' }, expenses: { txns: Array.from({ length: 300 }, (_, i) => ({ id: `t${i}`, amount: i * 10, note: 'groceries ₹' })) }, notes: { items: [{ title: 'Secret plan 😀', body: 'bank pin 4321' }] } } };
+  const backup = { app: 'Monthly_Expenses', exportedAt: '2026-10-08T10:00:00Z', data: { profile: { displayName: 'Ravi', email: 'r@x.com' }, expenses: { txns: Array.from({ length: 300 }, (_, i) => ({ id: `t${i}`, amount: i * 10, note: 'groceries ₹' })) }, notes: { items: [{ title: 'Secret plan 😀', body: 'bank pin 4321' }] } } };
   const sealed = await sealBackup(backup, 'correct horse battery', deps);
   ck('the file says what it is, with no readable data', readCloudHeader(sealed).iterations === 10000 && JSON.parse(sealed).cipher === 'AES-256-GCM' && JSON.parse(sealed).compression === 'gzip');
   ck('nothing of the user shows in the sealed text', !/Ravi|r@x\.com|groceries|Secret plan|4321|expenses|profile/.test(sealed));
@@ -83,7 +83,7 @@ export async function run({ ck, section }) {
 
   section('Older cloud backups: big backups in parts still open');
   const png = (n) => 'iVBORw0KGgo' + 'A'.repeat(n);          // stands for a photo's base64
-  const full = { app: 'My_Personal_Tracker', data: { profile: { displayName: 'Ravi' }, healthRecords: { patients: [{ id: 'p1', files: [{ name: 'xray.jpg', base64: png(70000) }, { name: 'scan.pdf', base64: png(120000) }] }] }, expenses: { txns: [{ id: 't1', att: [{ base64: png(65000) }] }] }, scans: { files: [{ name: 'big.pdf', base64: png(12000000) }] } } };
+  const full = { app: 'Monthly_Expenses', data: { profile: { displayName: 'Ravi' }, healthRecords: { patients: [{ id: 'p1', files: [{ name: 'xray.jpg', base64: png(70000) }, { name: 'scan.pdf', base64: png(120000) }] }] }, expenses: { txns: [{ id: 't1', att: [{ base64: png(65000) }] }] }, scans: { files: [{ name: 'big.pdf', base64: png(12000000) }] } } };
   const sp = splitBlobs(full);
   ck('every embedded file is pulled out of the records', sp.blobs.length === 4 && sp.blobs.every((b) => b.data.length >= 60000) && JSON.stringify(sp.core).length < 2000 && /\$blob/.test(JSON.stringify(sp.core)));
   const parts = planParts(sp.blobs);

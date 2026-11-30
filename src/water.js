@@ -303,7 +303,7 @@ export function plantOf(w, now = new Date()) {
   return { stage, emoji, label, wilted, run, next: [1, 3, 7, 14, null][stage] };
 }
 
-export const WATER_SHARE_KIND = 'personal-tracker-water-week';
+export const WATER_SHARE_KIND = 'monthly-expenses-water-week';
 /** This week's water to share with family (a small file): totals only. */
 export function makeWaterShare(w, name = 'Me', now = new Date()) {
   const days = lastDays(w, 7, now);

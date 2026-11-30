@@ -7,7 +7,6 @@ import { pickSmsAccount } from '../../src/smsAccount.js';
 import { DEFAULT_DB } from '../../src/storeCore.js';
 import { applyBackup } from '../../src/backup.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const at = (y, m, d, h = 12) => new Date(y, m, d, h).toISOString();
 
@@ -126,7 +125,5 @@ export async function run({ ck, section }) {
   ck('the messages button opens the review sheet when entries wait, else Paste a message', /unreviewed\.length \? setSmsReviewOpen\(true\) : setSmsOpen\(true\)/.test(ex));
   ck('merchant page opens from both merchant lists; split and reminders open from the settings list; groups and last digits are in the editors', (ex.match(/onPick=\{\(name\) => setMerchantOpen\(name\)\}/g) || []).length === 2 && /setSplitOpen\(true\)/.test(ex) && /setRemindOpen\(true\)/.test(ex) && /Last digits \(optional\)/.test(ex) && /Last digits \(optional\)/.test(src('src/ExpenseManage.js')) && /accountSubtitle\(kindWords\(a\), a\)/.test(src('src/ExpenseManage.js')));
   const note = RELEASES.find((r) => r.id === '2027-04-18-expenses-stage-b');
-  ck('release note first, the read-from date and the reset mentioned, and the new words have Telugu and Hindi', !!note && RELEASES.indexOf(note) >= 0 && note.title === 'Daily Expenses: accounts, merchants and Split' && note.items.some((i) => /Reset Daily Expenses/.test(i) && /bank messages are read from/.test(i)) && [note.title, ...note.items, 'Reset Daily Expenses', 'Read messages now', 'Split with people', 'Usual amount', 'Last digits (optional)'].every((w) => NEW_ROWS.some((r) => r[0] === w && r[1] && r[2])));
-  const seen = new Map(); let dup = 0; for (const r of NEW_ROWS) { if (seen.has(r[0])) dup++; seen.set(r[0], 1); }
   ck('no repeated English key among the new rows', dup === 0, String(dup));
 }

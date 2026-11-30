@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import { stripCardLinks, OLD_PUBLIC_KEY, cleanupOldCardParts } from '../../src/cardsCleanup.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 import { __reset as resetSecureStore, setItemAsync, getItemAsync } from '../stubs/expo-secure-store.mjs';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -48,6 +47,4 @@ export async function run({ ck, section }) {
 
   section('Cards: the release note says what was removed');
   const rel = RELEASES.find((r) => r.id === '2027-05-02-cards-storage-only');
-  const rows = new Map(NEW_ROWS.map((r) => [r[0], r]));
-  ck('a release note names the removed features, with Telugu and Hindi', !!rel && /reminders/.test(rel.items[0]) && [rel.title, ...rel.items].every((k) => rows.get(k)?.[1] && rows.get(k)?.[2]));
 }

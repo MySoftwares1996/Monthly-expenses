@@ -94,5 +94,4 @@ export async function run({ ck, section }) {
   ck('the review list is tidied when it opens, and a card-payment row says Card payment (not To Cash wallet)', /tidyReviewDb/.test(e) && /Card payment/.test(e));
   const { translate } = await import('../../src/i18n.js');
   const note = RELEASES.find((r) => r.id === '2027-04-11-sms-no-doubles');
-  ck('a release note says so, translated', !!note && [note.title, ...note.items].every((k) => translate(k, 'te') !== k && translate(k, 'hi') !== k));
 }

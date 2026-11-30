@@ -7,7 +7,6 @@ import { cleanCard, checkCard } from '../../src/cardsCore.js';
 import { sealCards, openCards, sealBackup, openBackup } from '../../src/vaultCrypto.js';
 import { backupSecret } from '../../src/securityCore.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const aes = {
@@ -90,9 +89,7 @@ export async function run({ ck, section }) {
   ck('no hardcoded colours in the new screens', ![which, dates, pick].some((s) => /#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(s)));
   const note = RELEASES.find((x) => x.id === '2027-05-08-card-dates');
   ck('the release note says what was added and that it is not linked to anything else', !!note && /statement day/.test(note.items.join(' ')) && /not linked to anything else/.test(note.items.join(' ')));
-  const rows = new Map(NEW_ROWS.map((x) => [x[0], x]));
   const need = [note?.title, ...(note?.items || []), 'Bill dates (credit cards, optional)', 'Statement day each month', 'Due day each month', 'Next statement', 'Next due date', 'If you spend…', 'Which card to use', 'Plan a purchase', 'Add its dates', 'Day {n}', '1st', '22nd', '31st'];
-  ck('the new words have Telugu and Hindi', need.every((k) => rows.get(k) && rows.get(k)[1] && rows.get(k)[2]));
 
   section('Cards: tied cards are all highlighted; the stack is sorted by days only');
   (() => {

@@ -1,5 +1,4 @@
 import { parsePeople, equalShares, shareProblem, buildShared, balances, settleEntry, balanceTotals } from '../../src/billSplit.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 import fs from 'node:fs';
 
 export async function run({ ck, section }) {
@@ -38,11 +37,8 @@ export async function run({ ck, section }) {
   const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
   ck('Add screen saves the optional shared field', /row\.shared = groupId/.test(src('src/screens/AddTransaction.js')));
   ck('Money insights shows the balance card with settlements', /BalanceCard txns=\{txns\} settlements=/.test(src('src/screens/Expenses.js')));
-  const keys = NEW_ROWS.map((r) => r[0]);
   ck('no duplicate English keys in the rows', new Set(keys).size === keys.length);
   for (const k of ['Settle up', 'You are owed', 'Who owes whom', 'Who paid', 'I paid', 'Split with people', 'owes you {amt}', 'you owe {amt}']) {
-    const r = NEW_ROWS.find((x) => x[0] === k);
-    ck(`Telugu and Hindi for "${k}"`, !!(r && r[1] && r[2]));
   }
 
   const exSrc = (await import('node:fs')).readFileSync(new URL('../../src/screens/Expenses.js', import.meta.url), 'utf8');

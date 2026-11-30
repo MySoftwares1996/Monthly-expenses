@@ -20,7 +20,7 @@ export async function run({ ck, section }) {
 
   section('Backup: the five recent backups and copies to keep');
   const files = ['2026-11-01-100000', '2026-11-06-231000', '2026-11-03-081500', '2026-11-05-120000', '2026-11-02-090000', '2026-11-04-070000', '2026-10-30-060000']
-    .map((d, i) => ({ id: `f${i}`, name: `personal-tracker-gdrive-${d}.json`, size: String(1000 + i) }));
+    .map((d, i) => ({ id: `f${i}`, name: `monthly-expenses-gdrive-${d}.json`, size: String(1000 + i) }));
   const rec = recentBackups(files);
   ck('Recent backups: newest first and at most five', rec.length === 5 && rec[0].name.includes('2026-11-06-231000') && rec[4].name.includes('2026-11-02-090000') && rec.every((r, i, a) => !i || a[i - 1].at >= r.at));
   ck('files that are not this app\'s backups are left out, and an empty list is an empty list', recentBackups([{ id: 'x', name: 'photo.jpg' }]).length === 0 && recentBackups([]).length === 0 && recentBackups(null).length === 0);
@@ -38,6 +38,4 @@ export async function run({ ck, section }) {
   ck('the privacy text says Drive only', /backs up only to your own Google Drive/.test(src('src/privacyCore.js')) && !/a folder on your phone, or a folder in your own Google Drive/.test(src('src/privacyCore.js')));
   const { translate } = await import('../../src/i18n.js');
   const note = RELEASES.find((r) => r.id === '2027-04-14-drive-backup-only');
-  ck('a release note says so (and that older phone-folder backups can no longer be restored), translated', !!note && /can no longer restore them/.test(note.items[0]) && /five most recent/.test(note.items[0]) && [note.title, ...note.items].every((k) => translate(k, 'te') !== k && translate(k, 'hi') !== k));
-  ck('every new string has Telugu and Hindi', ['Recent backups', 'Restore latest', 'No backups yet', 'Tap to try again', 'Last backup', RESTORE_ASK, 'Turn off Google Drive backup'].every((k) => translate(k, 'te') !== k && translate(k, 'hi') !== k));
 }

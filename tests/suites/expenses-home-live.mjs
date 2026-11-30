@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import { ringPace, wentOver, rowInDelay, weekHeights, flyingEntry, PACE_AHEAD, ROW_IN_STAGGER_MS, ROW_IN_ROWS } from '../../src/expensesMotionCore.js';
 import { weekSpend } from '../../src/expensesHomeCore.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
@@ -49,8 +48,6 @@ export async function run({ ck, section }) {
   ck('the flying amount, the tip, the shake and the wiggle wait for full motion (not Smooth and soft)', /if \(!stamp \|\| !plan\.spring/.test(mo) && /const showTip = plan\.spring/.test(gauge) && /if \(!go \|\| !plan\.spring\)/.test(gauge) && /if \(!plan\.spring\) return undefined;\n    const a = Animated\.sequence\(\[Animated\.delay\(delay\)/.test(mo));
 
   section('Expenses live Home: words and note');
-  const tr = new Map(NEW_ROWS.map((r) => [r[0], r]));
-  ck('the pace words have Telugu and Hindi', ['On track', 'Ahead of pace', 'Over budget'].every((x) => tr.has(x) && tr.get(x)[1] && tr.get(x)[2]));
   ck('a release note says what moves', !!RELEASES.find((r) => r.id === '2027-05-20-expenses-live'));
 
   section('One workflow run per release');

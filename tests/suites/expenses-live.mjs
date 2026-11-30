@@ -78,7 +78,4 @@ export async function run({ ck, section }) {
   const { RELEASES } = await import('../../src/releaseNotes.js');
   const note = RELEASES.find((r) => r.id === '2027-05-13-expenses-live');
   ck('a release note says what moves, in English', !!note && /Daily Expenses/.test(note.title) && note.items.length >= 3);
-  const rows = (await import('../../src/i18nGroupExpenses.js')).GROUP_EXPENSES_ROWS;
-  ck('every new word has Telugu and Hindi, none repeated', rows.length >= 12 && rows.every((r) => r.length === 3 && r[1] && r[2]) && new Set(rows.map((r) => r[0])).size === rows.length);
-  ck('the words are wired into the dictionary', /GROUP_EXPENSES_ROWS/.test(src('src/i18n.js')));
 }

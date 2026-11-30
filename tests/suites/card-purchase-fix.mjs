@@ -19,5 +19,4 @@ export async function run({ ck, section }) {
   ck('the chores run the repair, and the iOS row has aligned columns (fixed 136 amount column, centred icon)', /repairWrongCardPayments/.test(src('src/expenseChores.js')) && /width: 136/.test(src('src/screens/Expenses.js')));
   const { translate } = await import('../../src/i18n.js');
   const note = RELEASES.find((r) => r.id === '2027-04-15-rows-aligned');
-  ck('a release note says so, translated', !!note && [note.title, ...note.items].every((k) => translate(k, 'te') !== k && translate(k, 'hi') !== k));
 }

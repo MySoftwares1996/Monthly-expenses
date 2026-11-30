@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import { NEW_TABS, INSIGHT_TABS, gaugeModel, merchantsRanking, monthSeries, barHeights, bankTint, accountCardFigures, initialOf } from '../../src/expensesHomeCore.js';
 import { EXPENSES_LOOK } from '../../src/themeData.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 export async function run({ ck, section }) {
   section('Daily Expenses new look: tabs, gauge, merchants, trends, account cards');
@@ -32,5 +31,4 @@ export async function run({ ck, section }) {
   ck('Insights has sub-tabs and settings has the More group (categories, merchant rules, repeating, backup)', exp.includes('<InsightTabBar') && exp.includes('title="More"') && exp.includes("topic: 'backup'") && exp.includes("section={t.ios ? 'accounts' : undefined}"));
   ck('the Transactions row has the ↗ / ↙ arrow and #tag chips', exp.includes("'↙' : '↗'") && exp.includes("x.tags.slice(0, 3).join(' #')"));
   const note = RELEASES.find((r) => r.id === '2027-04-17-expenses-new-look');
-  ck('release note exists at the top, translated, and the new words have Telugu and Hindi', !!note && RELEASES.indexOf(note) >= 0 && [note.title, ...note.items, 'Merchant rules', 'Review {month}', 'Safe to spend'].every((w) => NEW_ROWS.some((r) => r[0] === w && r[1] && r[2])));
 }

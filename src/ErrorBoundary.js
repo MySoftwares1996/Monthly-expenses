@@ -73,7 +73,7 @@ export default class ErrorBoundary extends React.Component {
         data = buildBackup(assemble(stored[KEY], stored)).data;
       } catch { /* kept as stored, below */ }
       const json = JSON.stringify({
-        app: 'My_Personal_Tracker',
+        app: 'Monthly_Expenses',
         exportedAt: new Date().toISOString(),
         reason: 'crash-recovery',
         error: String(this.state.error?.message || this.state.error),
@@ -83,7 +83,7 @@ export default class ErrorBoundary extends React.Component {
       });
       const dir = FileSystem.documentDirectory || FileSystem.cacheDirectory;
       if (dir && await Sharing.isAvailableAsync()) {
-        const uri = `${dir}personal-tracker-crash-export-${Date.now()}.json`;
+        const uri = `${dir}monthly-expenses-crash-export-${Date.now()}.json`;
         await FileSystem.writeAsStringAsync(uri, json, { encoding: 'utf8' });
         await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Save Monthly Expenses data' });
       } else {

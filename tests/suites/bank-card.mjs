@@ -2,7 +2,6 @@
 import fs from 'node:fs';
 import { waitingRows, bankCardPlan, saveWaiting, saveNotExpense, restoreRows } from '../../src/bankCardCore.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 export async function run({ ck, section }) {
   section('Bank message card on Home');
@@ -26,7 +25,4 @@ export async function run({ ck, section }) {
   ck('the card uses small chips (Chip) and the Undo bar', /export function BankMessageCard/.test(card) && /<Chip selected/.test(card) && /useUndo\(\)/.test(card));
   ck('Home draws it above the cards, not while editing', /\{!editing && <NeedsYouGroup onReview=\{\(\) => navigation\.navigate\('Expenses', \{ review: true/.test(src('src/iosHome.js')));
   ck('Expenses opens the review sheet from the Home card', /route\?\.params\?\.review && unreviewed\.length\) setSmsReviewOpen\(true\)/.test(src('src/screens/Expenses.js')));
-  const rel = RELEASES.find((r) => r.id === '2027-07-26-bank-card'); const rows = new Map(NEW_ROWS.map((r) => [r[0], r]));
-  ck('a release note, translated (bank card)', !!rel && [rel.title, ...rel.items].every((k) => rows.get(k)?.[1] && rows.get(k)?.[2]));
-  ck('every word on the card is translated', ['New bank message', '{n} bank messages to review', 'Latest: {line}', 'Save all {n}', 'Save', 'Review', 'Not an expense', 'Saved {n} messages', 'Saved {amount}', 'Saved, not counted'].every((k) => rows.get(k)?.[1] && rows.get(k)?.[2]));
 }

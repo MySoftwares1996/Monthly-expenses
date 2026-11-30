@@ -107,7 +107,6 @@ export async function run({ ck, section }) {
   const md = src('docs/PRIVACY_POLICY.md'), playDoc = src('docs/PLAY_STORE.md'), gs = src('apps-script/UserSheet.gs');
   ck('the privacy texts say the downloaded app can read bank SMS on the phone when switched on, and the Google Play version never does', /Google Play version never reads your SMS/.test(inApp) && /Google Play version never reads SMS/.test(md) && /Google Play version never reads SMS/.test(gs) && /Play build leaves READ_SMS out/.test(playDoc));
   const note = RELEASES.find((r) => r.id === '2027-04-09-sms-capture');
-  ck('What\'s new says so (needs the next APK build), translated, and a Play copy does not see the line', !!note && /APK build/.test(note.items[0]) && storeLine(note.items[0], true) === null && (await import('../../src/i18n.js')).translate(note.title, 'te') !== note.title && (await import('../../src/i18n.js')).translate(note.items[0], 'hi') !== note.items[0]);
   const row = parseFinancialSms('Rs.450.00 debited from a/c XX1234 on 03-10-26 to SWIGGY via UPI', '', new Date(2026, 9, 3, 13, 0));
   ck('"Paste a message" still works: a pasted message becomes an entry and is recognised when pasted again', row && row.amount === 450 && isAlreadyImported([{ ...row, party: 'Dinner', needsReview: false }], { ...row }));
 

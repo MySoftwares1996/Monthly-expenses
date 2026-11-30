@@ -43,5 +43,4 @@ export async function run({ ck, section }) {
   ck('the chores run the repair with the merchant rules', /repairBankPayees\(ex\.txns, ex\.categoryRules\)/.test(chores));
   const { translate } = await import('../../src/i18n.js');
   const note = RELEASES.find((x) => x.id === '2027-04-27-card-merchant');
-  ck('a release note says so, translated', !!note && [note.title, ...note.items].every((k) => translate(k, 'te') !== k && translate(k, 'hi') !== k));
 }

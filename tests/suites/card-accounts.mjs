@@ -5,7 +5,6 @@ import { SOURCES } from '../../src/optionSources.js';
 import { creditCardDues, netWorth } from '../../src/netWorthCore.js';
 import { cardDueSignature, cardBalances } from '../../src/cardDueNotify.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { translate } from '../../src/i18n.js';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
@@ -57,7 +56,6 @@ export async function run({ ck, section }) {
   ck('Loans shows the due date on each card; the reminders are booked with the other tools', /c\.daysToDue/.test(lo) && /syncCardDueReminders\(cardLive\.current\.expenses, ring\)/.test(app) && /cardSig\]/.test(app));
   ck('the Cards tool is not touched by this', !/cardAccountCore|creditLimit/.test(read('src/screens/Cards.js')) && !/cardAccountCore|creditLimit/.test(read('src/CardsWallet.js')));
   const rel = RELEASES.find((r) => r.id === '2027-06-29-card-limit');
-  ck('a release note, translated', !!rel && [rel.title, ...rel.items].every((k) => translate(k, 'te') !== k && translate(k, 'hi') !== k));
 
   section('Credit card accounts: the first-entry question about the last bill, and the Receivables / Payables tabs');
   const hdfc = { id: 'h', name: 'HDFC Bank Card ••8691', kind: 'credit card', statementDay: 31, dueDay: 21 };
@@ -74,5 +72,4 @@ export async function run({ ck, section }) {
   ck('the account sheet shows the next statement and due dates and asks Still to pay / Already paid', /Next statement \{statement\} · next due date \{due\}/.test(exp) && /The bill due on \{date\} is/.test(exp) && /label="Already paid"/.test(exp) && /dueChoice\(probe/.test(exp));
   ck('Loans has the Receivables and Payables tabs, each with its total, in the bottom bar after Overview; the old combined Loans tab is gone', /key: 'rec', label: 'Receivables'/.test(lo2) && /key: 'pay', label: 'Payables'/.test(lo2) && /SIDE_FILTER = \{ rec: 'gave', pay: 'took' \}/.test(lo2) && !/key: 'loans', label: 'Loans'/.test(lo2) && /tab === 'rec' \|\| tab === 'pay'/.test(lo2));
   const rel2 = RELEASES.find((r) => r.id === '2027-07-01-receivables-payables');
-  ck('a release note, translated', !!rel2 && [rel2.title, ...rel2.items].every((k) => translate(k, 'te') !== k && translate(k, 'hi') !== k));
 }

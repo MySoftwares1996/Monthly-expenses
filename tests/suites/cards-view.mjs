@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 import { RELEASES } from '../../src/releaseNotes.js';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -19,8 +18,5 @@ export async function run({ ck, section }) {
   ck('no selectable text and copy still clears itself', !/selectable/.test(cards) && /copyCleared\(text, clipSec \* 1000\)/.test(cards) && /useAutoHide/.test(cards));
   ck('the list is the Wallet stack in every look, with the footer note', /<WalletStack/.test(cards) && !/minHeight: 72/.test(cards) && /Locked when you leave the app\. Numbers never show in this list\./.test(cards));
   ck('no hardcoded colours in the new code', !/#[0-9A-Fa-f]{3,8}\b/.test(page) && !/rgba?\(/.test(page));
-  const has = (k) => NEW_ROWS.some((r) => r[0] === k && r[1] && r[2]);
-  ck('the new words have Telugu and Hindi', has('Shown values hide after {h} seconds. Copied text is cleared after {n} seconds.') && has('🔒 Locked when you leave the app. Numbers never show in this list.'));
   const note = RELEASES.find((r) => r.id === '2027-05-04-card-view');
-  ck('a release note says so, translated', !!note && [note.title, ...note.items].every(has));
 }

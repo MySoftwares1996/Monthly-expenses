@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import { helpFor, smsUrl, telUrl, balanceFromReply, typedAmount, targetFor, withBalance, withHelp, updatedWords } from '../../src/balanceCore.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 export async function run({ ck, section }) {
   section('Update balances: SMS banking, missed call, the reply');
@@ -22,7 +21,5 @@ export async function run({ ck, section }) {
   const sheet = src('src/BalanceSheet.js'), man = src('src/ExpenseManage.js');
   ck('the sheet opens Messages and the dialler only, and never reads the inbox', /Linking\.openURL/.test(sheet) && !/READ_SMS|SmsAndroid|react-native-get-sms/.test(sheet));
   ck('a bank or credit card row opens it; the account sheet stays one tap away', /setBalFor\(a\)/.test(man) && /onEdit=/.test(man) && /<BalanceSheet/.test(man));
-  const rows = new Map(NEW_ROWS.map((x) => [x[0], x]));
   const rel = RELEASES.find((x) => x.id === '2027-03-11-bank-balance-update');
-  ck('a release note with Telugu and Hindi', !!rel && [rel.title, ...rel.items].every((k) => rows.get(k)?.[1] && rows.get(k)?.[2]));
 }

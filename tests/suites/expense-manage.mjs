@@ -3,7 +3,6 @@ import { renameItem, moveItem, accountRows, listRows, ACCOUNT_GROUPS, MANAGE_LIS
 import { SOURCES } from '../../src/optionSources.js';
 import { DEFAULT_DB } from '../../src/storeCore.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { translate } from '../../src/i18n.js';
 
 const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
@@ -76,6 +75,4 @@ export async function run({ ck, section }) {
   ck('accounts open the screen\'s own account sheet; lists save through the shared sources and renameItem', /onEditAccount\(a\)/.test(tab) && /SOURCES\.account\.add/.test(tab) && /renameItem\(db,/.test(tab) && /SOURCES\[it\.key\]\.remove/.test(tab));
   ck('no hard-coded colours in the tab', !/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(tab));
   const rel = RELEASES.find((x) => x.id === '2027-02-09-expenses-manage-tab');
-  ck('a What\'s new note, translated', !!rel && RELEASES.indexOf(rel) >= 0 && [rel.title, ...rel.items].every((k) => translate(k, 'te') !== k && translate(k, 'hi') !== k));
-  ck('the tab\'s words are translated', ['Banks', 'Credit cards', 'Cash and wallets', 'Add bank', 'Add credit card', 'Spend categories', 'Payment modes', 'Rename or delete', 'Move up', 'Move down'].every((k) => translate(k, 'te') !== k && translate(k, 'hi') !== k));
 }

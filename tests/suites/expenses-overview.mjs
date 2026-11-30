@@ -3,8 +3,6 @@
 import { readFileSync } from 'node:fs';
 import { topCategories, categorySeries, lastDays, sparkPoints, seriesFor, statusLine, limitText, rowLabel, urgentDues, MORE_KEYS, dayKey, TOP_COUNT } from '../../src/expenseOverview.js';
 import { RELEASES } from '../../src/releaseNotes.js';
-import { translate } from '../../src/i18n.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 
 const src = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
 const at = (y, m, d, h = 12) => new Date(y, m, d, h, 0).toISOString();
@@ -90,13 +88,7 @@ export async function run({ ck, section }) {
   ck('the old Overview pieces that are not rows any more are gone (the orange hero, the old category bars)', !/HeroSurface grad="orange"/.test(scr) && !/Spent in\} \{periodLabel/.test(scr));
 
   section('Overview: words and release note');
-  const rows = new Map(NEW_ROWS.map((r) => [r[0], r]));
   const words = ['Budget {amt}', 'Edit budget', 'Set a budget', 'All categories', '{n} more', 'Opens the transactions for this category', 'Cash in hand', 'Opens the transactions for today', 'More this month', '{amt} owed', '{n} coming up', 'Bank messages to review', "Today's limit and cash", 'Pace, week and envelopes', 'Plan the rest of the month', 'Money lent and borrowed', 'Budget, savings and money in', 'Calendar and report', 'Money health and when you spend', 'Opens Insights', '{amt} over limit', 'Move it, and it counts in {month}'];
-  ck('the new words have Telugu and Hindi', words.every((w) => translate(w, 'te') !== w && translate(w, 'hi') !== w && rows.has(w)), words.filter((w) => translate(w, 'te') === w).join(' | '));
-  ck('the words the rows and status lines use are translated too', ['Spent this month', 'To pay', 'Due soon', 'Today', 'Recent', 'See all', '{amt} left', '{amt} over', 'Where it went'].every((w) => translate(w, 'te') !== w && translate(w, 'hi') !== w));
-  ck('placeholders survive in Telugu and Hindi', words.filter((w) => /\{\w+\}/.test(w)).every((w) => (w.match(/\{\w+\}/g) || []).every((p) => translate(w, 'te').includes(p) && translate(w, 'hi').includes(p))));
-  ck('no English line is listed twice in the new rows', new Set(NEW_ROWS.map((r) => r[0])).size === NEW_ROWS.length);
   const rel = RELEASES.find((x) => x.id === '2027-03-01-expenses-overview');
-  ck('a What\'s new note near the top, three lines, Telugu and Hindi, a unique id', !!rel && RELEASES.indexOf(rel) >= 0 && rel.items.length === 3 && new Set(RELEASES.map((r) => r.id)).size === RELEASES.length && [rel.title, ...rel.items].every((k) => translate(k, 'te') !== k && translate(k, 'hi') !== k));
   ck('the app version is not bumped', JSON.parse(src('app.json')).expo.version === '1.2.4');
 }

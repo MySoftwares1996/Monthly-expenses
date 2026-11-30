@@ -89,9 +89,9 @@ export function backupDue(cfg, now = Date.now()) {
 }
 
 const p2 = (n) => String(n).padStart(2, '0');
-const PREFIX = 'personal-tracker-auto-';
+const PREFIX = 'monthly-expenses-auto-';
 // Old copies are named by the day only; newer ones carry the time too, so each run writes a file of its own.
-const NAME_RE = /^personal-tracker-auto-(\d{4})-(\d{2})-(\d{2})(?:-(\d{6}))?(?:-part(\d{1,3}))?\.json$/;
+const NAME_RE = /^monthly-expenses-auto-(\d{4})-(\d{2})-(\d{2})(?:-(\d{6}))?(?:-part(\d{1,3}))?\.json$/;
 
 /**
  * Each run's file has a name of its own (the phone's own date and time): a new file is written in full and only then are
@@ -115,17 +115,17 @@ export const isAutoBackupName = (n) => NAME_RE.test(String(n || ''));
  * The backup files in a folder that may refer to the files folder: the automatic copies and a copy exported into the same folder. Only
  * the first file of a backup counts (the later volumes carry no records). Nothing else is ever read or counted.
  */
-export const isBackupLikeName = (n) => (isAutoBackupName(n) || /^personal-tracker-backup-[\w-]+\.json$/.test(String(n || ''))) && !/-part\d+\.json$/.test(String(n));
+export const isBackupLikeName = (n) => (isAutoBackupName(n) || /^monthly-expenses-backup-[\w-]+\.json$/.test(String(n || ''))) && !/-part\d+\.json$/.test(String(n));
 
 /**
  * The newest whole backup among a folder's files ([{ name, uri }]): an automatic copy (all its files, in order) or a backup
- * file saved by hand (personal-tracker-backup-YYYY-MM-DD.json, also with a " (1)" a phone adds to a second copy). A copy with
+ * file saved by hand (monthly-expenses-backup-YYYY-MM-DD.json, also with a " (1)" a phone adds to a second copy). A copy with
  * a file missing is skipped. Returns { names, uris, day, time } or null when the folder holds none. Holds no user data.
  */
 // For finding a backup to restore the ".json" ending is optional: Google Drive keeps a file's name as it was made, and the app
 // makes the Drive copies without it, so a Drive folder's backups are named without ".json".
-const FIND_AUTO_RE = /^personal-tracker-auto-(\d{4})-(\d{2})-(\d{2})(?:-(\d{6}))?(?:-part(\d{1,3}))?(?:\.json)?$/;
-const EXPORT_RE = /^personal-tracker-backup-(\d{4})-(\d{2})-(\d{2})(?: ?\((\d+)\))?(?:\.json)?$/;
+const FIND_AUTO_RE = /^monthly-expenses-auto-(\d{4})-(\d{2})-(\d{2})(?:-(\d{6}))?(?:-part(\d{1,3}))?(?:\.json)?$/;
+const EXPORT_RE = /^monthly-expenses-backup-(\d{4})-(\d{2})-(\d{2})(?: ?\((\d+)\))?(?:\.json)?$/;
 export function newestBackupSet(entries) {
   const sets = new Map();
   for (const e of entries || []) {

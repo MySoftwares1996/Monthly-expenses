@@ -53,7 +53,7 @@ export const OLD_UNREADABLE_MS = 60 * DAY_MS;      // an unreadable kept backup 
 
 /** When a backup file made by this app was written (the phone's own time in its name), or 0 when the name does not say. */
 export function backupNameTime(name) {
-  const m = /^personal-tracker-auto-(\d{4})-(\d{2})-(\d{2})(?:-(\d{2})(\d{2})(\d{2}))?/.exec(String(name || ''));
+  const m = /^monthly-expenses-auto-(\d{4})-(\d{2})-(\d{2})(?:-(\d{2})(\d{2})(\d{2}))?/.exec(String(name || ''));
   if (!m) return 0;
   const t = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
   return Number.isFinite(t) ? t : 0;
@@ -158,7 +158,7 @@ export function headRefersToFiles(head) {
   const h = String(head || '').slice(0, 600);
   if (/"kind"\s*:\s*"cloud-backup-file"/.test(h)) return /"files"\s*:\s*1\b/.test(h);
   if (/"kind"\s*:\s*"cloud-backup"/.test(h)) return false;
-  if (/^\s*\{\s*"app"\s*:\s*"My_Personal_Tracker"/.test(h)) return false;       // a plain (unlocked) backup of long ago
+  if (/^\s*\{\s*"app"\s*:\s*"Monthly_Expenses"/.test(h)) return false;       // a plain (unlocked) backup of long ago
   return null;
 }
 

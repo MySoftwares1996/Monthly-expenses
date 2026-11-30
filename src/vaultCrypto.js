@@ -262,7 +262,7 @@ export async function sealLogins(entries, passphrase, deps, onProgress) {
   const body = { exportedAt: (deps.now ? deps.now() : new Date()).toISOString(), logins: (entries || []).map((x) => ({ ...cleanEntry(x), createdAt: x.createdAt || null, updatedAt: x.updatedAt || null, ...(deps.includeHistory && cleanHistory(x.history).length ? { history: cleanHistory(x.history) } : {}) })) };   // old passwords only when asked for
   const sealed = await deps.aes.seal(key, utf8(JSON.stringify(body)), aadFor(iterations));
   return JSON.stringify({
-    app: 'My_Personal_Tracker',
+    app: 'Monthly_Expenses',
     kind: EXPORT_KIND,
     version: EXPORT_VERSION,
     note: 'Encrypted with your passphrase. Without it this file cannot be read.',
@@ -276,7 +276,7 @@ export async function sealLogins(entries, passphrase, deps, onProgress) {
 function readHeaderOf(text, kind, noun) {
   let file;
   try { file = JSON.parse(text); } catch (e) { quiet('vaultCrypto')(e); throw new Error(`This is not a Monthly Expenses ${noun} file`); }
-  if (!file || file.app !== 'My_Personal_Tracker' || file.kind !== kind || !file.kdf || typeof file.data !== 'string') {
+  if (!file || file.app !== 'Monthly_Expenses' || file.kind !== kind || !file.kdf || typeof file.data !== 'string') {
     throw new Error(`This is not a Monthly Expenses ${noun} file`);
   }
   if (file.version !== EXPORT_VERSION) throw new Error('This file was made by a newer version of the app. Update the app and try again');
@@ -333,7 +333,7 @@ export async function sealCards(cards, passphrase, deps, onProgress) {
   const body = { exportedAt: (deps.now ? deps.now() : new Date()).toISOString(), cards: (cards || []).map((x) => ({ ...cleanCard(x), createdAt: x.createdAt || null, updatedAt: x.updatedAt || null })) };
   const sealed = await deps.aes.seal(key, utf8(JSON.stringify(body)), cardsAad(iterations));
   return JSON.stringify({
-    app: 'My_Personal_Tracker',
+    app: 'Monthly_Expenses',
     kind: CARDS_KIND,
     version: EXPORT_VERSION,
     note: 'Encrypted with your passphrase. Without it this file cannot be read.',
@@ -390,7 +390,7 @@ export async function sealBackup(what, items, secret, deps, onProgress) {
   const body = { exportedAt: (deps.now ? deps.now() : new Date()).toISOString(), [spec.key]: (items || []).map(spec.clean) };
   const sealed = await deps.aes.seal(key, utf8(JSON.stringify(body)), backupAad(spec, iterations));
   return JSON.stringify({
-    app: 'My_Personal_Tracker', kind: spec.kind, version: EXPORT_VERSION,
+    app: 'Monthly_Expenses', kind: spec.kind, version: EXPORT_VERSION,
     note: 'Encrypted. It opens only with the backup passphrase and the recovery key together.',
     kdf: { name: 'PBKDF2-HMAC-SHA256', iterations, salt: toBase64(salt) },
     cipher: 'AES-256-GCM', data: toBase64(sealed),

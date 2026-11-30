@@ -284,7 +284,7 @@ export function parsePaymentShot(rows = []) {
 
 /* ---------- a summary to share with family ---------- */
 
-export const SHARE_KIND = 'personal-tracker-month-summary';
+export const SHARE_KIND = 'monthly-expenses-month-summary';
 
 /** This month in a small file another member of the family can add to their app: no entries, payees or notes, only totals. */
 export function makeShareSummary(ex = {}, mk, name = 'Me') {

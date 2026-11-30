@@ -4,7 +4,6 @@ import {
   CHECK_DRAW_MS, ROW_STAGGER_MS, SHAKE_X, FLIP_HALF_MS, TOAST_HOLD_MS, ROW_ANIMATED,
 } from '../../src/cardsMotionCore.js';
 import { motionPlan } from '../../src/iosMotionCore.js';
-import { NEW_ROWS } from '../../src/i18nNew.js';
 import { RELEASES } from '../../src/releaseNotes.js';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -41,8 +40,5 @@ export async function run({ ck, section }) {
   ck('Cards shows the Unlocked celebration before the list, "Locked again" after an auto-lock, and a shake after a wrong try', /celebrat/i.test(cards) && /Locked again/.test(cards) && /countsAsFail/.test(cards) && /shakeKey/.test(cards));
   ck('the Password Manager lock page shares the circle', /LockCircle/.test(lockIos));
   ck('no colour literals and no new native module', !/#[0-9A-Fa-f]{3,8}\b|rgba?\(/.test(motion) && !/expo-haptics/.test(motion));
-  const has = (k) => NEW_ROWS.some((r) => r[0] === k && r[1] && r[2]);
-  ck('the new words have Telugu and Hindi', ['Unlocked', 'Locked again', '✓ {what} copied. Cleared in {n} seconds.'].every(has));
   const note = RELEASES.find((r) => r.id === '2027-05-06-cards-live');
-  ck('a release note says so, translated', !!note && [note.title, ...note.items].every(has));
 }

@@ -4,7 +4,6 @@
 import { readFileSync } from 'node:fs';
 import { carryBudgets, lastBudgetMonth, budgetsOf, recurringReminders, skipNext, limitLeftFor, monthReportDue, topPayees, cashFix, prevMonth } from '../../src/expenseMore.js';
 import { yearSummary } from '../../src/moneyBudget.js';
-import { translate } from '../../src/i18n.js';
 
 const src = (f) => readFileSync(f, 'utf8');
 const sp = (amount, at, extra = {}) => ({ id: `t${Math.random()}`, type: 'spend', amount, at: new Date(at).toISOString(), ...extra });
@@ -59,5 +58,4 @@ export async function run({ ck, section }) {
   ck('the budget sheet has "Same as last month", Insights has "Who you paid most", Add shows what is left', /Same as \{month\}/.test(scr) && /<PayeesCard txns=\{month\} \/>/.test(scr) && /limitLeftFor\(ex, \{ category, main/.test(src('src/screens/AddTransaction.js')));
   ck('Cash in hand has "Count my cash", repeating expenses have "Skip the next one"', /Count my cash/.test(src('src/ExpenseExtras.js')) && /Skip the next one/.test(src('src/MoneyPanels.js')));
   const words = ['Count my cash', 'Skip the next one', 'Who you paid most', 'It matches. Nothing to put right.', 'You can undo it for a few seconds after.'];
-  ck('the new words have Telugu and Hindi', words.every((w) => translate(w, 'te') !== w && translate(w, 'hi') !== w));
 }

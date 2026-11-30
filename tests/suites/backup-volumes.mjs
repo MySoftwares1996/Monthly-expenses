@@ -15,7 +15,7 @@ export async function run({ ck, section }) {
   const PASS = 'correct horse battery';
   const rnd = (n) => nodeRandom(n).toString('base64');       // incompressible, like a JPEG as base64
   const items = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ({ id: `d${i}`, scan: rnd(2200000) }));
-  const backup = { app: 'My_Personal_Tracker', data: { profile: { name: 'Ravi Kumar', email: 'ravi@secret.example' }, notes: { items: [{ id: 'n1', body: 'Secret plan 4321' }] }, documents: { items } } };
+  const backup = { app: 'Monthly_Expenses', data: { profile: { name: 'Ravi Kumar', email: 'ravi@secret.example' }, notes: { items: [{ id: 'n1', body: 'Secret plan 4321' }] }, documents: { items } } };
   /** Seals with a volume size; returns each volume's text (the caller's job: one file per volume). */
   const sealTo = async (volumeBytes) => {
     const vols = [];
@@ -68,7 +68,7 @@ export async function run({ ck, section }) {
   const swapped = JSON.parse(vols[1]); swapped.parts[0] = { ...swapped.parts[0], part: swapped.parts[0].part + 1 };
   ck('a part moved to another place fails the check', /damaged|incomplete/.test((await fails([vols[0], JSON.stringify(swapped), ...vols.slice(2)])).message));
   ck('a stranger\'s file is refused', /not a Monthly Expenses/.test((await fails(['{"hello":1}'])).message) && /not a Monthly Expenses/.test((await fails(['nope'])).message));
-  const oldSingle = await sealBackup({ app: 'My_Personal_Tracker', data: { profile: { name: 'Old' } } }, PASS, deps);
+  const oldSingle = await sealBackup({ app: 'Monthly_Expenses', data: { profile: { name: 'Old' } } }, PASS, deps);
   ck('a file from the one-piece format is not a volume file', /not a Monthly Expenses/.test((await fails([oldSingle])).message));
 
   section('Backup volumes: older single files open exactly as before');
@@ -87,12 +87,12 @@ export async function run({ ck, section }) {
   const partKeys = new Set(heads.flatMap((h) => h.parts.flatMap((p) => Object.keys(p))));
   ck('each part carries only the sealing fields', [...partKeys].every((k) => ['app', 'kind', 'version', 'set', 'part', 'parts', 'note', 'kdf', 'cipher', 'compression', 'data'].includes(k)));
   const nm = autoBackupName(new Date(2026, 9, 25, 10, 15, 0));
-  ck('volume names are the first name plus -part2, -part3 only', nm === 'personal-tracker-auto-2026-10-25-101500.json' && volumeName(nm, 1) === nm && volumeName(nm, 2) === 'personal-tracker-auto-2026-10-25-101500-part2.json' && volumeName(volumeName(nm, 3), 2) === 'personal-tracker-auto-2026-10-25-101500-part2.json' && volumeName(volumeName(nm, 3), 1) === nm);
+  ck('volume names are the first name plus -part2, -part3 only', nm === 'monthly-expenses-auto-2026-10-25-101500.json' && volumeName(nm, 1) === nm && volumeName(nm, 2) === 'monthly-expenses-auto-2026-10-25-101500-part2.json' && volumeName(volumeName(nm, 3), 2) === 'monthly-expenses-auto-2026-10-25-101500-part2.json' && volumeName(volumeName(nm, 3), 1) === nm);
   const sealedOnly = !/[^\x20-\x7e]/.test(vols[0]);
   ck('parts are plain ASCII (so a character is a byte and the size limit is exact)', sealedOnly && Buffer.byteLength(vols[0]) === vols[0].length);
 
   section('Backup volumes: keeping copies together');
-  const set = (stamp, n) => Array.from({ length: n }, (_, i) => `personal-tracker-auto-${stamp}${i ? `-part${i + 1}` : ''}.json`);
+  const set = (stamp, n) => Array.from({ length: n }, (_, i) => `monthly-expenses-auto-${stamp}${i ? `-part${i + 1}` : ''}.json`);
   const d1 = set('2026-10-20-100000', 3), d2 = set('2026-10-21-100000', 2), d3 = set('2026-10-22-100000', 1), d4 = set('2026-10-23-100000', 2);
   const rm = namesToRemove([...d1, ...d2, ...d3, ...d4, 'holiday.jpg'], 2);
   ck('keep 2 copies: the two oldest copies go with all their files, together', JSON.stringify([...rm].sort()) === JSON.stringify([...d1, ...d2].sort()));
@@ -100,8 +100,8 @@ export async function run({ ck, section }) {
   ck('a lone part2 of a copy is never left behind', !namesToRemove([...d1, ...d2], 1).some((n) => d2.includes(n)) && namesToRemove([...d1, ...d2], 1).filter((n) => d1.includes(n)).length === 3);
   ck('only the newest copy of a day is kept, all its files', JSON.stringify(namesToRemove([...set('2026-10-25-080000', 2), ...set('2026-10-25-101500', 3)], 7).sort()) === JSON.stringify(set('2026-10-25-080000', 2).sort()));
   ck('a copy missing its first file is no copy: removed, and never taken as the newest', JSON.stringify(namesToRemove([...d1, d2[1]], 7).sort()) === JSON.stringify([d2[1]]) && JSON.stringify(namesToRemove([...d3, d4[1]], 7)) === JSON.stringify([d4[1]]));
-  ck('a copy with a gap is removed whole', JSON.stringify(namesToRemove([...d3, d4[0], 'personal-tracker-auto-2026-10-23-100000-part3.json'], 7).sort()) === JSON.stringify([d4[0], 'personal-tracker-auto-2026-10-23-100000-part3.json'].sort()));
-  ck('other files and old day-only names are untouched / grouped as before', namesToRemove(['a.json', 'personal-tracker-auto-2026-10-20.json', 'personal-tracker-auto-2026-10-21.json'], 1).join() === 'personal-tracker-auto-2026-10-20.json' && namesToRemove(['x'], 1).length === 0);
+  ck('a copy with a gap is removed whole', JSON.stringify(namesToRemove([...d3, d4[0], 'monthly-expenses-auto-2026-10-23-100000-part3.json'], 7).sort()) === JSON.stringify([d4[0], 'monthly-expenses-auto-2026-10-23-100000-part3.json'].sort()));
+  ck('other files and old day-only names are untouched / grouped as before', namesToRemove(['a.json', 'monthly-expenses-auto-2026-10-20.json', 'monthly-expenses-auto-2026-10-21.json'], 1).join() === 'monthly-expenses-auto-2026-10-20.json' && namesToRemove(['x'], 1).length === 0);
 
   section('Backup volumes: the phone writer, compression, texts');
   const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -111,8 +111,6 @@ export async function run({ ck, section }) {
   ck('the phone folder and the Drive copy get 1 GiB volumes; Export one file', /VOLUME_BYTES/.test(ab) && /volumeBytes: VOLUME_BYTES/.test(ab) && /volumeBytes: Infinity/.test(src('src/backup.js')));
   ck('restore: several files can be picked and merged, and a missing one is named (library level)', /multiple: true/.test(src('src/backup.js')) && /openBackupFiles\(texts, passphrase/.test(src('src/cloudBackup.js')));
   ck('every blob is gzipped before it is sealed (level 6, stated)', GZIP_LEVEL === 6 && /deps\.gzip\(plain\)/.test(src('src/cloudCrypto.js')) && /level: GZIP_LEVEL/.test(src('src/sliceWork.js')) && /gzip: \(bytes\) => gzipInSlices\(bytes\)/.test(src('src/cloudBackup.js')));
-  const rows = src('src/i18nNew.js');
   const need = ['One file, up to 1 GB each; bigger backups use more files.', 'Each backup is one file, up to 1 GB each; bigger backups use more files (-part2, -part3). Keep the files of one backup together.', 'Pick all the files of this backup', 'This backup has {n} files. Also pick {files}'];
-  ck('the new texts have Telugu and Hindi, different from English, once each', need.every((t) => { const m = rows.split(`['${t}',`).length - 1; const row = rows.match(new RegExp(`\\['${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}', '([^']+)', '([^']+)'\\]`)); return m === 1 && row && row[1] !== t && row[2] !== t && row[1] !== row[2]; }));
   ck('the Drive-only screen has no folder backup text', !fs.existsSync(new URL('../../src/BackupQuickButtons.js', import.meta.url)) && !fs.existsSync(new URL('../../src/AutoBackupSettings.js', import.meta.url)));
 }
