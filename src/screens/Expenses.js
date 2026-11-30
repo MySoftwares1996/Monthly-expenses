@@ -88,7 +88,7 @@ import { TodayCard, SpendCalendar, LoansCard, shareMonthReport, shareMoneySummar
 import { panel } from '../panelStyle';
 
 /** Ledger's page title for each tab (the header row names the tab you are on). */
-const LEDGER_TITLES = { home: 'Expenses', dashboard: 'Month', all: 'Transactions', manage: 'Accounts', insights: 'Insights' };
+const LEDGER_TITLES = { home: 'Expenses', dashboard: 'Month', all: 'Transactions', manage: 'Accounts', insights: 'Insights', settings: 'Settings' };
 
 // Shared empties: a fresh [] / {} on each render made the memos below recompute every time.
 const NO_LIST = [];
@@ -592,7 +592,7 @@ export default function Expenses({ navigation, route }) {
   const [budgetOpen, setBudgetOpen] = useState(false);
   const [ringOpen, setRingOpen] = useState(false);          // the Home ring's settings
   const [smsOpen, setSmsOpen] = useState(false);
-  const [setOpen, setSetOpen] = useState(false);       // the iOS-style Settings sheet
+  const setSetOpen = (v) => { if (v) setActiveTab('settings'); };       // old callers: opening Settings now means going to its tab
   const [budgetDraft, setBudgetDraft] = useState('');
   const [catBudgets, setCatBudgets] = useState({});
   const [pctDraft, setPctDraft] = useState({});        // the budget sheet's % per main category, as typed
@@ -1117,6 +1117,48 @@ export default function Expenses({ navigation, route }) {
           </Row>
   );
 
+  // Settings is the last tab of the bottom bar (no longer a sheet behind a gear). Other sheets it opens leave it where it is.
+  const settingsPage = (
+    <View>
+        {/* Ledger Settings: four short groups, every row 42 dp, the choices as small chips on the right of their row. */}
+        <IosGroup>
+          <IosRow compact icon="contrast" tint="gray" title="Theme" right={<KitChipRow>{['system', 'light', 'dark'].map((key) => <KitChip key={key} label={SHORT_APPEARANCES[key]} selected={normaliseAppearance(data.settings?.appearance) === key} onPress={() => setLook({ appearance: key })} />)}</KitChipRow>} />
+          <IosRow compact icon="sparkle" tint="indigo" title="Motion" right={<KitChipRow><KitChip label="Always" selected={data.settings?.motionMode !== 'follow'} onPress={() => setLook({ motionMode: 'always' })} /><KitChip label="Follow phone" selected={data.settings?.motionMode === 'follow'} onPress={() => setLook({ motionMode: 'follow' })} /></KitChipRow>} />
+          <AppUpdate />
+          <IosRow compact icon="list" tint="green" title="Sample data" subtitle={hasSampleData(data) ? '25 months of example entries are on' : 'Fills 25 months with examples'}
+            right={hasSampleData(data) ? <KitChip tone="bad" label="Remove" onPress={() => update((db) => removeSampleData(db))} /> : <KitChip tone="blue" label="Add" onPress={() => update((db) => addSampleData(db, new Date()))} />} />
+        </IosGroup>
+
+        <IosGroup title="Money">
+          <IosRow compact icon="money" tint="orange" title={`Budget · ${monthLabel(mk)}`} value={isAll ? '—' : budget ? inr(budget) : 'Not set'} onPress={isAll ? undefined : () => { setSetOpen(false); openBudget(); }} />
+          <IosRow compact icon="bell" tint="red" title="Daily review" value={review.enabled ? review.time : undefined} switchValue={!!review.enabled} onSwitch={(v) => setReview({ enabled: v })} />
+          {!!review.enabled && (
+            <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
+              <KitChipRow>{['19:00', '20:00', '21:00', '22:00', '23:00'].map((tm) => <KitChip key={tm} small label={tm} selected={review.time === tm} onPress={() => setReview({ time: tm })} />)}</KitChipRow>
+            </View>
+          )}
+          <IosRow compact icon="person" tint="green" title="Split with people" onPress={() => { setSetOpen(false); setSplitOpen(true); }} />
+          <IosRow compact icon="bell" tint="red" title="Reminders" onPress={() => { setSetOpen(false); setRemindOpen(true); }} />
+          <IosRow compact icon="bell" tint="red" title="Repeating expenses" onPress={() => { setSetOpen(false); setMoreSheet('repeat'); }} />
+          <IosRow compact icon="list" tint="indigo" title="Categories & tags" onPress={() => { setSetOpen(false); setMoreSheet('lists'); }} />
+          <IosRow compact icon="search" tint="orange" title="Merchant rules" onPress={() => { setSetOpen(false); setMoreSheet('rules'); }} />
+        </IosGroup>
+
+        <IosGroup title="Bank messages">
+          {canReadSms && <IosRow compact icon="mail" tint="green" title="Add expenses from bank SMS" switchValue={smsCfg.capture} onSwitch={toggleSmsCapture} />}
+          {canReadSms && <IosRow compact icon="calendar" tint="blue" title={trf('Read messages from {date}', { date: smsFromText(smsFrom) })} onPress={() => setSmsFromOpen(true)} />}
+          {canReadSms && smsCfg.capture && <IosRow compact icon="download" tint="green" title="Read messages now" onPress={readMessagesNow} />}
+          <IosRow compact icon="mail" tint="indigo" title="Paste a message" subtitle={canReadSms ? undefined : 'This build cannot read messages by itself'} onPress={() => { setSetOpen(false); setSmsOpen(true); }} />
+        </IosGroup>
+
+        <IosGroup title="Data">
+          <IosRow compact icon="cloud" tint="blue" title="Backup file (JSON)" right={<KitChipRow><KitChip tone="blue" label="Save" onPress={saveBackupFile} /><KitChip tone="blue" label="Restore" onPress={restoreBackupFile} /></KitChipRow>} />
+          <IosRow compact icon="download" tint="green" title="CSV" right={<KitChipRow><KitChip tone="blue" label="Export" onPress={exportCsv} /><KitChip tone="blue" label="Import" onPress={importCsv} /></KitChipRow>} />
+          <IosRow compact icon="bin" tint="red" title="Danger zone" destructive right={<KitChipRow><KitChip tone="bad" label="Delete entries" onPress={() => { setSetOpen(false); setDeleteScope(isAll ? 'all' : 'month'); setDeleteOpen(true); }} /><KitChip tone="bad" label="Reset" onPress={() => { setSetOpen(false); setResetOpen(true); }} /></KitChipRow>} />
+        </IosGroup>
+    </View>
+  );
+
   if (!drawn) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: t.ios ? L.bg : 'transparent' }} edges={inSheet ? ['left', 'right'] : ['top', 'left', 'right']}>
@@ -1141,16 +1183,13 @@ export default function Expenses({ navigation, route }) {
           // Ledger: one 44 dp row: the tab's title, the month as a small chip, search and settings. No back arrow (Expenses is the app's first screen).
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
             <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1, color: t.iosTok.label, fontSize: t.fs(20), fontWeight: '800', letterSpacing: -0.2 }}>{tr(LEDGER_TITLES[activeTab] || 'Expenses')}</Text>
-            <KitChip label={`${shortPeriod(mk)} ▾`} accessibilityLabel={`${tr('Choose month')}: ${shortPeriod(mk)}`} onPress={() => setMonthPickerOpen(true)} />
+            {activeTab !== 'settings' && <KitChip label={`${shortPeriod(mk)} ▾`} accessibilityLabel={`${tr('Choose month')}: ${shortPeriod(mk)}`} onPress={() => setMonthPickerOpen(true)} />}
             <View style={{ flex: 1 }} />
-            {activeTab !== 'all' && (
+            {activeTab !== 'all' && activeTab !== 'settings' && (
               <Pressable accessibilityRole="button" accessibilityLabel={tr('Search transactions')} onPress={() => toTransactions(EMPTY_LIST_FILTER)} hitSlop={6} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
                 <UiGlyph name="search" size={19} color={t.iosTok.secondary} />
               </Pressable>
             )}
-            <Pressable accessibilityRole="button" onPress={() => setSetOpen(true)} hitSlop={6} accessibilityLabel={tr('Expense settings')} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
-              <UiGlyph name="config" size={19} color={t.iosTok.secondary} />
-            </Pressable>
           </View>
         ) : t.ios ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6, paddingHorizontal: 4 }}>
@@ -1902,6 +1941,8 @@ export default function Expenses({ navigation, route }) {
               {t.ios ? <FilterTabMulti txns={month} accounts={data.expenses.accounts || []} period={periodLabel(mk)} renderRow={(x, i) => <TxnRow key={x.id} x={x} first={!i} onPress={() => navigation.navigate('AddTransaction', { edit: x })} />} /> : <FilterTab txns={month} navigation={navigation} period={periodLabel(mk)} />}
               </>)}
             </>
+          ) : activeTab === 'settings' ? (
+            settingsPage
           ) : activeTab === 'manage' ? (
             <><ManageTab data={data} update={update} section={t.ios ? 'accounts' : undefined} monthKey={isAll ? monthKey() : mk} onAddFor={(a) => navigation.navigate('AddTransaction', { prefill: { type: 'spend', account: a.id } })} onOpenEntry={(x) => navigation.navigate('AddTransaction', { edit: x })} onEditAccount={(a) => setEditAcct(acctDraft(a))} /></>
           ) : null}
@@ -1935,7 +1976,7 @@ export default function Expenses({ navigation, route }) {
       )}
       {t.ios ? (
         <BottomTabs
-          tabs={[{ key: 'home', label: 'Home', icon: 'dashboard' }, { key: 'all', label: 'Transactions', icon: 'list' }, { key: '__add', label: 'Add', center: true }, { key: 'manage', label: 'Accounts', icon: 'book' }, { key: 'insights', label: 'Insights', icon: 'chart' }]}
+          tabs={[{ key: 'home', label: 'Home', icon: 'dashboard' }, { key: 'all', label: 'Transactions', icon: 'list' }, { key: '__add', label: 'Add', center: true }, { key: 'manage', label: 'Accounts', icon: 'book' }, { key: 'insights', label: 'Insights', icon: 'chart' }, { key: 'settings', label: 'Settings', icon: 'config' }]}
           look={{ center: L.primary, centerInk: L.onPrimary, active: L.primary }}
           value={barTabOf(activeTab)}
           onChange={(key) => (key === '__add' ? navigation.navigate('AddTransaction', {}) : setActiveTab(key))}
@@ -2321,80 +2362,6 @@ export default function Expenses({ navigation, route }) {
         </Sheet>
       )}
 
-      <Sheet visible={setOpen} onClose={() => setSetOpen(false)} title="Settings" full>
-        {t.ios ? (
-          <>
-        {/* Ledger Settings: four short groups, every row 42 dp, the choices as small chips on the right of their row. */}
-        <IosGroup>
-          <IosRow compact icon="contrast" tint="gray" title="Theme" right={<KitChipRow>{['system', 'light', 'dark'].map((key) => <KitChip key={key} label={SHORT_APPEARANCES[key]} selected={normaliseAppearance(data.settings?.appearance) === key} onPress={() => setLook({ appearance: key })} />)}</KitChipRow>} />
-          <IosRow compact icon="sparkle" tint="indigo" title="Motion" right={<KitChipRow><KitChip label="Always" selected={data.settings?.motionMode !== 'follow'} onPress={() => setLook({ motionMode: 'always' })} /><KitChip label="Follow phone" selected={data.settings?.motionMode === 'follow'} onPress={() => setLook({ motionMode: 'follow' })} /></KitChipRow>} />
-          <AppUpdate />
-          <IosRow compact icon="list" tint="green" title="Sample data" subtitle={hasSampleData(data) ? '25 months of example entries are on' : 'Fills 25 months with examples'}
-            right={hasSampleData(data) ? <KitChip tone="bad" label="Remove" onPress={() => update((db) => removeSampleData(db))} /> : <KitChip tone="blue" label="Add" onPress={() => update((db) => addSampleData(db, new Date()))} />} />
-        </IosGroup>
-
-        <IosGroup title="Money">
-          <IosRow compact icon="money" tint="orange" title={`Budget · ${monthLabel(mk)}`} value={isAll ? '—' : budget ? inr(budget) : 'Not set'} onPress={isAll ? undefined : () => { setSetOpen(false); openBudget(); }} />
-          <IosRow compact icon="bell" tint="red" title="Daily review" value={review.enabled ? review.time : undefined} switchValue={!!review.enabled} onSwitch={(v) => setReview({ enabled: v })} />
-          {!!review.enabled && (
-            <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
-              <KitChipRow>{['19:00', '20:00', '21:00', '22:00', '23:00'].map((tm) => <KitChip key={tm} small label={tm} selected={review.time === tm} onPress={() => setReview({ time: tm })} />)}</KitChipRow>
-            </View>
-          )}
-          <IosRow compact icon="person" tint="green" title="Split with people" onPress={() => { setSetOpen(false); setSplitOpen(true); }} />
-          <IosRow compact icon="bell" tint="red" title="Reminders" onPress={() => { setSetOpen(false); setRemindOpen(true); }} />
-          <IosRow compact icon="bell" tint="red" title="Repeating expenses" onPress={() => { setSetOpen(false); setMoreSheet('repeat'); }} />
-          <IosRow compact icon="list" tint="indigo" title="Categories & tags" onPress={() => { setSetOpen(false); setMoreSheet('lists'); }} />
-          <IosRow compact icon="search" tint="orange" title="Merchant rules" onPress={() => { setSetOpen(false); setMoreSheet('rules'); }} />
-        </IosGroup>
-
-        <IosGroup title="Bank messages">
-          {canReadSms && <IosRow compact icon="mail" tint="green" title="Add expenses from bank SMS" switchValue={smsCfg.capture} onSwitch={toggleSmsCapture} />}
-          {canReadSms && <IosRow compact icon="calendar" tint="blue" title={trf('Read messages from {date}', { date: smsFromText(smsFrom) })} onPress={() => setSmsFromOpen(true)} />}
-          {canReadSms && smsCfg.capture && <IosRow compact icon="download" tint="green" title="Read messages now" onPress={readMessagesNow} />}
-          <IosRow compact icon="mail" tint="indigo" title="Paste a message" subtitle={canReadSms ? undefined : 'This build cannot read messages by itself'} onPress={() => { setSetOpen(false); setSmsOpen(true); }} />
-        </IosGroup>
-
-        <IosGroup title="Data">
-          <IosRow compact icon="cloud" tint="blue" title="Backup file (JSON)" right={<KitChipRow><KitChip tone="blue" label="Save" onPress={saveBackupFile} /><KitChip tone="blue" label="Restore" onPress={restoreBackupFile} /></KitChipRow>} />
-          <IosRow compact icon="download" tint="green" title="CSV" right={<KitChipRow><KitChip tone="blue" label="Export" onPress={exportCsv} /><KitChip tone="blue" label="Import" onPress={importCsv} /></KitChipRow>} />
-          <IosRow compact icon="bin" tint="red" title="Danger zone" destructive right={<KitChipRow><KitChip tone="bad" label="Delete entries" onPress={() => { setSetOpen(false); setDeleteScope(isAll ? 'all' : 'month'); setDeleteOpen(true); }} /><KitChip tone="bad" label="Reset" onPress={() => { setSetOpen(false); setResetOpen(true); }} /></KitChipRow>} />
-        </IosGroup>
-          </>
-        ) : (
-          <>
-        <Group title="Daily review" footer={review.enabled ? `Every day at ${review.time}: what you spent that day, and anything still to review or categorise.` : 'Off - no daily reminder.'}>
-          <Item icon="bell" color={K.bar} label="Remind me to review the day" chevron={false}
-            right={<Switch accessibilityLabel={tr('Remind me to review the day')} value={!!review.enabled} onValueChange={(v) => setReview({ enabled: v })} trackColor={{ false: K.sep, true: K.ok }} />} />
-          {!!review.enabled && (
-            <View style={{ paddingHorizontal: 14, paddingBottom: 10 }}>
-              <Small style={{ marginBottom: 6 }}>Time</Small>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {['19:00', '20:00', '21:00', '22:00', '23:00'].map((tm) => (
-                  <Pressable accessibilityRole="button" key={tm} onPress={() => setReview({ time: tm })} style={{ paddingHorizontal: 12, paddingVertical: 7, ...chipGlass(t, review.time === tm) }}>
-                    <Text style={{ color: review.time === tm ? BRAND.white : K.text, fontWeight: '600' }}>{new Date(2000, 0, 1, Number(tm.slice(0, 2)), 0).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          )}
-        </Group>
-        <Group title="Bank messages" footer={canReadSms ? (smsCfg.capture ? 'New bank messages wait in "Bank messages to review" until you save them.' : 'Reads only bank and card messages that say money moved, on this phone. Available in the downloaded app only.') : 'Copy a bank or UPI message and paste it here to add it. The app does not read your SMS.'}>
-          {canReadSms && <Item icon="register" color={K.ok} label="Add expenses from bank SMS" chevron={false}
-            right={<Switch accessibilityLabel={tr('Add expenses from bank SMS')} value={smsCfg.capture} onValueChange={toggleSmsCapture} trackColor={{ false: K.sep, true: K.ok }} />} />}
-          <Item icon="register" color={t.accent2} label="Paste a message" onPress={() => { setSetOpen(false); setSmsOpen(true); }} last />
-        </Group>
-        <Group title="Budget">
-          <Item icon="target" color={K.warn} label={`Budget for ${monthLabel(mk)}`} value={isAll ? '—' : budget ? inr(budget) : 'Not set'} onPress={isAll ? undefined : () => { setSetOpen(false); openBudget(); }} last />
-        </Group>
-        <Group title="Data">
-          <Item icon="download" color={K.ok} label="Export CSV" onPress={exportCsv} />
-          <Item icon="share" color={K.bar} label="Import CSV" onPress={importCsv} />
-          <Item icon="bin" color={K.danger} label="Delete transactions…" destructive onPress={() => { setSetOpen(false); setDeleteScope(isAll ? 'all' : 'month'); setDeleteOpen(true); }} last />
-        </Group>
-          </>
-        )}
-      </Sheet>
 
       <Sheet visible={checkOpen} onClose={() => setCheckOpen(false)} title={`Check ${periodLabel(mk)}'s total`} full>
         {checkOpen && (() => {

@@ -8,12 +8,12 @@
 
 import { ownAmount } from './ownShare';
 import { friendlyPayee } from './senderNameCore';
-export const NEW_TABS = [['home', 'Home'], ['all', 'Transactions'], ['manage', 'Accounts'], ['insights', 'Insights']];
+export const NEW_TABS = [['home', 'Home'], ['all', 'Transactions'], ['manage', 'Accounts'], ['insights', 'Insights'], ['settings', 'Settings']];
 
 /** The tab a name (or route param) opens: the old 'dashboard' is the new Home; unknown names open Home. */
 export function tabFor(name) {
   if (name === 'dashboard' || !name) return 'home';
-  return ['home', 'all', 'insights', 'manage'].includes(name) ? name : 'home';
+  return ['home', 'all', 'insights', 'manage', 'settings'].includes(name) ? name : 'home';
 }
 
 /** Which bar item is lit for a tab ('dashboard', the month overview behind Home, lights Home). */
