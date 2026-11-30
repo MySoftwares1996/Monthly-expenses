@@ -174,17 +174,35 @@ const MAX_DUE_MONTHS = 24;
  */
 export function ensureDuesAccount(db, now = new Date()) {
   const has = (db?.deliveries?.items || []).some((x) => x && Number(x.price) > 0) || Object.keys(db?.deliveries?.paid || {}).length > 0;
-  const accounts = db?.expenses?.accounts || [];
+  let accounts = db?.expenses?.accounts || [];
   if (!has || !db.expenses) return db;
+  let txns = db.expenses.txns || [];
+  let expenses = db.expenses;
+  // An account of the same name that came in from the older app (a CSV gives it a new id) becomes the dues account: its entries move with it.
+  if (!accounts.some((a) => a.id === DUES_ACCOUNT.id)) {
+    const same = accounts.find((a) => String(a.name || '').trim().toLowerCase() === DUES_ACCOUNT.name.toLowerCase());
+    if (same) {
+      const old = same.id;
+      accounts = accounts.map((a) => (a.id === old ? { ...a, id: DUES_ACCOUNT.id, kind: 'payable' } : a));
+      txns = txns.map((x) => (x && (x.account === old || x.toAccount === old) ? { ...x, account: x.account === old ? DUES_ACCOUNT.id : x.account, toAccount: x.toAccount === old ? DUES_ACCOUNT.id : x.toAccount } : x));
+      expenses = { ...expenses, accounts, txns };
+    }
+  }
   const needAccount = !accounts.some((a) => a.id === DUES_ACCOUNT.id);
   const needFrom = !/^\d{4}-\d{2}$/.test(String(db.deliveries.duesFrom || ''));
-  if (!needAccount && !needFrom) return db;
+  if (!needAccount && !needFrom && expenses === db.expenses) return db;
+  // What is owed counts from this month, or from the next when this month's Milk & Water already came in as ordinary entries (from the older
+  // app): the tool then starts clean next month and never doubles what is already there.
+  const thisMonth = monthKeyOf(now);
+  const hadThisMonth = txns.some((x) => x && !x.link && x.account === DUES_ACCOUNT.id && x.type === 'spend' && monthOfIso(x.at) === thisMonth);
   return {
     ...db,
-    ...(needFrom ? { deliveries: { ...db.deliveries, duesFrom: monthKeyOf(now) } } : {}),
-    ...(needAccount ? { expenses: { ...db.expenses, accounts: [...accounts, { ...DUES_ACCOUNT }] } } : {}),
+    ...(needFrom ? { deliveries: { ...db.deliveries, duesFrom: hadThisMonth ? shiftMonth(thisMonth, 1) : thisMonth } } : {}),
+    expenses: needAccount ? { ...expenses, accounts: [...accounts, { ...DUES_ACCOUNT }] } : expenses,
   };
 }
+
+const monthOfIso = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? monthKeyOf(d) : ''; };
 
 /**
  * Deliveries in Daily Expenses: each delivered day (up to today) is its own spend on that day, owed to the dues account,
@@ -296,48 +314,42 @@ const sameEntry = (a, b) => SAME_KEYS.every((k) => (a[k] ?? null) === (b[k] ?? n
 /** The entry without its tool link: an ordinary entry that Daily Expenses owns (it can be edited and deleted here). */
 export const withoutLink = (x) => { if (!x || !x.link) return x; const { link, ...plain } = x; return plain; };
 
-/**
- * Monthly Expenses has none of the tools that used to make linked entries (Deliveries, Loans, Goals, Investments...). An entry an
- * older app made for a tool (a milk delivery, a loan repayment) arrives with its `link`; it used to be DELETED here because its tool
- * record was missing, which silently removed spending, income and transfers and changed every balance. Now the entry stays and only its
- * link goes, so it is an ordinary entry. The same db comes back when no entry has a link.
- */
-export function syncLinkedEntries(db0) {
-  if (!db0 || typeof db0 !== 'object' || !db0.expenses || !Array.isArray(db0.expenses.txns)) return db0;
-  if (!db0.expenses.txns.some((x) => x && x.link)) return db0;
-  return { ...db0, expenses: { ...db0.expenses, txns: db0.expenses.txns.map(withoutLink) } };
-}
+/** True while Milk & Water (the deliveries tool) is in use: it has an item or a month marked paid. */
+export const deliveriesInUse = (db) => (db?.deliveries?.items || []).length > 0 || Object.keys(db?.deliveries?.paid || {}).length > 0;
 
-/** The old tool-driven sync, kept for reference and not used by the app: linked entries made to match the tools, an entry with no record removed. */
-export function syncLinkedEntriesFromTools(db0, now = new Date()) {
-  if (!db0 || typeof db0 !== 'object' || !db0.expenses) return db0;
-  const db = ensureDuesAccount(db0, now);
-  const want = [...loanEntries(db), ...investmentEntries(db), ...goldEntries(db), ...goalEntries(db), ...medicineEntries(db), ...deliveryEntries(db, now),
-    ...shopEntries(db), ...splitEntries(db)];
+/**
+ * Entries kept by a tool. Monthly Expenses has ONE tool, Milk & Water (deliveries): its entries (each delivered day, and a month's payment)
+ * follow db.deliveries, and an entry whose record is gone is removed. Entries of the older app's other tools (Loans, Goals, Investments...)
+ * have no tool here: they used to be DELETED because their record was missing, which silently removed spending, income and transfers; now
+ * they stay, and only their link goes, so they are ordinary entries that can be edited and deleted. The same db comes back when nothing changed.
+ */
+export function syncLinkedEntries(db0, now = new Date()) {
+  if (!db0 || typeof db0 !== 'object' || !db0.expenses || !Array.isArray(db0.expenses.txns)) return db0;
+  const inUse = deliveriesInUse(db0);
+  const db = inUse ? ensureDuesAccount(db0, now) : db0;
+  const want = inUse ? deliveryEntries(db, now) : [];
   const byKey = new Map(want.map((w) => [`${w.link.src}|${w.link.key}`, w]));
-  const txns = Array.isArray(db.expenses.txns) ? db.expenses.txns : [];
+  const txns = db.expenses.txns;
   let changed = false; const seen = new Set(); const next = [];
   for (const x of txns) {
-    // The salary the removed Attendance tool made on pay day stays in Daily Expenses as an ordinary income entry: only its link goes.
-    if (x && x.link && x.link.src === 'salary') { const { link, ...plain } = x; next.push(plain); changed = true; continue; }
-    if (!isLinked(x)) { next.push(x); continue; }
+    if (!x || !x.link) { next.push(x); continue; }
+    if (x.link.src !== 'delivery') { next.push(withoutLink(x)); changed = true; continue; }       // another tool's entry: it stays, as an ordinary one
     const k = `${x.link.src}|${x.link.key}`;
     const w = byKey.get(k);
-    if (!w || seen.has(k)) { changed = true; continue; }          // its record is gone (or a copy): the entry goes too
+    if (!inUse) { next.push(withoutLink(x)); changed = true; continue; }                           // no Milk & Water set up: keep the entry, drop the link
+    if (!w || seen.has(k)) { changed = true; continue; }                                            // its day or payment is gone (or a copy): the entry goes too
     seen.add(k);
     if (sameEntry(x, w)) { next.push(x); continue; }
     changed = true;
     next.push({ ...x, ...w, id: x.id, attachments: x.attachments || [] });
   }
-  // New ones go first, as a new entry does; nothing else moves.
-  const added = [...byKey].filter(([k]) => !seen.has(k)).map(([, w]) => w);
+  const added = [...byKey].filter(([k]) => !seen.has(k)).map(([, w]) => w);   // new ones go first, as a new entry does
   if (!changed && !added.length) return db === db0 ? db0 : db;
   return { ...db, expenses: { ...db.expenses, txns: [...added, ...next] } };
 }
 
 /** What syncLinkedEntries reads: the same values mean the same result, so the store skips the work. */
-export const linkInputs = (db) => [db?.loans, db?.investments?.txns, db?.gold?.items, db?.expenses?.accounts, db?.goals?.items, db?.medicines?.purchases, db?.medicines?.items, db?.deliveries?.paid, db?.deliveries?.items, db?.insurance?.policies,
-  db?.epfo?.transactions, db?.shop?.cash, db?.expenses?.settlements];
+export const linkInputs = (db) => [db?.expenses?.accounts, db?.expenses?.txns, db?.deliveries?.paid, db?.deliveries?.items, db?.deliveries?.marks, db?.deliveries?.duesFrom];
 
 /* ---------- loans kept inside Daily Expenses before (expenses.loans) ---------- */
 

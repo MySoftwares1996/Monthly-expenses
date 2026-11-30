@@ -14,6 +14,7 @@ import LedgerHome, { HeroCard } from '../LedgerHome';
 import { normaliseAppearance, SHORT_APPEARANCES } from '../nightModeCore';
 import { addSampleData, removeSampleData, hasSampleData } from '../sampleData';
 import AppUpdate from '../AppUpdate';
+import DeliveriesSheet from '../DeliveriesSheet';
 import { saveJsonBackup, pickJsonBackupText, withPhotosRestored } from '../jsonBackup';
 import { parseBackupText, backupSummary, restoreBackup, restoreImpact } from '../jsonBackupCore';
 import ExpensesRing from '../ExpensesRing';
@@ -566,6 +567,7 @@ export default function Expenses({ navigation, route }) {
   const isAll = mk === ALL_MONTHS;
   const [activeTab, setActiveTab] = useTabHistory(t.ios ? tabFor(route?.params?.tab) : (route?.params?.tab || 'dashboard'));       // iOS: Home | History | + | Insights | Accounts ('dashboard' is the Month overview behind Home)
   const L = useExpensesLook();
+  const [milkOpen, setMilkOpen] = useState(false);               // Milk & Water: the daily deliveries kept as a bill to pay
   const [txnMoreOpen, setTxnMoreOpen] = useState(false);       // Transactions: the ⋯ menu (bank messages, paste, export)
   const [txnTab, setTxnTab] = useState('txns');                // Transactions: Transactions | Categories | Merchants
   const [merchantOpen, setMerchantOpen] = useState(null);        // the merchant page's name
@@ -1140,6 +1142,7 @@ export default function Expenses({ navigation, route }) {
               <KitChipRow>{['19:00', '20:00', '21:00', '22:00', '23:00'].map((tm) => <KitChip key={tm} small label={tm} selected={review.time === tm} onPress={() => setReview({ time: tm })} />)}</KitChipRow>
             </View>
           )}
+          <IosRow compact icon="drop" tint="blue" title="Milk & Water" subtitle="Daily deliveries, paid at month end" onPress={() => setMilkOpen(true)} />
           <IosRow compact icon="person" tint="green" title="Split with people" onPress={() => { setSetOpen(false); setSplitOpen(true); }} />
           <IosRow compact icon="bell" tint="red" title="Reminders" onPress={() => { setSetOpen(false); setRemindOpen(true); }} />
           <IosRow compact icon="bell" tint="red" title="Repeating expenses" onPress={() => { setSetOpen(false); setMoreSheet('repeat'); }} />
@@ -1524,7 +1527,7 @@ export default function Expenses({ navigation, route }) {
                     {/* What is owed until it is paid: credit cards and Milk & Water (src/links.js). */}
                     {owed.map((a, i) => (
                       <Pressable accessibilityRole="button" key={a.id} accessibilityLabel={`${a.name}, ${tr('to pay')} ${inr(-a.balance)}`}
-                        onPress={/payable/i.test(a.kind || '') ? () => navigation.navigate('Deliveries') : undefined}
+                        onPress={/payable/i.test(a.kind || '') ? () => setMilkOpen(true) : undefined}
                         style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: 11, borderTopWidth: i ? K.hair : 0, borderTopColor: K.sep }}>
                         <View style={{ flex: 1, marginRight: 10 }}>
                           <Text style={{ flexShrink: 1, color: K.text, fontWeight: '600', fontSize: t.fs(15) }} numberOfLines={2}>{a.name}</Text>
@@ -1947,7 +1950,7 @@ export default function Expenses({ navigation, route }) {
           ) : activeTab === 'settings' ? (
             settingsPage
           ) : activeTab === 'manage' ? (
-            <><ManageTab data={data} update={update} section={t.ios ? 'accounts' : undefined} monthKey={isAll ? monthKey() : mk} onAddFor={(a) => navigation.navigate('AddTransaction', { prefill: { type: 'spend', account: a.id } })} onOpenEntry={(x) => navigation.navigate('AddTransaction', { edit: x })} onEditAccount={(a) => setEditAcct(acctDraft(a))} /></>
+            <><ManageTab data={data} update={update} onOpenDeliveries={() => setMilkOpen(true)} section={t.ios ? 'accounts' : undefined} monthKey={isAll ? monthKey() : mk} onAddFor={(a) => navigation.navigate('AddTransaction', { prefill: { type: 'spend', account: a.id } })} onOpenEntry={(x) => navigation.navigate('AddTransaction', { edit: x })} onEditAccount={(a) => setEditAcct(acctDraft(a))} /></>
           ) : null}
         </View>
         </IosTabFade>
@@ -2337,6 +2340,8 @@ export default function Expenses({ navigation, route }) {
           onPress={runDelete}
         />
       </Sheet>
+
+      <DeliveriesSheet visible={milkOpen} onClose={() => setMilkOpen(false)} data={data} update={update} />
 
       {/* Transactions > ⋯: what used to be two more buttons. */}
       <Sheet visible={txnMoreOpen} onClose={() => setTxnMoreOpen(false)} title="More">
