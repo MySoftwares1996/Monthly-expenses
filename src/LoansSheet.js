@@ -24,7 +24,7 @@ const TABS = [['overview', 'Overview'], ['receivables', 'Receivables'], ['payabl
 const toStr = (v) => (v === undefined || v === null ? '' : String(v));
 const keyIso = (key) => new Date(`${key}T12:00:00`).toISOString();
 
-const Row = ({ r, first, onOpen }) => {
+const Row = ({ r, first, onOpen, onPay }) => {
   const t = useTheme();
   const k = t.iosTok;
   const w = rowWords(r);
@@ -43,6 +43,7 @@ const Row = ({ r, first, onOpen }) => {
         {!!w.bottom && <Text numberOfLines={1} style={{ color: w.late ? k.red : k.secondary, fontSize: t.fs(11.5), fontWeight: w.late ? '700' : '400' }}>{w.bottom}</Text>}
       </View>
       <Text numberOfLines={1} style={{ color: k.label, fontSize: t.fs(14), fontWeight: '800', marginLeft: 8, fontVariant: ['tabular-nums'] }}>{inr(r.amount)}</Text>
+      {!!press && !!onPay && r.kind === 'loan' && <View style={{ marginLeft: 6 }}><Chip tone="blue" small label={r.dir === 'borrowed' ? 'I paid' : 'Got paid'} accessibilityLabel={`${tr(r.dir === 'borrowed' ? 'I paid' : 'Got paid')} ${r.person}`} onPress={() => onPay(r)} /></View>}
       {!!press && <Text style={{ color: k.chevron, fontSize: t.fs(20), marginLeft: 4 }}>›</Text>}
     </Pressable>
   );
@@ -98,6 +99,13 @@ export default function LoansSheet({ visible, onClose, data, update }) {
   const led = loan ? ledger(makeLoan(loan, loan.id), todayKey) : null;
 
   const save = (fn) => update((db) => fn(db));
+  // "Got paid" / "I paid" on a row, or "Add a payment" in the loan: the amount starts as everything still owed, the account as the loan's.
+  const startPay = (l) => {
+    const item = (data.loans?.items || []).find((x) => x.id === (l.id || l));
+    if (!item) return;
+    const owed = ledger(makeLoan(item, item.id), todayKey).totalDue;
+    setPayFor({ id: item.id, amount: owed > 0 ? String(Math.round(owed * 100) / 100) : '', date: todayKey, account: item.account || '' });
+  };
   const openAdd = (dir = 'lent') => setForm({ id: null, dir, person: '', principal: '', rate: '0', unit: 'year', type: 'simple', start: todayKey, due: '', account: accounts[0] ? accounts[0].id : '', note: '' });
   const openEdit = (l) => setForm({ id: l.id, dir: l.dir, person: l.person, principal: toStr(l.principal), rate: toStr(l.rate), unit: l.unit || 'year', type: l.type || 'simple', start: l.start, due: l.due || '', account: l.account || '', note: l.note || '' });
   const saveForm = () => {
@@ -128,7 +136,7 @@ export default function LoansSheet({ visible, onClose, data, update }) {
             <Hero big={{ label: 'Net position', value: `${T.net < 0 ? '−' : ''}${inr(Math.abs(T.net))}` }} bigColour={T.net < 0 ? H.over : H.live}
               sub={T.net < 0 ? trf('You owe {amt} more than you are owed.', { amt: inr(Math.abs(T.net)) }) : T.net > 0 ? trf('You are owed {amt} more than you owe.', { amt: inr(T.net) }) : tr('Even.')}
               cells={[{ label: tr('I will get'), value: inr(T.get), colour: H.live }, { label: tr('I have to pay'), value: inr(T.pay), colour: H.over }]} />
-            {v.dueSoon.length > 0 && (<><Head title="Due soon" /><Card>{v.dueSoon.slice(0, 5).map((r, i) => <Row key={r.id} r={r} first={!i} onOpen={setOpenId} />)}</Card></>)}
+            {v.dueSoon.length > 0 && (<><Head title="Due soon" /><Card>{v.dueSoon.slice(0, 5).map((r, i) => <Row key={r.id} r={r} first={!i} onOpen={setOpenId} onPay={startPay} />)}</Card></>)}
             {v.whoOwes.length > 0 && (<><Head title="Who owes you" /><Card><Bars list={v.whoOwes} colour={k.green} /></Card></>)}
             {v.youOwe.length > 0 && (<><Head title="You owe" /><Card><Bars list={v.youOwe.slice(0, 8)} colour={k.red} /></Card></>)}
             <Head title="Last 6 months" />
@@ -161,7 +169,7 @@ export default function LoansSheet({ visible, onClose, data, update }) {
           <>
             <Hero big={{ label: 'I have to pay', value: inr(T.pay) }} bigColour={H.over} sub={`${tr('Loans and shared bills')}: ${T.payLoans} · ${tr('Credit cards')}: ${T.payCards}`} />
             {v.payable.length > 0 && <Card>{v.payable.map((r, i) => <Row key={`${r.kind}${r.id || r.person}${i}`} r={r} first={!i} />)}</Card>}
-            {v.cards.length > 0 && (<><Head title="Credit cards" /><Card>{v.cards.map((r, i) => <Row key={r.id} r={r} first={!i} onOpen={setOpenId} />)}</Card><Text style={{ color: k.secondary, fontSize: t.fs(12), lineHeight: t.fs(16), marginBottom: 8 }}>{tr('What you still owe on each card. Pay a card in Daily Expenses and the amount here comes down.')}</Text></>)}
+            {v.cards.length > 0 && (<><Head title="Credit cards" /><Card>{v.cards.map((r, i) => <Row key={r.id} r={r} first={!i} onOpen={setOpenId} onPay={startPay} />)}</Card><Text style={{ color: k.secondary, fontSize: t.fs(12), lineHeight: t.fs(16), marginBottom: 8 }}>{tr('What you still owe on each card. Pay a card in Daily Expenses and the amount here comes down.')}</Text></>)}
             {!v.payable.length && !v.cards.length && <Text style={{ color: k.secondary, textAlign: 'center', marginVertical: 20 }}>{tr('You owe nothing. Tap ＋ I took to add money you borrowed.')}</Text>}
           </>
         )}
@@ -203,7 +211,7 @@ export default function LoansSheet({ visible, onClose, data, update }) {
               cells={[{ label: tr('Still to pay back'), value: inr(led.outstanding) }, { label: tr('Interest due'), value: inr(led.interestDue) }, { label: tr('Paid so far'), value: inr(led.paid) }]} />
             {Number(loan.rate) > 0 && <Text style={{ color: k.secondary, fontSize: t.fs(12), marginBottom: 8 }}>{rateText(makeLoan(loan, loan.id))}</Text>}
             <ChipRow wrap style={{ marginBottom: 8 }}>
-              <Chip selected label="＋ Add a payment" onPress={() => setPayFor({ id: loan.id, amount: '', date: todayKey, account: loan.account || '' })} />
+              <Chip selected label="＋ Add a payment" onPress={() => startPay(loan)} />
               <Chip tone="blue" label="Edit" onPress={() => { openEdit(loan); setOpenId(null); }} />
               <Chip tone={loan.closed ? 'blue' : 'good'} label={loan.closed ? 'Open again' : 'Mark settled'} onPress={() => save((db) => setClosed(db, loan.id, !loan.closed))} />
               <Chip tone="blue" label="Send a reminder" onPress={() => Share.share({ message: reminderMessage(loan, now) }).catch(() => {})} />
@@ -233,6 +241,7 @@ export default function LoansSheet({ visible, onClose, data, update }) {
           <View>
             <Field label={`${tr('Amount')} (₹)`} keyboardType="decimal-pad" value={payFor.amount} onChangeText={(x) => setPayFor({ ...payFor, amount: x.replace(/[^0-9.]/g, '') })} placeholder="0" />
             <DateTimeField label="Date" mode="date" maximumDate={new Date()} value={keyIso(payFor.date)} onChange={(x) => x && setPayFor({ ...payFor, date: dayKeyOf(new Date(x)) })} />
+            <ChipRow style={{ marginBottom: 6 }}><Chip tone="blue" label="Full amount" onPress={() => startPay(payFor)} /></ChipRow>
             <Text style={{ color: k.secondary, fontSize: t.fs(12.5), marginBottom: 6 }}>{tr('Through account')}</Text>
             <ChipRow wrap style={{ marginBottom: 10 }}>{accounts.map((a) => <Chip key={a.id} label={a.name} selected={payFor.account === a.id} onPress={() => setPayFor({ ...payFor, account: a.id })} />)}</ChipRow>
             <IosButton title="Save payment" disabled={!(Number(payFor.amount) > 0)} onPress={() => {

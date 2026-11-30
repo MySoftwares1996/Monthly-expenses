@@ -18,6 +18,8 @@ import DeliveriesSheet from '../DeliveriesSheet';
 import LoansSheet from '../LoansSheet';
 import DuplicatesSheet from '../DuplicatesSheet';
 import { findDuplicateGroups } from '../dupEntries';
+import { loanSuggestions } from '../loanSms';
+import { adoptEntry } from '../repayMatch';
 import { duesView } from '../duesView';
 import { loanLine } from '../loanCore';
 import { saveJsonBackup, pickJsonBackupText, withPhotosRestored } from '../jsonBackup';
@@ -703,6 +705,9 @@ export default function Expenses({ navigation, route }) {
   const reviewPage = pageOf(unreviewed, reviewLimit);
   // Overview's "Recent": the newest three saved entries of the month.
   const recent = useMemo(() => month.filter((x) => !x.needsReview).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 3), [month]);
+  // Read messages that look like a loan being paid (the person's name, or exactly what is owed): one tap makes them that loan's payment.
+  const loanHits = useMemo(() => loanSuggestions(data, unreviewed), [unreviewed, data.loans]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const matchLoan = (hit) => update((db) => adoptEntry(db, hit.txn.id, hit.target).db);
   const dupCount = useMemo(() => findDuplicateGroups(data).length, [data.expenses?.txns, data.loans, data.settings?.dupKept]);   // eslint-disable-line react-hooks/exhaustive-deps
   const duesNow = useMemo(() => duesView(data, new Date()), [data.expenses, data.loans, data.deliveries]);   // eslint-disable-line react-hooks/exhaustive-deps
   const todayRows = useMemo(() => todayEntries(txns, new Date()), [txns]);       // Home's "Today" (the new Daily Expenses)
@@ -2514,6 +2519,16 @@ export default function Expenses({ navigation, route }) {
               // Rows the app filled in itself (a remembered payee, an ATM withdrawal, a linked refund) saved as they are.
               update((db) => ({ ...db, expenses: { ...db.expenses, txns: syncRefundCategories(db.expenses.txns.map((x) => (x.needsReview && x.suggested ? { ...x, needsReview: false } : x))) } }));
             }} />
+        )}
+        {loanHits.length > 0 && (
+          <IosGroup title="Loan payments found">
+            {loanHits.map((h) => (
+              <IosRow key={h.txn.id} compact title={`${h.txn.party} · ${inr(Math.abs(Number(h.txn.amount) || 0))}`}
+                subtitle={`${tr(h.reason === 'name' ? 'Looks like' : 'Same amount as')} ${h.target.person} · ${tr(h.txn.type === 'income' ? 'owes you' : 'you owe')} ${inr(h.target.owed)}`}
+                right={<KitChip tone="blue" label="Match" accessibilityLabel={`${tr('Match')} ${h.txn.party} ${tr('to')} ${h.target.person}`} onPress={() => matchLoan(h)} />} />
+            ))}
+            {loanHits.length > 1 && <IosRow compact title={`${tr('Match all')} ${loanHits.length}`} right={<KitChip tone="blue" label="Match all" onPress={() => update((db) => loanHits.reduce((d, h) => adoptEntry(d, h.txn.id, h.target).db, db))} />} />}
+          </IosGroup>
         )}
         {t.ios ? (
         <IosGroup>
