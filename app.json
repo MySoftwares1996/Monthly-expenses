@@ -1,18 +1,17 @@
 {
   "expo": {
-    "name": "My Personal Tracker",
-    "slug": "personal-tracker-app",
-    "owner": "mysoftwares1996s-team",
-    "version": "1.2.4",
+    "name": "Monthly Expenses",
+    "slug": "monthly-expenses",
+    "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "personaltracker",
+    "scheme": "monthlyexpenses",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "assetBundlePatterns": [
       "**/*"
     ],
     "android": {
-      "package": "com.koteswara.personaltracker",
+      "package": "com.monthlyexpenses.app",
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -70,7 +69,7 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Personal Tracker uses your location for the place reminders you set in the Habit Tracker, including when the app is closed.",
+          "locationAlwaysAndWhenInUsePermission": "Monthly Expenses uses your location for the place reminders you set in the Habit Tracker, including when the app is closed.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": false
         }
@@ -95,7 +94,7 @@
       [
         "expo-sensors",
         {
-          "motionPermission": "Personal Tracker reads motion data to count your steps."
+          "motionPermission": "Monthly Expenses reads motion data to count your steps."
         }
       ],
       [
@@ -110,8 +109,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Personal Tracker lets you attach photos of prescriptions and reports to your health records.",
-          "cameraPermission": "Personal Tracker uses the camera so you can photograph prescriptions and reports for your health records.",
+          "photosPermission": "Monthly Expenses lets you attach photos of prescriptions and reports to your health records.",
+          "cameraPermission": "Monthly Expenses uses the camera so you can photograph prescriptions and reports for your health records.",
           "microphonePermission": false
         }
       ],
@@ -129,18 +128,6 @@
         {
           "widgets": [
             {
-              "name": "TodoWidget",
-              "label": "To-Do",
-              "description": "Today's to-dos; tick them off from the home screen",
-              "minWidth": "250dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 4,
-              "targetCellHeight": 2,
-              "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable|configuration_optional",
-              "updatePeriodMillis": 1800000
-            },
-            {
               "name": "ExpensesWidget",
               "label": "Expenses",
               "description": "This month's spend against your budget",
@@ -149,115 +136,6 @@
               "targetCellWidth": 2,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable|configuration_optional",
-              "updatePeriodMillis": 1800000
-            },
-            {
-              "name": "StepsWidget",
-              "label": "Steps",
-              "description": "Today's steps against your goal",
-              "minWidth": "110dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 2,
-              "targetCellHeight": 2,
-              "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable|configuration_optional",
-              "updatePeriodMillis": 1800000
-            },
-            {
-              "name": "WaterWidget",
-              "label": "Water",
-              "description": "Water drunk today; add a glass in one tap",
-              "minWidth": "110dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 2,
-              "targetCellHeight": 2,
-              "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable|configuration_optional",
-              "updatePeriodMillis": 1800000
-            },
-            {
-              "name": "OccasionsWidget",
-              "label": "Birthdays",
-              "description": "Today's and upcoming birthdays and anniversaries",
-              "minWidth": "110dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 2,
-              "targetCellHeight": 2,
-              "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable|configuration_optional",
-              "updatePeriodMillis": 1800000
-            },
-            {
-              "name": "AlarmWidget",
-              "label": "Next alarm",
-              "description": "The next alarm and how long until it rings",
-              "minWidth": "110dp",
-              "minHeight": "55dp",
-              "targetCellWidth": 2,
-              "targetCellHeight": 1,
-              "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable|configuration_optional",
-              "updatePeriodMillis": 1800000
-            },
-            {
-              "name": "MedicinesWidget",
-              "label": "Medicines",
-              "description": "Today's doses taken and what is next",
-              "minWidth": "110dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 2,
-              "targetCellHeight": 2,
-              "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable|configuration_optional",
-              "updatePeriodMillis": 1800000
-            },
-            {
-              "name": "HabitsWidget",
-              "label": "Habits",
-              "description": "Habits checked in today",
-              "minWidth": "110dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 2,
-              "targetCellHeight": 2,
-              "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable|configuration_optional",
-              "updatePeriodMillis": 1800000
-            },
-            {
-              "name": "ScreenTimeWidget",
-              "label": "Screen time",
-              "description": "Phone time today against your goal",
-              "minWidth": "110dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 2,
-              "targetCellHeight": 2,
-              "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable|configuration_optional",
-              "updatePeriodMillis": 1800000
-            },
-            {
-              "name": "DocumentsWidget",
-              "label": "Documents",
-              "description": "Documents expired or expiring soon",
-              "minWidth": "110dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 2,
-              "targetCellHeight": 2,
-              "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable|configuration_optional",
-              "updatePeriodMillis": 1800000
-            },
-            {
-              "name": "LoansWidget",
-              "label": "Loans",
-              "description": "Money lent and borrowed, and what is overdue",
-              "minWidth": "110dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 2,
-              "targetCellHeight": 2,
-              "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable|configuration_optional",
               "updatePeriodMillis": 1800000
             }
           ]
@@ -268,17 +146,7 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/96360d1f-f8b6-4d88-89cd-9aa9b6ae56f1",
-      "requestHeaders": {
-        "expo-channel-name": "production"
-      },
-      "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0
-    },
-    "extra": {
-      "eas": {
-        "projectId": "96360d1f-f8b6-4d88-89cd-9aa9b6ae56f1"
-      }
+      "enabled": false
     },
     "backgroundColor": "#FFFFFF"
   }

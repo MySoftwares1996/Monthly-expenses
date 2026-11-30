@@ -537,7 +537,7 @@ class TrackerService : Service() {
   /* ---------- notification text ---------- */
 
   private fun statusText(): Pair<String, String> =
-    "Personal Tracker is running" to "Counting steps and watching for bank messages"
+    "Monthly Expenses is running" to "Counting steps and watching for bank messages"
 
   /* ---------- notification ---------- */
 

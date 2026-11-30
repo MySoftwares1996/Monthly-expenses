@@ -26,7 +26,7 @@ class AutofillUnlockActivity : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
-    val ask = if (km.isDeviceSecure) km.createConfirmDeviceCredentialIntent("Personal Tracker", "Unlock to fill your saved login") else null
+    val ask = if (km.isDeviceSecure) km.createConfirmDeviceCredentialIntent("Monthly Expenses", "Unlock to fill your saved login") else null
     if (ask == null) { setResult(RESULT_CANCELED); finish(); return }
     @Suppress("DEPRECATION")
     startActivityForResult(ask, ASK)

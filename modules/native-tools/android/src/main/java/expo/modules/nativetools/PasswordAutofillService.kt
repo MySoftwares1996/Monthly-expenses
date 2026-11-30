@@ -50,7 +50,7 @@ class PasswordAutofillService : AutofillService() {
     val response = FillResponse.Builder()
     matches.forEachIndexed { n, login ->
       val view = RemoteViews(packageName, android.R.layout.simple_list_item_1)
-      view.setTextViewText(android.R.id.text1, "🔒 Personal Tracker: " + login.name + (if (login.user.isNotEmpty()) " · " + login.user else ""))
+      view.setTextViewText(android.R.id.text1, "🔒 Monthly Expenses: " + login.name + (if (login.user.isNotEmpty()) " · " + login.user else ""))
       val intent = Intent(this, AutofillUnlockActivity::class.java)
         .putExtra(AutofillUnlockActivity.EXTRA_LOGIN, login.id)
         .putExtra(AutofillUnlockActivity.EXTRA_USER_ID, user)

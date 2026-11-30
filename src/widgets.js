@@ -25,7 +25,7 @@ import { WIDGET_NAMES, expensesWidgetData, stepsWidgetData, waterWidgetData, occ
 // The Glass look (the default for a new install) is the app's own glass: an aurora gradient with a frosted pane inside
 // it (its own gradient and a light rim), the app's glass tool icons (SvgWidget) and gradient progress bars.
 
-const open = (path) => ({ clickAction: 'OPEN_URI', clickActionData: { uri: `personaltracker://${path}` } });
+const open = (path) => ({ clickAction: 'OPEN_URI', clickActionData: { uri: `monthlyexpenses://${path}` } });
 
 const glass = (c) => ({
   height: 'match_parent', width: 'match_parent', flexDirection: 'column', borderRadius: c.radius, paddingHorizontal: 16, paddingBottom: 16, paddingTop: c.sheen ? 10 : 16,

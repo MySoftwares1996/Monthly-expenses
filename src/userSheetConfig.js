@@ -4,4 +4,4 @@
  * There is no key or token in the app: the web app only emails a code, checks it, and stores a user's own data under a
  * per-account secret that is handed out after the email code check.
  */
-export const USER_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwa8ypC8huQA1nv9Lxat6xYU-XJuXlG5P0vfB0wvWo4EhfQ1basc73O8fo7mrh9KbxhTw/exec';
+export const USER_SHEET_URL = '';

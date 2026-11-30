@@ -7,7 +7,7 @@ import { quiet } from './errorLog';
  * (loadStoreFlavor); a build older than this check counts as the downloaded APK, as it is.
  */
 const PLAY_INSTALLER = 'com.android.vending';
-export const PLAY_LISTING = 'https://play.google.com/store/apps/details?id=com.koteswara.personaltracker';
+export const PLAY_LISTING = 'https://play.google.com/store/apps/details?id=com.monthlyexpenses.app';
 
 /** Pure, for the tests: from the native answer { installer, selfUpdate } (null on an older build). */
 export const isPlayCopy = (info) => !!info && (info.installer === PLAY_INSTALLER || info.selfUpdate === false);
