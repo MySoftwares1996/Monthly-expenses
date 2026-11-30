@@ -316,28 +316,33 @@ export const withoutLink = (x) => { if (!x || !x.link) return x; const { link, .
 
 /** True while Milk & Water (the deliveries tool) is in use: it has an item or a month marked paid. */
 export const deliveriesInUse = (db) => (db?.deliveries?.items || []).length > 0 || Object.keys(db?.deliveries?.paid || {}).length > 0;
+/** True while there are loans. */
+export const loansInUse = (db) => (db?.loans?.items || []).length > 0;
+/** True while there are shared-bill settlements. */
+export const settlementsInUse = (db) => (db?.expenses?.settlements || []).length > 0;
 
 /**
- * Entries kept by a tool. Monthly Expenses has ONE tool, Milk & Water (deliveries): its entries (each delivered day, and a month's payment)
- * follow db.deliveries, and an entry whose record is gone is removed. Entries of the older app's other tools (Loans, Goals, Investments...)
- * have no tool here: they used to be DELETED because their record was missing, which silently removed spending, income and transfers; now
- * they stay, and only their link goes, so they are ordinary entries that can be edited and deleted. The same db comes back when nothing changed.
+ * Entries kept by a tool. Monthly Expenses has three: Milk & Water (each delivered day, a month's payment), Loans (the money given or taken, and
+ * every repayment, in the loan's account) and shared-bill settlements. Their entries follow the tool's records, and an entry whose record is gone
+ * is removed. Entries of the older app's OTHER tools (Goals, Investments, Gold...) have no tool here: they used to be DELETED because their
+ * record was missing, which silently removed spending, income and transfers; now they stay, and only their link goes, so they are ordinary
+ * entries that can be edited and deleted. The same db comes back when nothing changed.
  */
 export function syncLinkedEntries(db0, now = new Date()) {
   if (!db0 || typeof db0 !== 'object' || !db0.expenses || !Array.isArray(db0.expenses.txns)) return db0;
-  const inUse = deliveriesInUse(db0);
-  const db = inUse ? ensureDuesAccount(db0, now) : db0;
-  const want = inUse ? deliveryEntries(db, now) : [];
+  const milk = deliveriesInUse(db0);
+  const db = milk ? ensureDuesAccount(db0, now) : db0;
+  const managed = { delivery: milk, loan: loansInUse(db), split: settlementsInUse(db) };
+  const want = [...(managed.delivery ? deliveryEntries(db, now) : []), ...(managed.loan ? loanEntries(db) : []), ...(managed.split ? splitEntries(db) : [])];
   const byKey = new Map(want.map((w) => [`${w.link.src}|${w.link.key}`, w]));
   const txns = db.expenses.txns;
   let changed = false; const seen = new Set(); const next = [];
   for (const x of txns) {
     if (!x || !x.link) { next.push(x); continue; }
-    if (x.link.src !== 'delivery') { next.push(withoutLink(x)); changed = true; continue; }       // another tool's entry: it stays, as an ordinary one
+    if (!managed[x.link.src]) { next.push(withoutLink(x)); changed = true; continue; }          // a tool this app has no record of: the entry stays, as an ordinary one
     const k = `${x.link.src}|${x.link.key}`;
     const w = byKey.get(k);
-    if (!inUse) { next.push(withoutLink(x)); changed = true; continue; }                           // no Milk & Water set up: keep the entry, drop the link
-    if (!w || seen.has(k)) { changed = true; continue; }                                            // its day or payment is gone (or a copy): the entry goes too
+    if (!w || seen.has(k)) { changed = true; continue; }                                         // its record is gone (or a copy): the entry goes too
     seen.add(k);
     if (sameEntry(x, w)) { next.push(x); continue; }
     changed = true;
@@ -349,7 +354,7 @@ export function syncLinkedEntries(db0, now = new Date()) {
 }
 
 /** What syncLinkedEntries reads: the same values mean the same result, so the store skips the work. */
-export const linkInputs = (db) => [db?.expenses?.accounts, db?.expenses?.txns, db?.deliveries?.paid, db?.deliveries?.items, db?.deliveries?.marks, db?.deliveries?.duesFrom];
+export const linkInputs = (db) => [db?.expenses?.accounts, db?.expenses?.txns, db?.expenses?.settlements, db?.loans, db?.deliveries?.paid, db?.deliveries?.items, db?.deliveries?.marks, db?.deliveries?.duesFrom];
 
 /* ---------- loans kept inside Daily Expenses before (expenses.loans) ---------- */
 

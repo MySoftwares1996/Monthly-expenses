@@ -8,7 +8,7 @@
 import { normaliseBackupFile, isSealedBackup, applyBackup } from './backup';
 import { withoutLink } from './links';
 
-export const JSON_BACKUP_SECTIONS = ['settings', 'expenses', 'deliveries'];   // deliveries: Milk & Water (items, daily marks, payments)
+export const JSON_BACKUP_SECTIONS = ['settings', 'expenses', 'deliveries', 'loans'];   // deliveries: Milk & Water (items, daily marks, payments); loans: the Loans tool
 
 export const LOCKED_BACKUP = 'This backup is locked with an account key, so it cannot be opened here. Export it again from the older app as a plain file, or import its CSV and use Accounts > Set up accounts.';
 
@@ -58,8 +58,11 @@ export function restoreBackup(db, backup, mode = 'merge') {
   // entries here. Milk & Water is a tool of this app: when the backup carries its data (items or payments), its entries keep their link and follow it.
   const d = data.deliveries;
   const milk = !!d && ((Array.isArray(d.items) && d.items.length > 0) || (d.paid && Object.keys(d.paid).length > 0));
+  const loans = !!data.loans && Array.isArray(data.loans.items) && data.loans.items.length > 0;
+  const settled = !!data.expenses && Array.isArray(data.expenses.settlements) && data.expenses.settlements.length > 0;
+  const keeps = (src) => (src === 'delivery' ? milk : src === 'loan' ? loans : src === 'split' ? settled : false);
   if (data.expenses && Array.isArray(data.expenses.txns)) {
-    data.expenses = { ...data.expenses, txns: data.expenses.txns.map((x) => (milk && x && x.link && x.link.src === 'delivery' ? x : withoutLink(x))) };
+    data.expenses = { ...data.expenses, txns: data.expenses.txns.map((x) => (x && x.link && keeps(x.link.src) ? x : withoutLink(x))) };
   }
   return applyBackup(db, { ...backup, data }, mode);
 }

@@ -71,7 +71,7 @@ function ItemRow({ first, title, sub, right, onPress, hint }) {
 }
 
 /** `onEditAccount(account)` opens the Expenses screen's own account sheet (name, kind, opening balance, delete). */
-export default function ManageTab({ data, update, onEditAccount, onOpenEntry, onAddFor, onOpenDeliveries, section, monthKey: figureMonth }) {
+export default function ManageTab({ data, update, onEditAccount, onOpenEntry, onAddFor, onOpenDeliveries, onOpenLoans, section, monthKey: figureMonth }) {
   const t = useTheme();
   const [addAcct, setAddAcct] = useState(null);   // { kind, name, opening }
   const [addItem, setAddItem] = useState(null);   // { key, title, name }
@@ -152,6 +152,7 @@ export default function ManageTab({ data, update, onEditAccount, onOpenEntry, on
       {cards && (
         <KitChipRow wrap style={{ marginBottom: 2 }}>
           <KitChip tone="blue" label="Set up accounts" onPress={() => { update((db) => withGuessedKinds(db).db); setSetupOpen(true); }} />
+          {!!onOpenLoans && <KitChip tone="blue" label="Loans" onPress={onOpenLoans} />}
           {!!onOpenDeliveries && <KitChip tone="blue" label="Milk & Water" onPress={onOpenDeliveries} />}
         </KitChipRow>
       )}
