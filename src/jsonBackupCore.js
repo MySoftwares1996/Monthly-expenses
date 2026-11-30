@@ -6,6 +6,7 @@
  * with an account key (Google Drive backups) cannot be opened here: the message says so.
  */
 import { normaliseBackupFile, isSealedBackup, applyBackup } from './backup';
+import { withoutDuplicatesOf } from './dupEntries';
 import { withoutLink } from './links';
 
 export const JSON_BACKUP_SECTIONS = ['settings', 'expenses', 'deliveries', 'loans'];   // deliveries: Milk & Water (items, daily marks, payments); loans: the Loans tool
@@ -64,5 +65,7 @@ export function restoreBackup(db, backup, mode = 'merge') {
   if (data.expenses && Array.isArray(data.expenses.txns)) {
     data.expenses = { ...data.expenses, txns: data.expenses.txns.map((x) => (x && x.link && keeps(x.link.src) ? x : withoutLink(x))) };
   }
+  // "Add what is missing" must not bring back what is already here under another id (a CSV import, then this file: the same payments twice).
+  if (mode !== 'replace' && data.expenses && Array.isArray(data.expenses.txns)) data.expenses = { ...data.expenses, txns: withoutDuplicatesOf(db, data.expenses.txns) };
   return applyBackup(db, { ...backup, data }, mode);
 }

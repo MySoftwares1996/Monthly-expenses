@@ -16,6 +16,8 @@ import { addSampleData, removeSampleData, hasSampleData } from '../sampleData';
 import AppUpdate from '../AppUpdate';
 import DeliveriesSheet from '../DeliveriesSheet';
 import LoansSheet from '../LoansSheet';
+import DuplicatesSheet from '../DuplicatesSheet';
+import { findDuplicateGroups } from '../dupEntries';
 import { duesView } from '../duesView';
 import { loanLine } from '../loanCore';
 import { saveJsonBackup, pickJsonBackupText, withPhotosRestored } from '../jsonBackup';
@@ -570,6 +572,7 @@ export default function Expenses({ navigation, route }) {
   const isAll = mk === ALL_MONTHS;
   const [activeTab, setActiveTab] = useTabHistory(t.ios ? tabFor(route?.params?.tab) : (route?.params?.tab || 'dashboard'));       // iOS: Home | History | + | Insights | Accounts ('dashboard' is the Month overview behind Home)
   const L = useExpensesLook();
+  const [dupOpen, setDupOpen] = useState(false);                // Settings > Data > Duplicate entries
   const [loansOpen, setLoansOpen] = useState(false);              // Loans: money given and taken, what is owed on cards and shared bills
   const [milkOpen, setMilkOpen] = useState(false);               // Milk & Water: the daily deliveries kept as a bill to pay
   const [txnMoreOpen, setTxnMoreOpen] = useState(false);       // Transactions: the ⋯ menu (bank messages, paste, export)
@@ -700,6 +703,7 @@ export default function Expenses({ navigation, route }) {
   const reviewPage = pageOf(unreviewed, reviewLimit);
   // Overview's "Recent": the newest three saved entries of the month.
   const recent = useMemo(() => month.filter((x) => !x.needsReview).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 3), [month]);
+  const dupCount = useMemo(() => findDuplicateGroups(data).length, [data.expenses?.txns, data.loans, data.settings?.dupKept]);   // eslint-disable-line react-hooks/exhaustive-deps
   const duesNow = useMemo(() => duesView(data, new Date()), [data.expenses, data.loans, data.deliveries]);   // eslint-disable-line react-hooks/exhaustive-deps
   const todayRows = useMemo(() => todayEntries(txns, new Date()), [txns]);       // Home's "Today" (the new Daily Expenses)
   // Ledger's Home also lists yesterday under its own heading.
@@ -1172,6 +1176,7 @@ export default function Expenses({ navigation, route }) {
 
         <IosGroup title="Data">
           <IosRow compact icon="cloud" tint="blue" title="Backup file (JSON)" right={<KitChipRow><KitChip tone="blue" label="Save" onPress={saveBackupFile} /><KitChip tone="blue" label="Restore" onPress={restoreBackupFile} /></KitChipRow>} />
+          <IosRow compact icon="layers" tint="orange" title="Duplicate entries" subtitle={dupCount ? trf('{n} possible duplicates', { n: dupCount }) : 'None found'} onPress={() => setDupOpen(true)} />
           <IosRow compact icon="download" tint="green" title="CSV" right={<KitChipRow><KitChip tone="blue" label="Export" onPress={exportCsv} /><KitChip tone="blue" label="Import" onPress={importCsv} /></KitChipRow>} />
           <IosRow compact icon="bin" tint="red" title="Danger zone" destructive right={<KitChipRow><KitChip tone="bad" label="Delete entries" onPress={() => { setSetOpen(false); setDeleteScope(isAll ? 'all' : 'month'); setDeleteOpen(true); }} /><KitChip tone="bad" label="Reset" onPress={() => { setSetOpen(false); setResetOpen(true); }} /></KitChipRow>} />
         </IosGroup>
@@ -2354,6 +2359,7 @@ export default function Expenses({ navigation, route }) {
         />
       </Sheet>
 
+      <DuplicatesSheet visible={dupOpen} onClose={() => setDupOpen(false)} data={data} update={update} />
       <LoansSheet visible={loansOpen} onClose={() => setLoansOpen(false)} data={data} update={update} />
       <DeliveriesSheet visible={milkOpen} onClose={() => setMilkOpen(false)} data={data} update={update} />
 
