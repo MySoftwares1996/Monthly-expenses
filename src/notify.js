@@ -5,7 +5,6 @@ import { toolOfKind } from './silentTodayCore';
 import { quiet, dropRemovedSources } from './errorLog';
 import { translate } from './i18n';
 import * as TaskManager from 'expo-task-manager';
-import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
@@ -137,9 +136,7 @@ const REMOVED_OFFICE_KINDS = ['attendance', 'checkout', 'logout-nudge'];
 const REMOVED_KINDS = ['hydration', 'task', 'todo', 'todoDigest', 'wd-entry', 'wd-walk', 'wd-water', 'journal-reminder', 'bill-due', 'sub-renew', ...REMOVED_OFFICE_KINDS];
 const REMOVED_WD_REFRESH_TASK = 'PT_WD_ALERT_REFRESH';
 // The removed Famous places tool (old cleanup): its background geofence task, which older installs may still have registered.
-const REMOVED_LANDMARK_TASK = 'MPT_LANDMARKS';
 // The removed Attendance tool: Android's own office geofence task.
-const REMOVED_OFFICE_TASK = 'MPT_OFFICE_GEOFENCE';
 const REMOVED_OFFICE_CHANNELS = ['mpt_presence_alerts', 'mpt_office_status'];
 // The removed Messages tool: its background check for new messages, its alerts (message, call, friend joined; a message held
 // by Quiet hours was booked as "chat_<chat id>"), and what it kept on the phone: alert and push bookkeeping, scheduled messages
@@ -199,17 +196,8 @@ export async function cancelRemovedToolAlerts(taskIds = []) {
   if (await TaskManager.isTaskRegisteredAsync(REMOVED_WD_REFRESH_TASK).catch(() => false)) {
     await TaskManager.unregisterTaskAsync(REMOVED_WD_REFRESH_TASK).catch(quiet('notify'));
   }
-  // Old cleanup for the removed Famous places tool: stop its geofence and drop the task, so old installs stop watching.
-  if (await TaskManager.isTaskRegisteredAsync(REMOVED_LANDMARK_TASK).catch(() => false)) {
-    await Location.stopGeofencingAsync(REMOVED_LANDMARK_TASK).catch(quiet('notify'));
-    await TaskManager.unregisterTaskAsync(REMOVED_LANDMARK_TASK).catch(quiet('notify'));
-  }
   // The removed Attendance tool: stop its office geofence, tell the background service to forget the office, and take away the
   // office alerts still showing (its "Checked in" notices and the office timer).
-  if (await TaskManager.isTaskRegisteredAsync(REMOVED_OFFICE_TASK).catch(() => false)) {
-    await Location.stopGeofencingAsync(REMOVED_OFFICE_TASK).catch(quiet('notify'));
-    await TaskManager.unregisterTaskAsync(REMOVED_OFFICE_TASK).catch(quiet('notify'));
-  }
   await forgetOffice().catch(quiet('notify'));
   // Its two notification channels (the old service made them itself) leave the phone's notification settings.
   for (const id of REMOVED_OFFICE_CHANNELS) await Notifications.deleteNotificationChannelAsync(id).catch(quiet('notify'));
