@@ -8,6 +8,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, Pressable, Share } from 'react-native';
 import { Sheet, Field, DateTimeField } from './ui';
+import { UiGlyph } from './uiIcons';
 import { IosButton } from './iosKit';
 import { Chip, ChipRow } from './kit/Chip';
 import { useTheme, blend } from './theme';
@@ -81,6 +82,31 @@ const Hero = ({ big, bigColour, sub, cells }) => {
 );
 };
 
+const TAB_ICONS = { overview: 'layers', receivables: 'arrowLeft', payables: 'arrowRight', transactions: 'receipt' };
+/** The bottom bar of Loans, as in the older app: Overview, Receivables, a round + for a new loan, Payables, Transactions. */
+function LoanTabBar({ tab, onTab, onAdd }) {
+  const t = useTheme();
+  const k = t.iosTok;
+  const item = ([key, label]) => (
+    <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: tab === key }} accessibilityLabel={tr(label)} onPress={() => onTab(key)}
+      style={{ flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center' }}>
+      <UiGlyph name={TAB_ICONS[key]} size={22} color={tab === key ? k.blue : k.secondary} />
+      <Text numberOfLines={1} style={{ color: tab === key ? k.blue : k.secondary, fontSize: t.fs(10.5), fontWeight: tab === key ? '700' : '500', marginTop: 2 }}>{tr(label)}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: -8 }}>
+      {TABS.slice(0, 2).map(item)}
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('Add a loan')} onPress={onAdd} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: k.blue, alignItems: 'center', justifyContent: 'center', marginTop: -22 }}>
+          <UiGlyph name="plus" size={26} color={k.onBlue} />
+        </Pressable>
+      </View>
+      {TABS.slice(2).map(item)}
+    </View>
+  );
+}
+
 export default function LoansSheet({ visible, onClose, data, update }) {
   const t = useTheme();
   const L = useExpensesLook();
@@ -89,6 +115,7 @@ export default function LoansSheet({ visible, onClose, data, update }) {
   const now = new Date();
   const todayKey = dayKeyOf(now);
   const [tab, setTab] = useState('overview');
+  const [addPick, setAddPick] = useState(false);   // the + in the bottom bar: money I gave, or money I took
   const [filter, setFilter] = useState('all');
   const [form, setForm] = useState(null);       // add / edit a loan (text fields), or null
   const [openId, setOpenId] = useState(null);   // the loan whose details are open
@@ -122,14 +149,7 @@ export default function LoansSheet({ visible, onClose, data, update }) {
 
   return (
     <>
-      <Sheet visible={visible} onClose={onClose} title="Loans" full>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <ChipRow style={{ flex: 1 }}>{TABS.map(([key, label]) => <Chip key={key} label={label} selected={tab === key} onPress={() => setTab(key)} />)}</ChipRow>
-        </View>
-        <ChipRow wrap style={{ marginBottom: 6 }}>
-          <Chip tone="blue" label="＋ I gave" onPress={() => openAdd('lent')} />
-          <Chip tone="blue" label="＋ I took" onPress={() => openAdd('borrowed')} />
-        </ChipRow>
+      <Sheet visible={visible} onClose={onClose} title="Loans" full footer={<LoanTabBar tab={tab} onTab={setTab} onAdd={() => setAddPick(true)} />}>
 
         {tab === 'overview' && (
           <>
@@ -200,6 +220,15 @@ export default function LoansSheet({ visible, onClose, data, update }) {
             ))}
           </>
         )}
+      </Sheet>
+
+      {/* The + in the bottom bar */}
+      <Sheet visible={addPick} onClose={() => setAddPick(false)} title="Add a loan">
+        <ChipRow wrap style={{ marginBottom: 6 }}>
+          <Chip tone="blue" label="＋ I gave" onPress={() => { setAddPick(false); openAdd('lent'); }} />
+          <Chip tone="blue" label="＋ I took" onPress={() => { setAddPick(false); openAdd('borrowed'); }} />
+        </ChipRow>
+        <Text style={{ color: k.secondary, fontSize: t.fs(12.5), marginTop: 4 }}>{tr('I gave: money you lent to someone. I took: money you borrowed.')}</Text>
       </Sheet>
 
       {/* One loan */}
