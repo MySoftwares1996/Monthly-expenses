@@ -48,6 +48,7 @@ export function ThemeProvider({ children }) {
   // Material 3: Dynamic Color from the wallpaper on Android 12+, the app's own blue scheme elsewhere.
   const tones = useDynamicTones();
   const material = style === 'material';
+  const ledger = style === 'ledger';     // Ledger, the default (src/ledgerCore.js)
   // iOS and Bento draw the iOS interface (large titles, inset grouped lists, glass bars; src/iosKit.js, src/iosChrome.js). Clean draws the app's
   // own simple interface (a plain top bar, flat bordered cards, a flat bottom bar: the classic branches of the same components) in pure white
   // (dark: black) with the real system colours. So the two looks are two interfaces, not one interface in two skins.
@@ -62,7 +63,7 @@ export function ThemeProvider({ children }) {
     // The iOS style: every screen inherits the grey page and the white (dark: near-black) cards, so a screen not yet restyled still sits right on it.
     const t0b = { ...t0, bg: k.bg, bgAlt: k.bg, surface: k.group, surfaceAlt: t0.dark ? k.pressed : t0.surfaceAlt, border: k.sep };
     // Clean: the real system colours instead of the theme's single accent, and plain black / white text.
-    const t = style === 'clean' || style === 'chat' || material ? { ...t0b, accent: k.blue, accentText: k.blue, ok: k.green, danger: k.red, warn: k.icons.orange, purple: k.icons.purple, pink: k.icons.pink, teal: k.icons.teal, indigo: k.icons.indigo, text: k.label, textDim: k.secondary } : t0b;
+    const t = style === 'clean' || style === 'chat' || material || ledger ? { ...t0b, accent: k.blue, accentText: k.blue, ok: k.green, danger: k.red, warn: k.icons.orange, purple: k.icons.purple, pink: k.icons.pink, teal: k.icons.teal, indigo: k.icons.indigo, text: k.label, textDim: k.secondary } : t0b;
     const scale = FONT_LEVELS[fontLevel] || 1;
     const out = {
       ...t,
@@ -75,11 +76,11 @@ export function ThemeProvider({ children }) {
     };
     // The iOS style: flat iOS panel / chip / line tokens in place of the clean look's (src/iosGlass.js).
     // iOS: glass panels over a wallpaper (unless Reduce transparency is on: then the plain panels); Clean and Bento: the earlier panels.
-    if (style === 'clean' || material) { const g = iosGlassTokens(out.glass, k); return { ...out, glass: { ...g, wall: { base: [k.bg, k.bg, k.bg, k.bg], blobs: [] } } }; }    // flat panels, one plain page colour, no glow
+    if (style === 'clean' || material || ledger) { const g = iosGlassTokens(out.glass, k); return { ...out, glass: { ...g, wall: { base: [k.bg, k.bg, k.bg, k.bg], blobs: [] } } }; }    // flat panels, one plain page colour, no glow
     return { ...out, glass: glassy && !reduce ? liquidGlassTokens(out.glass, k) : iosGlassTokens(out.glass, k) };
   }, [themeKey, fontLevel, reduce, smooth, ios, style, tones]);
   // t.ios: the iOS style is on (src/iosKit.js components then draw the iOS look; with it off they draw the existing one). t.iosTok: its tokens.
-  const value = useMemo(() => ({ ...base, style, bento: style === 'bento', ios, material, flat: material || style === 'clean' || style === 'ios' || style === 'chat' || (glassy && reduce), glassy, chat: style === 'chat' }), [base, style, ios, reduce, glassy]);
+  const value = useMemo(() => ({ ...base, style, bento: style === 'bento', ios, material, ledger, flat: ledger || material || style === 'clean' || style === 'ios' || style === 'chat' || (glassy && reduce), glassy, chat: style === 'chat' }), [base, style, ios, reduce, glassy, ledger]);
   current = value;
 
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;

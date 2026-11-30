@@ -10,13 +10,15 @@ import ResetExpensesSheet from '../ResetExpensesSheet';
 import { requestTrackingPermissions, startTracking, openAppSettings } from '../tracker';
 import { countState, whereOf } from '../txnWhereCore';
 import ExpensesHome from '../ExpensesHome';
+import LedgerHome from '../LedgerHome';
+import { OFFERED_LOOK_STYLES, lookStyleOf, lookStylePatch, normaliseAppearance, SHORT_APPEARANCES } from '../nightModeCore';
 import ExpensesRing from '../ExpensesRing';
 import FilterTabMulti from '../FilterTabMulti';
 import { emptyFilters, activeCountOf } from '../multiFilterCore';
-import { useExpensesLook, LookCard, RoundIconButton, LookPill, DarkButton } from '../expensesLook';
+import { useExpensesLook, LookCard, RoundIconButton, LookPill, DarkButton, SquareIconButton } from '../expensesLook';
 import ExpensesAccountsTab from '../ExpensesAccountsTab';
 import { InsightTabBar, CategoryCards, MerchantsList, TrendsView } from '../ExpensesInsightsTabs';
-import TxnTopHeader, { LookTabStrip } from '../ExpensesTxnHeader';
+import TxnTopHeader, { LookTabStrip, TXN_TABS } from '../ExpensesTxnHeader';
 import MerchantPage from '../MerchantPage';
 import SplitPeople from '../SplitPeople';
 import RemindersPage from '../RemindersPage';
@@ -80,6 +82,9 @@ import { moveToNextMonth, nearMonthEnd } from '../expenseSplit';
 import { isLiability } from '../links';
 import { TodayCard, SpendCalendar, LoansCard, shareMonthReport, shareMoneySummary, checkDailyLimit, checkBudgets } from '../ExpenseExtras';
 import { panel } from '../panelStyle';
+
+/** Ledger's page title for each tab (the header row names the tab you are on). */
+const LEDGER_TITLES = { home: 'Expenses', dashboard: 'Month', all: 'Transactions', manage: 'Accounts', insights: 'Insights' };
 
 // Shared empties: a fresh [] / {} on each render made the memos below recompute every time.
 const NO_LIST = [];
@@ -173,6 +178,8 @@ function SummaryStrip({ items }) {
 function ChipRow({ options, value, onChange, segmented }) {
   const t = useTheme();
   const K = usePal();
+  // Ledger: always a row of small chips (never the big segmented bar).
+  if (t.ledger) return <KitChipRow style={{ marginBottom: 6 }}>{options.map(([key, label]) => <KitChip key={key} label={label} selected={value === key} onPress={() => onChange(key)} />)}</KitChipRow>;
   if (t.ios && segmented && options.length <= 4) return <View style={{ marginBottom: 12 }}><IosSegmented options={options} value={value} onChange={onChange} accessibilityLabel="Show" /></View>;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[CHIP_ROW.frame, { marginBottom: 6 }]} contentContainerStyle={[CHIP_ROW.content, { gap: 8 }]}>
@@ -220,6 +227,7 @@ const TxnRow = React.memo(function TxnRow({ x, first, onPress, onLongPress, show
     // The cleaner row: icon, a real name (a bank's sender code becomes "Yes Bank · UPI"), one grey line, the amount with the account under it,
     // and at most ONE small pill (not counted, or planned). Counted / from SMS and the rest open with the entry.
     const k = t.iosTok;
+    const led = !!t.ledger;   // Ledger: a 48 dp row, a 28 dp rounded-square icon, figures in even-width digits
     const amountText = `${sign}${inr(Math.abs(Number(x.amount) || 0))}`;
     const pill = flagPill(x);
     const bank = whereOf(x, ROW_ACCOUNTS.list);
@@ -239,13 +247,14 @@ const TxnRow = React.memo(function TxnRow({ x, first, onPress, onLongPress, show
     const openFlag = () => ROW_ACTIONS.openFlag && ROW_ACTIONS.openFlag(x);
     return (
       <Pressable accessibilityRole="button" accessibilityLabel={rowSpeech(x, ROW_ACCOUNTS.list, { tr, amount: amountText })} onPress={onPress} onLongPress={onLongPress}
-        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 7, minHeight: 54, borderTopWidth: first ? 0 : k.sepWidth, borderTopColor: L.hair, opacity: off ? 0.8 : 1 }}>
-        <IconPop enter={enter} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: L.chip, alignItems: 'center', justifyContent: 'center', marginRight: 9 }}>
-          <Text style={{ color: arrowColour, fontSize: t.fs(16), fontWeight: '800' }}>{arrow}</Text>
+        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: led ? 5 : 7, minHeight: led ? k.rowMin : 54, borderTopWidth: first || led ? 0 : k.sepWidth, borderTopColor: L.hair, opacity: off ? 0.8 : 1 }}>
+        {led && !first && <View style={{ position: 'absolute', top: 0, left: k.icon + 10, right: 0, height: 1, backgroundColor: L.hair }} />}
+        <IconPop enter={enter} style={{ width: led ? k.icon : 32, height: led ? k.icon : 32, borderRadius: led ? k.iconRadius : 16, backgroundColor: L.chip, alignItems: 'center', justifyContent: 'center', marginRight: led ? 10 : 9 }}>
+          <Text style={{ color: arrowColour, fontSize: t.fs(led ? 14 : 16), fontWeight: '800' }}>{arrow}</Text>
         </IconPop>
         <View style={{ flex: 1, marginRight: 8, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text numberOfLines={1} style={{ color: L.ink, fontSize: t.fs(14.5), fontWeight: '700', flexShrink: 1 }}>{rowTitle(x)}{!!x.splitId && <Text style={{ color: L.blue, fontSize: t.fs(12), fontWeight: '600' }}>{`  ${x.splitIndex}/${x.splitCount}`}</Text>}</Text>
+            <Text numberOfLines={1} style={{ color: L.ink, fontSize: t.fs(led ? 14 : 14.5), fontWeight: '700', flexShrink: 1 }}>{rowTitle(x)}{!!x.splitId && <Text style={{ color: L.blue, fontSize: t.fs(12), fontWeight: '600' }}>{`  ${x.splitIndex}/${x.splitCount}`}</Text>}</Text>
             {!!pill && (
               <Pressable accessibilityRole="button" accessibilityLabel={`${pill.tone === 'off' ? tr('Not expense') : pill.tone === 'plan' ? tr('Planned') : tr('Expense')}. ${tr('Change')}`} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                 onPress={openFlag} style={{ marginLeft: 6, flexShrink: 0 }}>
@@ -258,7 +267,7 @@ const TxnRow = React.memo(function TxnRow({ x, first, onPress, onLongPress, show
           {!!metaLine && <Text numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(11.5) }}>{metaLine}</Text>}
         </View>
         <View style={{ width: 136, alignItems: 'flex-end', flexShrink: 0 }}>
-          <Text numberOfLines={1} style={{ color: isIn ? L.moneyIn : x.type === 'transfer' || off ? L.secondary : L.ink, fontWeight: '800', fontSize: t.fs(14.5), textAlign: 'right' }}>{amountText}</Text>
+          <Text numberOfLines={1} style={{ color: isIn ? L.moneyIn : x.type === 'transfer' || off ? L.secondary : L.ink, fontWeight: '800', fontSize: t.fs(led ? 14 : 14.5), textAlign: 'right', fontVariant: led ? ['tabular-nums'] : undefined }}>{amountText}</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', maxWidth: '100%' }}>
             {!!bank && <Text numberOfLines={1} ellipsizeMode="tail" style={{ color: L.blue, fontSize: t.fs(11), fontWeight: '600', flexShrink: 1 }}>{String(bank.text).replace(/\s*\(\s*to pay\s*\)\s*$/i, '')}</Text>}
             <Text numberOfLines={1} style={{ color: bank ? L.blue : L.secondary, fontSize: t.fs(11), fontWeight: '600', flexShrink: 0 }}>{`${bank ? ' · ' : ''}${day}`}</Text>
@@ -630,6 +639,7 @@ export default function Expenses({ navigation, route }) {
   const PAGE = 25;
 
   const review = { enabled: true, time: '21:00', ...(data.settings?.expenseReview || {}) };
+  const setLook = (patch) => update((db) => ({ ...db, settings: { ...db.settings, ...patch } }));   // Settings > Look: style and light / dark
   const setReview = (patch) => update((db) => ({ ...db, settings: { ...db.settings, expenseReview: { ...review, ...(db.settings?.expenseReview || {}), ...patch } } }));
   /** Account edits live here, beside the balances they change. */
   const saveAcct = () => {
@@ -678,6 +688,8 @@ export default function Expenses({ navigation, route }) {
   // Overview's "Recent": the newest three saved entries of the month.
   const recent = useMemo(() => month.filter((x) => !x.needsReview).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 3), [month]);
   const todayRows = useMemo(() => todayEntries(txns, new Date()), [txns]);       // Home's "Today" (the new Daily Expenses)
+  // Ledger's Home also lists yesterday under its own heading.
+  const yesterdayRows = useMemo(() => { if (!t.ledger) return NO_LIST; const n = new Date(); return todayEntries(txns, new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1, 12)); }, [txns, t.ledger]);
 
   // Worked out once per change of the month's entries (not on every redraw). An entry dated ahead is planned, not spent yet:
   // it is left out of "spent", the budget bars and the plan, and shown as planned.
@@ -1086,9 +1098,24 @@ export default function Expenses({ navigation, route }) {
       {(!t.ios || L.bg === 'transparent') && <Backdrop />}
       {/* Header: back, title and settings on one line, then the month and the tabs. It stays put while
           the content scrolls, so the month being shown and the way to switch tab are always in view. */}
-      <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, backgroundColor: 'transparent' }}>
+      <View style={{ paddingHorizontal: 12, paddingTop: t.ledger ? 2 : 8, paddingBottom: t.ledger ? 2 : 4, backgroundColor: 'transparent' }}>
         {/* One header row: the title, the month switcher, the settings gear and (in a tool sheet) the ✕. Back is the ✕ or a swipe down. */}
-        {t.ios ? (
+        {t.ledger ? (
+          // Ledger: one 44 dp row: the tab's title, the month as a small chip, search and settings. No back arrow (Expenses is the app's first screen).
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
+            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1, color: t.iosTok.label, fontSize: t.fs(20), fontWeight: '800', letterSpacing: -0.2 }}>{tr(LEDGER_TITLES[activeTab] || 'Expenses')}</Text>
+            <KitChip label={`${shortPeriod(mk)} ▾`} accessibilityLabel={`${tr('Choose month')}: ${shortPeriod(mk)}`} onPress={() => setMonthPickerOpen(true)} />
+            <View style={{ flex: 1 }} />
+            {activeTab !== 'all' && (
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('Search transactions')} onPress={() => toTransactions(EMPTY_LIST_FILTER)} hitSlop={6} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+                <UiGlyph name="search" size={19} color={t.iosTok.secondary} />
+              </Pressable>
+            )}
+            <Pressable accessibilityRole="button" onPress={() => setSetOpen(true)} hitSlop={6} accessibilityLabel={tr('Expense settings')} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+              <UiGlyph name="config" size={19} color={t.iosTok.secondary} />
+            </Pressable>
+          </View>
+        ) : t.ios ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6, paddingHorizontal: 4 }}>
             <Row gap={2} style={{ alignItems: 'center', flexShrink: 1 }}>
               <ExpensesBack onPress={() => (navigation.canGoBack?.() ? navigation.goBack() : null)} />
@@ -1113,8 +1140,29 @@ export default function Expenses({ navigation, route }) {
             maxToRenderPerBatch={10}
             windowSize={7}
             contentContainerStyle={{ paddingBottom: 62 + barSpace }}
-            ListHeaderComponent={<View style={{ paddingHorizontal: 12, paddingTop: 16 }}>
-              {t.ios ? (
+            ListHeaderComponent={<View style={{ paddingHorizontal: 12, paddingTop: t.ledger ? 4 : 16 }}>
+              {t.ledger ? (
+                // Ledger: search right on the page with filter / bank messages / export beside it, then the tabs as small chips.
+                <>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', height: 36, borderRadius: t.iosTok.searchRadius, backgroundColor: t.iosTok.fill, paddingHorizontal: 10, gap: 8 }}>
+                      <UiGlyph name="search" size={16} color={t.iosTok.secondary} />
+                      <TextInput keyboardAppearance={keyboardLook()} accessibilityLabel="Search payee, category, tag or amount" value={query} onChangeText={setQuery} placeholder={tr('Search name, #tag or amount')} placeholderTextColor={t.iosTok.secondary} style={{ flex: 1, color: t.iosTok.label, fontSize: t.fs(14), paddingVertical: 0 }} />
+                      {!!query && <Pressable accessibilityLabel={tr('Clear search')} accessibilityRole="button" onPress={() => setQuery('')} hitSlop={8}><Text style={{ color: t.iosTok.secondary, fontSize: t.fs(14) }}>✕</Text></Pressable>}
+                    </View>
+                    <SquareIconButton glyph="✉" label={unreviewed.length ? `${tr('Bank messages to review')}: ${unreviewed.length}` : tr('Paste a message')} active={unreviewed.length > 0} onPress={() => (unreviewed.length ? setSmsReviewOpen(true) : setSmsOpen(true))} />
+                    <SquareIconButton glyph="⛛" label={tr('Filter and sort')} active={filterN + activeCountOf(multiF.spend) + activeCountOf(multiF.income) > 0} onPress={() => setMultiOpen(true)} />
+                    <SquareIconButton glyph="⬇" label={tr('Export CSV')} onPress={exportCsv} />
+                  </View>
+                  <KitChipRow style={{ marginBottom: 2 }}>
+                    {TXN_TABS.map(([key, lbl]) => <KitChip key={key} label={lbl} selected={txnTab === key} onPress={() => setTxnTab(key)} />)}
+                  </KitChipRow>
+                  {txnTab === 'cats' && (breakdownData.length
+                    ? <CategoryCards rows={breakdownData} total={spent} budgets={catBudget} onPick={openCategory} onBudget={openBudget} onCategorise={openCategory} />
+                    : <P dim style={{ textAlign: 'center', marginVertical: 24 }}>No spending in {periodLabel(mk)} yet.</P>)}
+                  {txnTab === 'merchants' && <MerchantsList rows={merchantsRanking(txns, isAll ? undefined : mk, 50)} onPick={(name) => setMerchantOpen(name)} />}
+                </>
+              ) : t.ios ? (
                 <>
                   <TxnTopHeader monthText={shortPeriod(mk)} onMonth={() => setMonthPickerOpen(true)} messages={unreviewed.length} onMessages={() => (unreviewed.length ? setSmsReviewOpen(true) : setSmsOpen(true))}
                     filters={filterN + (query.trim() ? 1 : 0) + activeCountOf(multiF.spend) + activeCountOf(multiF.income)} onFilter={() => setMultiOpen(true)} onExport={exportCsv} />
@@ -1159,11 +1207,24 @@ export default function Expenses({ navigation, route }) {
                 )}
               </Row>
               )}
+              {/* Ledger: the three figures side by side in one slim card. */}
+              {t.ledger ? (
+                <View accessible accessibilityRole="summary" accessibilityLabel={`${inr(split.counted)} ${tr('counted')}, ${inr(split.notCounted)} ${tr('not counted')}, ${trf(listed.length === 1 ? '{n} entry' : '{n} entries', { n: listed.length })}`}
+                  style={{ flexDirection: 'row', backgroundColor: L.card, borderRadius: 12, borderWidth: L.border ? 1 : 0, borderColor: L.border, paddingVertical: 7, marginBottom: 10 }}>
+                  {[[tr('Counted'), inr(split.counted), L.ink], [tr('Not counted'), inr(split.notCounted), L.secondary], [tr('Entries'), String(listed.length), L.ink]].map(([lbl, val, ink], i) => (
+                    <View key={lbl} style={{ flex: 1, paddingHorizontal: 10, borderLeftWidth: i ? 1 : 0, borderLeftColor: L.hair }}>
+                      <Text numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(10.5) }}>{lbl}</Text>
+                      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: ink, fontSize: t.fs(15), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{val}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : (<>
               {/* One line instead of three boxes: what counts, what does not (when any), how many entries. */}
               <Text accessibilityRole="summary" style={{ color: K.dim, fontSize: t.fs(13.5), marginBottom: 10, marginLeft: 4 }}>
                 <Text style={{ color: K.text, fontWeight: '700' }}>{inr(split.counted)}</Text>{` ${tr('counted')}`}
                 {split.notCounted > 0 ? ` · ${inr(split.notCounted)} ${tr('not counted')}` : ''}{` · ${trf(listed.length === 1 ? '{n} entry' : '{n} entries', { n: listed.length })}`}
               </Text>
+              </>)}
 
               {unreviewed.length > 0 && (
                 <Pressable accessibilityRole="button" onPress={() => setSmsReviewOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46, ...(t.ios ? { backgroundColor: t.iosTok.group, borderRadius: t.iosTok.radius } : { ...glassBox(t, { radius: t.radius - 6, flat: true }), backgroundColor: tintGlass(t, blend(K.warn, 0.14, t.surface)) }), paddingVertical: 11, paddingHorizontal: 14, marginBottom: 14 }}>
@@ -1189,7 +1250,14 @@ export default function Expenses({ navigation, route }) {
               ))}
               </>)}
             </View>}
-            renderSectionHeader={({ section: day }) => (day.byAmount ? null : t.chat ? (
+            renderSectionHeader={({ section: day }) => (day.byAmount ? null : t.ledger ? (
+              <Row style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, paddingHorizontal: 16 }}>
+                <Text accessibilityRole="header" style={{ color: L.secondary, fontSize: t.fs(10.5), fontWeight: '700', letterSpacing: 0.7, textTransform: 'uppercase' }}>
+                  {day.label}{day.spent > 0 && <Text style={{ color: L.ink, fontVariant: ['tabular-nums'] }}>{` · ${inr(day.spent)}`}</Text>}
+                </Text>
+                {day.notCounted > 0 && <Text style={{ color: L.secondary, fontSize: t.fs(10.5), textDecorationLine: 'line-through' }}>{inr(day.notCounted)}</Text>}
+              </Row>
+            ) : t.chat ? (
               <Text accessibilityRole="header" style={{ color: t.iosTok.blue, fontSize: t.fs(13), fontWeight: '600', marginBottom: 5, marginTop: 6, paddingHorizontal: 16 }}>{`${tr(dayHeading(day))}${day.spent > 0 ? ` · ${inr(day.spent)}` : ''}`}</Text>
             ) : (
               <Row style={{ justifyContent: 'space-between', marginBottom: 6, paddingHorizontal: 16 }}>
@@ -1203,7 +1271,8 @@ export default function Expenses({ navigation, route }) {
             renderItem={({ item: x, index, section }) => {
               const last = index === section.data.length - 1;
               const r = t.ios ? t.iosTok.radius : t.radius - 4;   // the day's rows as one glass card (the rim drawn on its outer edges); iOS: one flat rounded group
-              const g = t.ios ? { ...t.glass, fill: t.iosTok.group, rim: { top: 'transparent', left: 'transparent', right: 'transparent', bottom: 'transparent' } } : t.glass;        // the light list variant: a fill and a hairline rim, no gradient layers per row
+              const edge = t.ledger && L.border ? L.border : 'transparent';   // Ledger (light): a hairline round the day's card on the grey page
+              const g = t.ios ? { ...t.glass, fill: t.iosTok.group, rim: { top: edge, left: edge, right: edge, bottom: edge } } : t.glass;        // the light list variant: a fill and a hairline rim, no gradient layers per row
               return (
                 <View style={{ marginHorizontal: 12, paddingHorizontal: 12, backgroundColor: g.fill, borderTopLeftRadius: index ? 0 : r, borderTopRightRadius: index ? 0 : r, borderBottomLeftRadius: last ? r : 0, borderBottomRightRadius: last ? r : 0, paddingTop: index ? 0 : 2, paddingBottom: last ? 2 : 0, borderTopColor: g.rim.top, borderLeftColor: g.rim.left, borderRightColor: g.rim.right, borderBottomColor: g.rim.bottom, borderLeftWidth: 1, borderRightWidth: 1, borderTopWidth: index ? 0 : 1, borderBottomWidth: last ? 1 : 0 }}>
                   {t.ios ? (() => {
@@ -1226,7 +1295,7 @@ export default function Expenses({ navigation, route }) {
                 </View>
               );
             }}
-            renderSectionFooter={() => <View style={{ height: 14 }} />}
+            renderSectionFooter={() => <View style={{ height: t.ledger ? 10 : 14 }} />}
             ListFooterComponent={<View style={{ paddingHorizontal: 12 }}>
               {hiddenCount > 0 && (
                 <MBtn
@@ -1245,9 +1314,23 @@ export default function Expenses({ navigation, route }) {
         <SwipeTabs tabs={(t.ios ? NEW_TABS : EXPENSE_TABS).map((x) => x[0])} value={t.ios ? barTabOf(activeTab) : activeTab} onChange={setActiveTab}>
 
         <IosTabFade on={t.ios} tabKey={activeTab} order={['home', 'all', 'manage', 'insights', 'dashboard']}>
-        <View style={{ padding: 16 }}>
+        <View style={{ padding: t.ledger ? 12 : 16, paddingTop: t.ledger ? 4 : 16 }}>
 
-          {t.ios && activeTab === 'home' ? (
+          {t.ledger && activeTab === 'home' ? (
+            <LedgerHome
+              label={periodLabel(mk)} isCurrent={isCurrent} spent={ring.spent} budget={ring.limit} income={earned} daysLeft={daysLeft} perDay={ring.perDay}
+              rows={todayRows} yesterday={yesterdayRows} reviewCount={unreviewed.length}
+              onTrends={() => { setInsightTab('trends'); setActiveTab('insights'); }}
+              onCategories={() => { setInsightTab('categories'); setActiveTab('insights'); }}
+              onAdd={() => navigation.navigate('AddTransaction', {})}
+              renderRow={(x, i) => <TxnRow key={x.id} x={x} first={!i} enter={i} onPress={() => navigation.navigate('AddTransaction', { edit: x })} />}
+              ring={ring} onRing={() => setRingOpen(true)} week={homeWeek}
+              onReview={() => setSmsReviewOpen(true)}
+              onSeeAll={() => { setMk(monthKey()); toTransactions(EMPTY_LIST_FILTER); }}
+              onOverview={() => setActiveTab('dashboard')}
+              onBudget={openBudget}
+            />
+          ) : t.ios && activeTab === 'home' ? (
             <ExpensesHome
               label={periodLabel(mk)} isCurrent={isCurrent} spent={ring.spent} budget={ring.limit} income={earned} daysLeft={daysLeft} perDay={ring.perDay}
               rows={todayRows} reviewCount={unreviewed.length}
@@ -2185,6 +2268,17 @@ export default function Expenses({ navigation, route }) {
       <Sheet visible={setOpen} onClose={() => setSetOpen(false)} title="Settings" full>
         {t.ios ? (
           <>
+        {/* Look: the style and light / dark, as small chips. Applies at once. */}
+        <IosGroup title="Look" footer={lookStyleOf(data.settings) === 'ledger' ? 'Ledger: numbers first, tight spacing, nothing wasted.' : 'Material 3: follows your wallpaper colours on Android 12 and later.'}>
+          <View style={{ paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
+            <KitChipRow wrap>
+              {OFFERED_LOOK_STYLES.map(([key, lbl]) => <KitChip key={key} label={lbl} selected={lookStyleOf(data.settings) === key} onPress={() => setLook(lookStylePatch(key))} />)}
+            </KitChipRow>
+            <KitChipRow wrap>
+              {['system', 'light', 'dark'].map((key) => <KitChip key={key} label={SHORT_APPEARANCES[key]} selected={normaliseAppearance(data.settings?.appearance) === key} onPress={() => setLook({ appearance: key })} />)}
+            </KitChipRow>
+          </View>
+        </IosGroup>
         <IosGroup title="Daily review" footer={review.enabled ? `Every day at ${review.time}: what you spent that day, and anything still to review or categorise.` : 'Off - no daily reminder.'}>
           <IosRow icon="bell" tint="red" title="Remind me to review the day" switchValue={!!review.enabled} onSwitch={(v) => setReview({ enabled: v })} />
         </IosGroup>

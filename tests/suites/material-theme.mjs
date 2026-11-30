@@ -10,9 +10,9 @@ for (const p of ['accent1', 'accent2', 'neutral1', 'neutral2']) for (const t of 
 }
 
 export async function run({ ck, section }) {
-  section('Material 3: the default look');
-  ck('Material 3 is the default style', DEFAULT_LOOK_STYLE === 'material' && lookStyleOf({}) === 'material' && lookStyleOf({ lookStyle: 'ios' }) === 'material');
-  ck('a style picked on purpose is kept', lookStyleOf({ lookStyle: 'ios', lookStyleChosen: true }) === 'ios');
+  section('Material 3: still offered, kept when picked');
+  ck('Material 3 is no longer the default (Ledger is)', DEFAULT_LOOK_STYLE !== 'material' && lookStyleOf({ lookStyle: 'material' }) !== 'material');
+  ck('a style picked on purpose is kept', lookStyleOf({ lookStyle: 'ios', lookStyleChosen: true }) === 'ios' && lookStyleOf({ lookStyle: 'material', lookStyleChosen: true }) === 'material');
   ck('light / dark follows the phone unless chosen', normaliseAppearance(undefined) === 'system' && appearanceThemeKey({}, 'dark') !== appearanceThemeKey({}, 'light'));
 
   section('Material 3: the app\'s own colours (Android 7-11)');

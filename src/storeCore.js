@@ -62,7 +62,7 @@ export const DEFAULT_DB = {
     weeklyDigest: { enabled: false, hour: 19 },
     // Settings > Look > Appearance: 'light' (default), 'dark' or 'system' (follow the phone's dark mode). src/nightModeCore.js.
     appearance: 'system',     // follow the phone's light / dark mode (Material You)
-    lookStyle: 'material',     // Style: 'material' (Material 3, the default), 'ios', 'glass', 'clean' or 'bento' (src/nightModeCore.js)
+    lookStyle: 'ledger',       // Style: 'ledger' (Ledger, the default), 'material' (Material 3), 'ios', 'glass', 'clean' or 'bento' (src/nightModeCore.js)
     lookStyleChosen: false,    // true once the person picks a style, so a saved 'clean' is a choice and not the old default
     // Settings > Look > Reduce transparency: solid panels and a plain background instead of the glass look (src/glass.js).
     reduceTransparency: false,

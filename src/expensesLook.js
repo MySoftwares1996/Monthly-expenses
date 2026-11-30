@@ -7,10 +7,12 @@ import { View, Text, Pressable } from 'react-native';
 import { useTheme } from './theme';
 import { EXPENSES_LOOK, EXPENSES_LOOK_GLASS, EXPENSES_LOOK_CLEAN } from './themeData';
 import { materialExpensesLook } from './materialCore';
+import { ledgerExpensesLook } from './ledgerCore';
 
 /** The palette for the current light / dark mode. */
 export function useExpensesLook() {
   const t = useTheme();
+  if (t.ledger) return ledgerExpensesLook(EXPENSES_LOOK[t.dark ? 'dark' : 'light'], t.dark);   // Ledger (the default)
   if (t.material) return materialExpensesLook(EXPENSES_LOOK[t.dark ? 'dark' : 'light'], t.dark, t.iosTok.material);   // Material 3
   const set = t.style === 'clean' ? EXPENSES_LOOK_CLEAN : t.glassy && t.flat === false ? EXPENSES_LOOK_GLASS : EXPENSES_LOOK;   // Clean = pure white with real colours, Glass = glass; Bento and Reduce transparency = the original
   return t.dark ? set.dark : set.light;
@@ -55,6 +57,18 @@ export function DarkButton({ label, onPress, style, small }) {
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       style={({ pressed }) => [{ minHeight: small ? 36 : 48, paddingHorizontal: small ? 16 : 28, borderRadius: 99, backgroundColor: L.primary, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 }, style]}>
       <Text style={{ color: L.onPrimary, fontSize: t.fs(small ? 13 : 16), fontWeight: '800' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Ledger's small square icon button (36 dp, 10 dp corners; a 44 dp touch area through hitSlop): grey, or the accent when `active`. */
+export function SquareIconButton({ glyph, label, onPress, active }) {
+  const t = useTheme();
+  const L = useExpensesLook();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}
+      style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 10, backgroundColor: active ? L.primary : L.chip, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <Text style={{ color: active ? L.onPrimary : L.ink, fontSize: t.fs(15) }}>{glyph}</Text>
     </Pressable>
   );
 }

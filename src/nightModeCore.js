@@ -45,12 +45,14 @@ export const appearanceThemeKey = (settings, phoneScheme) => {
  * value, a 'clean' from before this setting existed) reads as 'ios'. Someone who had picked Clean on an earlier version is
  * indistinguishable from someone who never picked, so they see iOS once and can pick Clean again in one tap.
  */
-export const LOOK_STYLES = [['material', 'Material 3'], ['ios', 'iOS'], ['glass', 'Glass'], ['clean', 'Clean'], ['bento', 'Gradient bento'], ['chat', 'Chat']];
-export const DEFAULT_LOOK_STYLE = 'material';
+export const LOOK_STYLES = [['ledger', 'Ledger'], ['material', 'Material 3'], ['ios', 'iOS'], ['glass', 'Glass'], ['clean', 'Clean'], ['bento', 'Gradient bento'], ['chat', 'Chat']];
+export const DEFAULT_LOOK_STYLE = 'ledger';
+/** The styles offered in Expenses > Settings > Look (the others stay readable from old backups but are not offered). */
+export const OFFERED_LOOK_STYLES = [['ledger', 'Ledger'], ['material', 'Material 3']];
 export const normaliseLookStyle = (v) => (LOOK_STYLES.some(([k]) => k === v) ? v : DEFAULT_LOOK_STYLE);
 export const lookStyleOf = (settings) => {
   const v = normaliseLookStyle(settings?.lookStyle);
-  return settings?.lookStyleChosen !== true ? DEFAULT_LOOK_STYLE : v;   // Material 3 unless a style was picked
+  return settings?.lookStyleChosen !== true ? DEFAULT_LOOK_STYLE : v;   // Ledger unless a style was picked
 };
 /** What picking a style saves (Settings > Look and feel): the style and that it was a choice, so Clean is no longer mistaken for the old default. */
 export const lookStylePatch = (k) => ({ lookStyle: normaliseLookStyle(k), lookStyleChosen: true });
