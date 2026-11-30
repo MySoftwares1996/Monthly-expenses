@@ -100,9 +100,9 @@ export async function run({ ck, section }) {
   ck('opened with the passphrase: every card with full details', back.length === list.length && back.some((x) => x.number === MC && x.type === 'credit'));
   ck('a wrong passphrase fails', await openCards(text, 'wrong passphrase', deps).then(() => false, (e) => /Wrong passphrase/.test(e.message)));
   ck('a short passphrase is refused', await sealCards(list, 'short', deps).then(() => false, (e) => /at least 8/.test(e.message)));
-  ck('a password file is not a cards file, and the other way round', await openCards(await sealLogins([{ portal: 'a', username: 'b', password: 'c' }], 'correct horse', deps), 'correct horse', deps).then(() => false, (e) => /not a Personal Tracker cards file/.test(e.message)) && (() => { try { readHeader(text); return false; } catch (e) { return /not a Personal Tracker password file/.test(e.message); } })());
+  ck('a password file is not a cards file, and the other way round', await openCards(await sealLogins([{ portal: 'a', username: 'b', password: 'c' }], 'correct horse', deps), 'correct horse', deps).then(() => false, (e) => /not a Monthly Expenses cards file/.test(e.message)) && (() => { try { readHeader(text); return false; } catch (e) { return /not a Monthly Expenses password file/.test(e.message); } })());
   ck('a file changed after it was made does not open', await (async () => { const f = JSON.parse(text); f.data = f.data.slice(0, -8) + 'AAAAAAAA'; return openCards(JSON.stringify(f), 'correct horse', deps).then(() => false, () => true); })());
-  ck('text that is not a file is refused plainly', (() => { try { readCardsHeader('hello'); return false; } catch (e) { return /not a Personal Tracker cards file/.test(e.message); } })());
+  ck('text that is not a file is refused plainly', (() => { try { readCardsHeader('hello'); return false; } catch (e) { return /not a Monthly Expenses cards file/.test(e.message); } })());
   ck('an expired card is still restored from a file', (await openCards(await sealCards([cleanCard(base({ expiry: '09/26' }))], 'correct horse', deps), 'correct horse', deps)).length === 1);
   const m = mergeCards(list, [...back, base({ number: '5105105105105100' })]);
   ck('importing adds only cards whose number is not saved', m.add.length === 1 && m.skipped === back.length);

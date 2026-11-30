@@ -38,7 +38,7 @@ export function uncaughtPlan(isFatal, appUp) {
 
 /** The whole log as text to send, with the app version on top. */
 export function formatLog(list = [], { version = '', build = '' } = {}) {
-  const head = `Personal Tracker ${version}${build ? ` (build ${build})` : ''} - ${list.length} recent problem${list.length === 1 ? '' : 's'}`;
+  const head = `Monthly Expenses ${version}${build ? ` (build ${build})` : ''} - ${list.length} recent problem${list.length === 1 ? '' : 's'}`;
   if (!list.length) return `${head}\nNothing has gone wrong.`;
   return [head, ...list.map((e) => `\n[${e.at}] ${e.source}${e.count > 1 ? ` x${e.count}` : ''}\n${scrubText(e.message)}${e.stack ? `\n${scrubText(e.stack)}` : ''}`)].join('\n');    // old lines written before the scrub are cleaned here too
 }

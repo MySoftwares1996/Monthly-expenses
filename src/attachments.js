@@ -153,7 +153,7 @@ export async function pickAnyFiles() {
 /** One page from the camera ({ uri }) or null if cancelled. */
 export async function takePage() {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
-  if (!perm.granted) throw new Error('Camera permission is off. Allow it for this app in Android Settings > Apps > Personal Tracker > Permissions.');
+  if (!perm.granted) throw new Error('Camera permission is off. Allow it for this app in Android Settings > Apps > Monthly Expenses > Permissions.');
   const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
   const file = !res.canceled && res.assets?.[0];
   return file?.uri ? { uri: file.uri, name: file.fileName || 'page.jpg', mimeType: 'image/jpeg' } : null;

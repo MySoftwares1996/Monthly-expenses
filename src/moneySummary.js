@@ -46,7 +46,7 @@ export async function moneySummaryPdf(db, mk, now = new Date()) {
     subtitle: monthName(s.mk),
     tiles: [['Income', rs(s.earned), 'good'], ['Spent', rs(s.spent)], [s.saved >= 0 ? 'Saved' : 'Overspent', rs(Math.abs(s.saved)), s.saved >= 0 ? 'good' : 'bad'], ['Invested', rs(s.bought)]],
     sections,
-    footer: `${s.savingRate != null ? `Saving rate ${s.savingRate}%. ` : ''}Made with Personal Tracker on ${now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
+    footer: `${s.savingRate != null ? `Saving rate ${s.savingRate}%. ` : ''}Made with Monthly Expenses on ${now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
   });
   return { base64, summary: s };
 }

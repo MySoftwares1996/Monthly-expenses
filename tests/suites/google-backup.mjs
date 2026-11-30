@@ -40,9 +40,9 @@ export async function run({ ck, section }) {
 
   section('Backup folder: the photos and PDFs folder is always one Android lets the app write into');
   const parent = 'content://com.android.externalstorage.documents/tree/primary%3APersonal%20Tracker%20app';
-  ck('a folder Android handed out is usable; one made by joining names is not', usableFolderUri(`${parent}/document/primary%3APersonal%20Tracker%20app%2FMyPersonalTracker-Files`, parent) && usableFolderUri(parent, parent) && !usableFolderUri('content://com.android.externalstorage.documents/tree/primary%3APersonal%20Tracker%20app%2FMyPersonalTracker-Files/', parent) && usableFolderUri('file:///data/x/', 'file:///data/') && !usableFolderUri(null, parent));
+  ck('a folder Android handed out is usable; one made by joining names is not', usableFolderUri(`${parent}/document/primary%3APersonal%20Tracker%20app%2FMonthlyExpenses-Files`, parent) && usableFolderUri(parent, parent) && !usableFolderUri('content://com.android.externalstorage.documents/tree/primary%3APersonal%20Tracker%20app%2FMonthlyExpenses-Files/', parent) && usableFolderUri('file:///data/x/', 'file:///data/') && !usableFolderUri(null, parent));
   let made = '';
-  try { await ensureSubfolder(parent, 'MyPersonalTracker-Files', async () => []); } catch (e) { made = e.message; }
+  try { await ensureSubfolder(parent, 'MonthlyExpenses-Files', async () => []); } catch (e) { made = e.message; }
   ck('for a picked folder the sub-folder is never made by joining names (that address is not writable)', !/directory:/.test(made));
   const bf = src('src/backupFiles.js');
   ck('a remembered address Android will not write into is dropped, and a refused write finds or makes the folder again once', /if \(remembered && !usableFolderUri\(remembered, parentUri\)\) remembered = null;/.test(bf) && /f = await filesFolder\(place, folderUri, null\);/.test(bf) && /writable\|permission/.test(bf));

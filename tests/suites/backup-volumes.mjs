@@ -67,9 +67,9 @@ export async function run({ ck, section }) {
   ck('a file with a part removed is incomplete', /incomplete/.test((await fails([vols[0], JSON.stringify(cut), ...vols.slice(2)])).message));
   const swapped = JSON.parse(vols[1]); swapped.parts[0] = { ...swapped.parts[0], part: swapped.parts[0].part + 1 };
   ck('a part moved to another place fails the check', /damaged|incomplete/.test((await fails([vols[0], JSON.stringify(swapped), ...vols.slice(2)])).message));
-  ck('a stranger\'s file is refused', /not a Personal Tracker/.test((await fails(['{"hello":1}'])).message) && /not a Personal Tracker/.test((await fails(['nope'])).message));
+  ck('a stranger\'s file is refused', /not a Monthly Expenses/.test((await fails(['{"hello":1}'])).message) && /not a Monthly Expenses/.test((await fails(['nope'])).message));
   const oldSingle = await sealBackup({ app: 'My_Personal_Tracker', data: { profile: { name: 'Old' } } }, PASS, deps);
-  ck('a file from the one-piece format is not a volume file', /not a Personal Tracker/.test((await fails([oldSingle])).message));
+  ck('a file from the one-piece format is not a volume file', /not a Monthly Expenses/.test((await fails([oldSingle])).message));
 
   section('Backup volumes: older single files open exactly as before');
   // A file as the previous version wrote it: the head, parts, and `]}`, no volume fields.

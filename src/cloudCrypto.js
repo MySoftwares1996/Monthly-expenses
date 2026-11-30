@@ -66,8 +66,8 @@ export async function sealBackup(backup, passphrase, deps, onProgress) {
 /** `text` is the file's text, or the file already read (a part inside a backup file, below). */
 export function readCloudHeader(text, versions = [CLOUD_VERSION]) {
   let file;
-  try { file = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { quiet('cloudCrypto')(e); throw new Error('This is not a Personal Tracker cloud backup'); }
-  if (!file || file.app !== 'My_Personal_Tracker' || file.kind !== CLOUD_KIND || !file.kdf || typeof file.data !== 'string') throw new Error('This is not a Personal Tracker cloud backup');
+  try { file = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { quiet('cloudCrypto')(e); throw new Error('This is not a Monthly Expenses cloud backup'); }
+  if (!file || file.app !== 'My_Personal_Tracker' || file.kind !== CLOUD_KIND || !file.kdf || typeof file.data !== 'string') throw new Error('This is not a Monthly Expenses cloud backup');
   if (!versions.includes(file.version)) throw new Error('This backup was made by a newer version of the app. Update the app and try again');
   const iterations = Number(file.kdf.iterations);
   if (file.kdf.name !== 'PBKDF2-HMAC-SHA256' || file.cipher !== 'AES-256-GCM' || !Number.isInteger(iterations) || iterations < MIN_ITER || iterations > MAX_ITER) throw new Error('This backup uses settings this app does not support');
@@ -77,7 +77,7 @@ export function readCloudHeader(text, versions = [CLOUD_VERSION]) {
 export async function openBackup(text, passphrase, deps, onProgress) {
   const { file, iterations } = readCloudHeader(text);
   const salt = fromBase64(file.kdf.salt || '');
-  if (salt.length < 8) throw new Error('This is not a Personal Tracker cloud backup');
+  if (salt.length < 8) throw new Error('This is not a Monthly Expenses cloud backup');
   const key = await pbkdf2Sha256(passphraseBytes(passphrase), salt, iterations, onProgress);
   let packed;
   try { packed = await deps.aes.open(key, fromBase64(file.data), aadFor(iterations)); } catch (e) { quiet('cloudCrypto')(e); throw new Error('Wrong passphrase, or the backup is damaged'); }
@@ -147,7 +147,7 @@ export async function openParts(texts, passphrase, deps, onProgress) {
   const out = new Array(parts);
   for (const { file, iterations } of files) {
     const salt = fromBase64(file.kdf.salt || '');
-    if (salt.length < 8) throw new Error('This is not a Personal Tracker cloud backup');
+    if (salt.length < 8) throw new Error('This is not a Monthly Expenses cloud backup');
     const id = `${file.kdf.salt}|${iterations}`;
     if (!keys.has(id)) keys.set(id, await deriveKey(passphrase, salt, iterations, (f) => onProgress?.(f * 0.3)));
     let packed;
@@ -174,7 +174,7 @@ export function fileKey(passphrase, salt, iterations, onProgress) {
 export async function openOnePart(text, passphrase, deps) {
   const { file, iterations } = readCloudHeader(text, [CLOUD_PARTS_VERSION]);
   const salt = fromBase64(file.kdf.salt || '');
-  if (salt.length < 8) throw new Error('This is not a Personal Tracker cloud backup');
+  if (salt.length < 8) throw new Error('This is not a Monthly Expenses cloud backup');
   const key = await deriveKey(passphrase, salt, iterations);
   let packed;
   try { packed = await deps.aes.open(key, fromBase64(file.data), aadParts(iterations, file.set, file.part, file.parts)); }
@@ -269,7 +269,7 @@ export async function sealBackupFile(backup, passphrase, deps, write, onProgress
 export const isBackupFile = (file) => !!file && typeof file === 'object' && file.app === 'My_Personal_Tracker' && file.kind === CLOUD_FILE_KIND;
 
 const volumeError = (message, extra) => Object.assign(new Error(message), extra || {});
-const NOT_FILE = 'This is not a Personal Tracker backup file';
+const NOT_FILE = 'This is not a Monthly Expenses backup file';
 
 /**
  * Opens a backup made of one file or of several volumes (each the text of a file, or already parsed), in any order, with the

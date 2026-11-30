@@ -11,7 +11,7 @@ import { blobName, cleanIndex } from '../../src/backupFilesCore.js';
  */
 const src = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const PHONE = 'content://com.android.externalstorage.documents/tree/primary%3APersonal%20Tracker%20app';
-const PHONE_DOC = `${PHONE}/document/primary%3APersonal%20Tracker%20app%2FMyPersonalTracker-Files`;
+const PHONE_DOC = `${PHONE}/document/primary%3APersonal%20Tracker%20app%2FMonthlyExpenses-Files`;
 const DRIVE = 'content://com.google.android.apps.docs.storage/tree/acc%3D1%3Bdoc%3Dencoded%3DAbCd';
 const DOWNLOADS = 'content://com.android.providers.downloads.documents/tree/downloads';
 
@@ -85,7 +85,7 @@ export async function run({ ck, section }) {
   const driveList = await listErr(DRIVE);
   ck('the phone\'s folder is listed the old way first, then the newer way', phoneList.indexOf('list old') >= 0 && phoneList.indexOf('list old') < phoneList.indexOf('list new'), phoneList);
   ck('a Drive folder is never sent to the old module (it would only say "not a Storage Access Framework URI")', /list new/.test(driveList) && !/list old/.test(driveList), driveList);
-  const folderErr = async (u) => { try { await ensureSubfolder(u, 'MyPersonalTracker-Files', async () => []); return ''; } catch (e) { return e.message; } };
+  const folderErr = async (u) => { try { await ensureSubfolder(u, 'MonthlyExpenses-Files', async () => []); return ''; } catch (e) { return e.message; } };
   const phoneMk = await folderErr(PHONE);
   const driveMk = await folderErr(DRIVE);
   ck('making the sub-folder: the phone old then new; Drive the newer Directory.createDirectory only', phoneMk.indexOf('folder old') >= 0 && phoneMk.indexOf('folder old') < phoneMk.indexOf('folder new') && /folder new/.test(driveMk) && !/folder old/.test(driveMk), `${phoneMk} || ${driveMk}`);
@@ -93,7 +93,7 @@ export async function run({ ck, section }) {
   const phoneCreate = await mkErr(PHONE, { mime: 'application/octet-stream' });
   const driveCreate = await mkErr(DRIVE, { mime: 'application/octet-stream' });
   ck('creating a file: the phone old then new; Drive new only', /old binary/.test(phoneCreate) && /new binary/.test(phoneCreate) && phoneCreate.indexOf('old') < phoneCreate.indexOf('new') && /new binary/.test(driveCreate) && !/old/.test(driveCreate), `${phoneCreate} || ${driveCreate}`);
-  ck('a joined tree address is still not a usable folder; a document address of the folder and the folder itself are', !usableFolderUri(`${PHONE}%2FMyPersonalTracker-Files/`, PHONE) && usableFolderUri(PHONE_DOC, PHONE) && usableFolderUri(PHONE, PHONE) && usableFolderUri(`${DRIVE}/document/acc%3D1%3Bdoc%3Dencoded%3DZz/`, DRIVE));
+  ck('a joined tree address is still not a usable folder; a document address of the folder and the folder itself are', !usableFolderUri(`${PHONE}%2FMonthlyExpenses-Files/`, PHONE) && usableFolderUri(PHONE_DOC, PHONE) && usableFolderUri(PHONE, PHONE) && usableFolderUri(`${DRIVE}/document/acc%3D1%3Bdoc%3Dencoded%3DZz/`, DRIVE));
   ck('reading, writing and deleting go through driveIo (kind-aware), never the old module on a content address from the backup code', !/FileSystem\.readAsStringAsync\(\s*(uri|b\.uri)/.test(bf) && /driveIo\.readAll\(uri\)/.test(bf) && /driveIo\.readText\(uri, 700\)/.test(bf) && /driveIo\.readText\(b\.uri\)/.test(bf) && !/SAF\.(readDirectoryAsync|createFileAsync|writeAsStringAsync|deleteAsync)/.test(bf + ab));
   ck('the old module\'s Drive-useless calls are gone from the Drive fallback: slices are added through the newer handle', /FileMode\.Append/.test(io) && !/SAF\.writeAsStringAsync/.test(io));
   ck('the phone folder is listed, created in, written and cleaned through the kind-aware helpers', /listFolder\(dir\)/.test(ab) && /driveIo\.create\(dir, /.test(ab) && /driveIo\.appendText\(f\.uri, chunk, f\.first\)/.test(ab) && /driveIo\.remove\(f\.uri\)/.test(ab));

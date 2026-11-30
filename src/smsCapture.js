@@ -50,7 +50,7 @@ export async function requestSmsPermission() {
     const started = Date.now();
     const res = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_SMS, {
       title: 'Read bank SMS',
-      message: 'Personal Tracker reads bank and card messages on this phone to add your expenses. They are never uploaded.',
+      message: 'Monthly Expenses reads bank and card messages on this phone to add your expenses. They are never uploaded.',
       buttonPositive: 'Allow',
     });
     if (res === PermissionsAndroid.RESULTS.GRANTED) return { granted: true, blocked: false };

@@ -305,7 +305,7 @@ export const fontLevelOf = (settings) => {
  * it can't pull from THEMES. Defined here rather than inline in App.js so
  * every colour in the app still lives in one place, per scripts/check.js.
  */
-export const SPLASH = { bg: '#FFFFFF', spinner: '#5B3FE0', tile: '#14213D', ms: 2000 };   // ms: how long the welcome screen stays
+export const SPLASH = { bg: '#FFFFFF', spinner: '#06795A', tile: '#06795A', ms: 2000 };   // ms: how long the welcome screen stays
 
 /**
  * The "Gradient bento" style (Settings > Appearance > Style; src/bento.js draws it). Tab pages become a 4-column grid of

@@ -138,7 +138,7 @@ export async function run({ ck, section }) {
   ck('same record: phone copy wins', amma.doctors[0].prescriptions.find((x) => x.id === 'rx1').title === 'Phone copy');
 
   section('Old separate Health Records backup file still restores');
-  const legacy = normaliseBackupFile({ app: 'Personal Tracker Health Records', exportedAt: 'x', patients: [{ id: 'p9', name: 'Old', doctors: [] }] });
+  const legacy = normaliseBackupFile({ app: 'Monthly Expenses Health Records', exportedAt: 'x', patients: [{ id: 'p9', name: 'Old', doctors: [] }] });
   ck('legacy file becomes an app backup', legacy.data.healthRecords.patients[0].id === 'p9');
   let threw = false;
   try { normaliseBackupFile({ foo: 1 }); } catch { threw = true; }

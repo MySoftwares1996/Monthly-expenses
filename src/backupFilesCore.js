@@ -11,10 +11,10 @@ import { utf8 } from './vaultCrypto';
  *  - Only this app writes or deletes there; only files with the app's own names are ever touched.
  */
 
-export const FILES_FOLDER = 'MyPersonalTracker-Files';
+export const FILES_FOLDER = 'MonthlyExpenses-Files';
 export const README_NAME = 'DO-NOT-EDIT-README.txt';
 export const README_TEXT = [
-  'This folder belongs to the My Personal Tracker app.',
+  'This folder belongs to the Monthly Expenses app.',
   'It holds the photos and PDFs of your backups, each one locked with your account key, stored once.',
   '',
   'Only the app manages this folder.',

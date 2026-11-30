@@ -35,7 +35,7 @@ export async function run({ ck, section }) {
   ck('compression makes a big repetitive backup small', sealed.length < JSON.stringify(backup).length);
   let notOurs = '';
   try { readCloudHeader('{"app":"x"}'); } catch (e) { notOurs = e.message; }
-  ck('a stranger\'s file is refused', /not a Personal Tracker cloud backup/.test(notOurs));
+  ck('a stranger\'s file is refused', /not a Monthly Expenses cloud backup/.test(notOurs));
   const big = { data: { notes: { items: Array.from({ length: 4000 }, (_, i) => ({ id: i, body: `note ${i} ₹ 😀 ` + 'x'.repeat(200) })) } } };
   const bigSealed = await sealBackup(big, 'correct horse battery', deps);
   ck('a multi-megabyte backup seals and opens exactly', JSON.stringify(await openBackup(bigSealed, 'correct horse battery', deps)) === JSON.stringify(big));

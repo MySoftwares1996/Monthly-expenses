@@ -799,7 +799,7 @@ class NativeToolsModule : Module() {
       AutofillStore.count(context)
     }
 
-    /** True when Android's autofill service is set to Personal Tracker. */
+    /** True when Android's autofill service is set to Monthly Expenses. */
     AsyncFunction("isAutofillSelected") {
       val am = context.getSystemService(android.view.autofill.AutofillManager::class.java)
       am != null && am.hasEnabledAutofillServices()

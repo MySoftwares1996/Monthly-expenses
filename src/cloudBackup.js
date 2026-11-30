@@ -139,7 +139,7 @@ export async function downloadCloud(email, file, passphrases, onProgress) {
   }
   // An older backup is a single file in the first format.
   let first;
-  try { first = JSON.parse(texts[0]); } catch (e) { quiet('cloudBackup')(e); throw new Error('This is not a Personal Tracker cloud backup'); }
+  try { first = JSON.parse(texts[0]); } catch (e) { quiet('cloudBackup')(e); throw new Error('This is not a Monthly Expenses cloud backup'); }
   const keys = (Array.isArray(passphrases) ? passphrases : [passphrases]).filter(Boolean);
   let parts = null;
   for (let k = 0; k < keys.length && !parts; k++) {

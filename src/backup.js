@@ -120,7 +120,7 @@ export async function exportBackup(db, sections, extras = null, seal = null) {
   const text = await seal(payload, write, undefined, { volumeBytes: Infinity });   // Export is always one file
   if (typeof text === 'string') await FileSystem.writeAsStringAsync(uri, text, { encoding: 'utf8' });
   const shared = await Sharing.isAvailableAsync();
-  if (shared) await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Save Personal Tracker backup' });
+  if (shared) await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Save Monthly Expenses backup' });
   return { uri, shared };
 }
 
@@ -132,7 +132,7 @@ export function normaliseBackupFile(parsed) {
   if (isLegacyHealthBackup(parsed)) {
     return { app: 'My_Personal_Tracker', exportedAt: parsed.exportedAt, data: { healthRecords: { patients: parsed.patients } } };
   }
-  if (!parsed?.data) throw new Error('Not a Personal Tracker backup file');
+  if (!parsed?.data) throw new Error('Not a Monthly Expenses backup file');
   return parsed;
 }
 

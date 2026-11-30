@@ -19,7 +19,7 @@ import android.widget.RemoteViews
 
 /**
  * Lets Chrome and other apps fill a saved login: the user name and password boxes of a page or app that matches a saved login are offered
- * as "Personal Tracker: <login>"; tapping one asks for the phone's own lock (AutofillUnlockActivity) and only then fills.
+ * as "Monthly Expenses: <login>"; tapping one asks for the phone's own lock (AutofillUnlockActivity) and only then fills.
  * It never offers anything for a site that is not saved, and it does not save new logins (the app's Password Manager does that).
  */
 class PasswordAutofillService : AutofillService() {

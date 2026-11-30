@@ -72,7 +72,7 @@ export async function run({ ck, section }) {
   /* ---------------------------------------------------------------- names and plain rules */
   section('Backup files folder: the app\'s own names');
   const h1 = sha(A);
-  ck('the folder is named by the app, not the user', FILES_FOLDER === 'MyPersonalTracker-Files' && README_NAME === 'DO-NOT-EDIT-README.txt');
+  ck('the folder is named by the app, not the user', FILES_FOLDER === 'MonthlyExpenses-Files' && README_NAME === 'DO-NOT-EDIT-README.txt');
   ck('a blob is <hash>.mptf; only a 64-character lower-case hash is one', blobName(h1) === `${h1}.mptf` && blobHashOf(`${h1}.mptf`) === h1 && !isBlobName('photo.mptf') && !isBlobName(`${h1.toUpperCase()}.mptf`) && !isBlobName(`${h1}.jpg`) && isHash(h1) && !isHash('abc'));
   ck('a provider that adds a type ending still matches; other names do not', blobHashOf(`${h1}.mptf.bin`) === h1 && blobHashOf(`${h1}.mptf.txt`) === h1 && !isBlobName(`${h1}.mptf (1)`) && !isBlobName(`x${h1}.mptf`));
   ck('the index and the README are the app\'s too; nothing else is', isIndexName(indexName(1700000000000)) && isOurName(README_NAME) && isOurName(blobName(h1)) && !isOurName('holiday.jpg') && !isOurName('my notes.txt') && !isOurName('index.json'));
@@ -375,9 +375,9 @@ export async function run({ ck, section }) {
     'Photos and PDFs that could not be restored: {n} ({missing} not found, {damaged} damaged or changed). The files folder was changed or deleted.',
     'Restored without photos and PDFs, as you chose: {n} left out', 'Smaller photos in backup',
     'Large camera photos are saved smaller inside the backup. The photos on your phone are never changed.',
-    "Photos and PDFs are kept once each, locked, in a folder this app makes inside your backup folder: MyPersonalTracker-Files. Only this app manages this folder. Please don't rename or delete files inside it, or some photos and PDFs may not restore.",
-    'That folder has no MyPersonalTracker-Files folder for this backup. Pick the folder that holds your backup files, or restore without the photos and PDFs.',
-    'This backup keeps its photos and PDFs in a folder called MyPersonalTracker-Files, next to the backup files, and the app could not find it. Pick the folder that holds your backup files, or restore without the photos and PDFs.',
+    "Photos and PDFs are kept once each, locked, in a folder this app makes inside your backup folder: MonthlyExpenses-Files. Only this app manages this folder. Please don't rename or delete files inside it, or some photos and PDFs may not restore.",
+    'That folder has no MonthlyExpenses-Files folder for this backup. Pick the folder that holds your backup files, or restore without the photos and PDFs.',
+    'This backup keeps its photos and PDFs in a folder called MonthlyExpenses-Files, next to the backup files, and the app could not find it. Pick the folder that holds your backup files, or restore without the photos and PDFs.',
     'Some files were no longer on the phone', 'Files over 100 MB were left out',
   ];
   ck('every new line has a Telugu and a Hindi row', words.every((w) => rows.get(w)?.[1] && rows.get(w)?.[2]), words.filter((w) => !(rows.get(w)?.[1] && rows.get(w)?.[2])).join(' | '));

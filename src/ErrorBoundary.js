@@ -85,9 +85,9 @@ export default class ErrorBoundary extends React.Component {
       if (dir && await Sharing.isAvailableAsync()) {
         const uri = `${dir}personal-tracker-crash-export-${Date.now()}.json`;
         await FileSystem.writeAsStringAsync(uri, json, { encoding: 'utf8' });
-        await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Save Personal Tracker data' });
+        await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Save Monthly Expenses data' });
       } else {
-        await Share.share({ title: 'Personal Tracker data export', message: json });
+        await Share.share({ title: 'Monthly Expenses data export', message: json });
       }
       this.setState({ exported: true });
     } catch (e) {

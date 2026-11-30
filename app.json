@@ -16,7 +16,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundImage": "./assets/adaptive-icon-background.png",
-        "backgroundColor": "#3B3FD8"
+        "backgroundColor": "#06795A"
       },
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
@@ -78,7 +78,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#5B3FE0",
+          "color": "#06795A",
           "defaultChannel": "default",
           "sounds": [
             "./assets/sounds/calm.wav",

@@ -275,9 +275,9 @@ export async function sealLogins(entries, passphrase, deps, onProgress) {
 /** What a file claims to be, without opening it: { iterations } or throws a plain-English error. `kind`/`noun` are the password file's by default. */
 function readHeaderOf(text, kind, noun) {
   let file;
-  try { file = JSON.parse(text); } catch (e) { quiet('vaultCrypto')(e); throw new Error(`This is not a Personal Tracker ${noun} file`); }
+  try { file = JSON.parse(text); } catch (e) { quiet('vaultCrypto')(e); throw new Error(`This is not a Monthly Expenses ${noun} file`); }
   if (!file || file.app !== 'My_Personal_Tracker' || file.kind !== kind || !file.kdf || typeof file.data !== 'string') {
-    throw new Error(`This is not a Personal Tracker ${noun} file`);
+    throw new Error(`This is not a Monthly Expenses ${noun} file`);
   }
   if (file.version !== EXPORT_VERSION) throw new Error('This file was made by a newer version of the app. Update the app and try again');
   const iterations = Number(file.kdf.iterations);
@@ -292,7 +292,7 @@ export const readHeader = (text) => readHeaderOf(text, EXPORT_KIND, 'password');
 export async function openLogins(text, passphrase, deps, onProgress) {
   const { file, iterations } = readHeader(text);
   const salt = fromBase64(file.kdf.salt || '');
-  if (salt.length < 8) throw new Error('This is not a Personal Tracker password file');
+  if (salt.length < 8) throw new Error('This is not a Monthly Expenses password file');
   const key = await deriveKey(passphraseBytes(passphrase), salt, iterations, deps, onProgress);
   let plain;
   try {
@@ -349,7 +349,7 @@ export const readCardsHeader = (text) => readHeaderOf(text, CARDS_KIND, 'cards')
 export async function openCards(text, passphrase, deps, onProgress) {
   const { file, iterations } = readCardsHeader(text);
   const salt = fromBase64(file.kdf.salt || '');
-  if (salt.length < 8) throw new Error('This is not a Personal Tracker cards file');
+  if (salt.length < 8) throw new Error('This is not a Monthly Expenses cards file');
   const key = await deriveKey(passphraseBytes(passphrase), salt, iterations, deps, onProgress);
   let plain;
   try {
@@ -403,7 +403,7 @@ export async function openBackup(what, text, secret, deps, onProgress) {
   if (!spec) throw new Error('Unknown backup part');
   const { file, iterations } = readHeaderOf(typeof text === 'string' ? text : JSON.stringify(text), spec.kind, spec.noun);
   const salt = fromBase64(file.kdf.salt || '');
-  if (salt.length < 8) throw new Error(`This is not a Personal Tracker ${spec.noun}`);
+  if (salt.length < 8) throw new Error(`This is not a Monthly Expenses ${spec.noun}`);
   const key = await deriveKey(passphraseBytes(secret), salt, iterations, deps, onProgress);
   let plain;
   try { plain = await deps.aes.open(key, fromBase64(file.data), backupAad(spec, iterations)); }

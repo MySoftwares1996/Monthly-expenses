@@ -526,6 +526,6 @@ export function medicineListSpec(state, { say = (s) => s, now = new Date() } = {
       })),
       ...(notes.length ? [{ heading: say('Notes'), lines: notes }] : []),
     ],
-    footer: say('Made with My Personal Tracker. Do not change a medicine or its dose without asking your doctor.'),
+    footer: say('Made with Monthly Expenses. Do not change a medicine or its dose without asking your doctor.'),
   };
 }

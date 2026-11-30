@@ -111,6 +111,6 @@ export async function reportPdfBase64(r, { title = 'Daily Expenses' } = {}) {
     r.loans.open.slice(0, 10).forEach((l) => row([[fit(l.person, 220), M], [l.direction === 'lent' ? 'owes you' : 'you owe', M + 260, { color: dim }], [money(l.left), W - M, { right: true, bold: true, color: l.direction === 'lent' ? good : bad }]]));
   }
   y -= 10; need(14);
-  text(`Made with Personal Tracker on ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`, M, 8, font, dim);
+  text(`Made with Monthly Expenses on ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`, M, 8, font, dim);
   return doc.saveAsBase64();
 }
