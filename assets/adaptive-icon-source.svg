@@ -8,7 +8,8 @@
   <path d="M22 36a10 10 0 0 1 10-10h36a10 10 0 0 1 10 10v4H22z" fill="#FFB703"/>
   <rect x="34" y="20" width="6" height="13" rx="3" fill="#FFFFFF" stroke="#06795A" stroke-width="2"/>
   <rect x="60" y="20" width="6" height="13" rx="3" fill="#FFFFFF" stroke="#06795A" stroke-width="2"/>
-  <rect x="31" y="58" width="9" height="12" rx="2.5" fill="#7FD9BC"/>
-  <rect x="45.5" y="51" width="9" height="19" rx="2.5" fill="#22B386"/>
-  <rect x="60" y="45" width="9" height="25" rx="2.5" fill="#06795A"/>
+  <text stroke="#06795A" stroke-width="0.9" x="50" y="68.5" text-anchor="middle" font-family="NotoSansBold" font-weight="700" font-size="37" fill="#06795A">₹</text>
+  <rect x="30" y="72.2" width="12" height="2.4" rx="1.3" fill="#7FD9BC"/>
+  <rect x="44" y="72.2" width="12" height="2.4" rx="1.3" fill="#22B386"/>
+  <rect x="58" y="72.2" width="12" height="2.4" rx="1.3" fill="#06795A"/>
 </g></g></svg>
