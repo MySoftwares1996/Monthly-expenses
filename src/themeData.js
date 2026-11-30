@@ -1,4 +1,3 @@
-import { materialTokens, materialScheme } from './materialCore';
 import { ledgerTokens } from './ledgerCore';
 /**
  * Every colour in the app, as plain data (no React), so the tests can read it too. src/theme.js
@@ -371,67 +370,9 @@ const IOS_COLOURS = {
     icons: { blue: '#0A84FF', green: '#30D158', orange: '#FF9F0A', red: '#FF453A', purple: '#BF5AF2', pink: '#FF375F', teal: '#40CBE0', indigo: '#5E5CE6', gray: '#98989D', yellow: '#FFD60A' },
   },
 };
-/**
- * The Clean look: pure white (dark: pure black) pages and cards with crisp hairlines, and the real system colours (blue, green, orange, red,
- * pink, purple...) on accents and icon squares. No tint, no glass, no gradient. Everything not named here is the plain system token.
- */
-const CLEAN = {
-  light: { bg: '#FFFFFF', group: '#FFFFFF', sep: '#E3E3E8', pressed: '#F2F2F7', segThumb: '#FFFFFF', bar: '#FFFFFF' },
-  dark: { bg: '#000000', group: '#1C1C1E', sep: '#2C2C2E', pressed: '#2C2C2E', bar: '#000000' },
-};
-/**
- * The Chat look: a messaging-app layout. White (dark: deep teal-black) pages, a green accent, round icons and hairline separators.
- * Home and the tab pages are lists of rows (src/chatHome.js); every other screen takes these colours and round icons.
- */
-const CHAT = {
-  light: { bg: '#FFFFFF', group: '#FFFFFF', sep: '#E9EDEF', label: '#111B21', secondary: '#667781', chevron: '#C4C9CC', blue: '#00A884', green: '#25D366', pressed: '#F0F2F5', fill: '#F0F2F5', segThumb: '#FFFFFF', bar: '#FFFFFF', switchOff: '#D1D7DB', pill: '#D9FDD3', pillInk: '#0A6A4D' },
-  dark: { bg: '#0B141A', group: '#111B21', sep: '#1F2C34', label: '#E9EDEF', secondary: '#8696A0', chevron: '#53626B', blue: '#00A884', green: '#25D366', pressed: '#1F2C34', fill: '#1F2C34', segThumb: '#3B4A54', bar: '#111B21', switchOff: '#3B4A54', pill: '#1F3B33', pillInk: '#21C063' },
-};
 export const IOS = { ...IOS_SIZES, light: IOS_COLOURS.light, dark: IOS_COLOURS.dark };
-/** The wallpaper of the iOS look (iOS 26): a soft sky-lavender-rose-peach wash with three light glows. Blobs are [left, top, size, colour, opacity] on a 390 x 844 page. */
-export const LIQUID_WALL = {
-  light: { base: ['#D0E2FF', '#E4D8FF', '#FFD6E6', '#FFE8C8'], blobs: [[-60, 20, 320, '#4F96FF', 0.5], [180, 150, 340, '#B58AFF', 0.42], [170, 420, 300, '#FF78BE', 0.4], [-50, 520, 340, '#FFB04A', 0.42], [120, 640, 300, '#4ADE80', 0.3], [-90, -130, 420, '#FFFFFF', 0.55]] },
-  dark: { base: ['#080A22', '#150F3A', '#26103A', '#130C1C'], blobs: [[-60, 20, 320, '#2F6BFF', 0.55], [180, 120, 340, '#8B3CFF', 0.55], [170, 430, 300, '#FF5A8A', 0.34], [-50, 520, 340, '#FF6A1F', 0.45], [120, 640, 300, '#22C55E', 0.34], [-90, -130, 420, '#9DB7FF', 0.22]] },
-};
-
-/**
- * The iOS look (iOS 26, "liquid glass"): groups, the bar and fields are see-through white (dark: smoky), the lines and fills are soft,
- * over the wallpaper the glass tokens paint (src/iosGlass.js liquidGlassTokens). System blue, green and red stay.
- */
-const LIQUID = {
-  light: {
-    bg: '#E9EDFB', group: 'rgba(255,255,255,0.42)', sep: 'rgba(70,70,110,0.14)', fill: 'rgba(110,110,140,0.18)', pressed: 'rgba(255,255,255,0.72)',
-    bar: 'rgba(250,251,255,0.8)', sheet: 'rgba(238,241,255,0.86)', segThumb: 'rgba(255,255,255,0.92)', switchOff: 'rgba(120,120,140,0.30)',
-  },
-  dark: {
-    bg: '#0B0D1C', group: 'rgba(255,255,255,0.10)', sep: 'rgba(255,255,255,0.14)', fill: 'rgba(255,255,255,0.14)', pressed: 'rgba(255,255,255,0.18)',
-    bar: 'rgba(34,36,66,0.8)', sheet: 'rgba(24,26,52,0.9)', segThumb: 'rgba(255,255,255,0.22)', switchOff: 'rgba(255,255,255,0.22)',
-  },
-};
-
-/** The iOS look tokens for light or dark: the colours of that mode and the sizes. */
-export const iosTokens = (dark, skin = 'system', th = null, scheme = null) => {
-  const base = { ...IOS_SIZES, ...(dark ? IOS_COLOURS.dark : IOS_COLOURS.light), dark: !!dark };
-  // Ledger: the app's default look (src/ledgerCore.js): numbers first, tight spacing, an ink summary card, an indigo accent.
-  if (skin === 'ledger') return ledgerTokens(base, dark);
-  // Material 3 (Material You): in the wallpaper's colours on Android 12+ (src/materialCore.js).
-  if (skin === 'material') return materialTokens(base, dark, scheme || materialScheme(dark));
-  // 'liquid' is the iOS look (iOS 26 glass: see-through groups and bar over a soft wallpaper); 'clean' is pure white / black with the real system colours; anything else (Bento) is the theme's own colours, below.
-  if (skin === 'liquid') return { ...base, ...(dark ? LIQUID.dark : LIQUID.light), radius: 26, searchRadius: 16, iconRadius: 10, dark: !!dark };
-  if (skin === 'clean') return { ...base, ...(dark ? CLEAN.dark : CLEAN.light), radius: 20, searchRadius: 12, iconRadius: 9, dark: !!dark };
-  // Chat: bigger round icons (40 dp, radius 20 = a circle at every size), taller rows, smaller titles; the separator starts after the icon (16 + 40 + 12).
-  if (skin === 'chat') return { ...base, ...(dark ? CHAT.dark : CHAT.light), radius: 14, searchRadius: 20, icon: 40, iconRadius: 20, glyph: 22, sepInsetIcon: 68, rowMin: 56, largeTitle: 28, detailTitle: 24, dark: !!dark };
-  if (skin === 'ios' || skin === 'system' || !th) return base;
-  // Clean and Bento share the iOS look's structure (every screen, chip, row and motion) and only change the skin: the theme's own
-  // colours, rounder corners. Bento's gradient tiles still come from src/bento.js where a screen draws them.
-  return {
-    ...base, radius: 20, searchRadius: 12, iconRadius: 9,
-    bg: th.bg, group: th.surface, sep: th.border, label: th.text, secondary: th.textDim, chevron: th.textDim,
-    blue: th.accent, green: th.ok, red: th.danger, pressed: th.surfaceAlt, bar: dark ? 'rgba(20,16,40,0.94)' : 'rgba(255,255,255,0.94)',
-    fill: dark ? 'rgba(255,255,255,0.10)' : 'rgba(70,60,140,0.09)', segThumb: dark ? '#4A4860' : '#FFFFFF',
-    icons: { ...base.icons, blue: th.accent, teal: th.accent2 || base.icons.teal, indigo: th.indigo || base.icons.indigo, pink: th.pink || base.icons.pink, purple: th.purple || base.icons.purple, green: th.ok },
-  };
-};
+/** The interface tokens for light or dark: the iOS structure's sizes with Ledger's colours (src/ledgerCore.js). */
+export const iosTokens = (dark) => ledgerTokens({ ...IOS_SIZES, ...(dark ? IOS_COLOURS.dark : IOS_COLOURS.light), dark: !!dark }, dark);
 
 /**
  * The look of Daily Expenses (iOS style only; the rest of the app keeps its own): warm off-white, deep green buttons, a blue
@@ -452,21 +393,6 @@ export const EXPENSES_LOOK = {
     amber: '#FFB84D', okBg: '#1E3324', dangerBg: '#3A1E1E', weekBar: '#3A4378',
     bank: ['#2C3553', '#4A2C2E', '#47303B', '#2B433C', '#2A4352', '#4A4129', '#392F54', '#343731'],
   },
-};
-
-/**
- * Daily Expenses in the iOS 26 glass look: the page is see-through over the wallpaper and the cards are frosted white (dark: smoky).
- * Clean and Bento keep the original palette above. The money colours (green in, red out) stay.
- */
-export const EXPENSES_LOOK_GLASS = {
-  light: { ...EXPENSES_LOOK.light, bg: 'transparent', card: 'rgba(255,255,255,0.62)', hair: 'rgba(70,70,110,0.14)', track: 'rgba(110,110,140,0.22)', chip: 'rgba(255,255,255,0.55)', primary: '#1F5FD6', radius: 26, border: 'rgba(255,255,255,0.75)', shadowOpacity: 0.1, elevation: 0 },
-  dark: { ...EXPENSES_LOOK.dark, bg: 'transparent', card: 'rgba(40,42,66,0.58)', hair: 'rgba(255,255,255,0.14)', track: 'rgba(255,255,255,0.18)', chip: 'rgba(255,255,255,0.12)', primary: '#4C8DFF', radius: 26, border: 'rgba(255,255,255,0.16)', shadowOpacity: 0.25, elevation: 0 },
-};
-
-/** Daily Expenses in the Clean look: pure white (dark: black) page and cards with hairlines, the real colours for money in (green), out (red) and the button (blue). */
-export const EXPENSES_LOOK_CLEAN = {
-  light: { ...EXPENSES_LOOK.light, bg: '#FFFFFF', card: '#FFFFFF', hair: '#E3E3E8', track: '#E5E5EA', chip: '#F2F2F7', primary: '#007AFF', blue: '#007AFF', moneyIn: '#34C759', danger: '#FF3B30', radius: 20, border: '#E3E3E8', shadowOpacity: 0, elevation: 0 },
-  dark: { ...EXPENSES_LOOK.dark, bg: '#000000', card: '#1C1C1E', hair: '#2C2C2E', track: '#38383A', chip: '#2C2C2E', primary: '#0A84FF', blue: '#0A84FF', moneyIn: '#30D158', danger: '#FF453A', radius: 20, border: '#2C2C2E', shadowOpacity: 0, elevation: 0 },
 };
 
 /** The fixed colours of a card's face (a real card's chip and the Mastercard circles do not change with the theme). */

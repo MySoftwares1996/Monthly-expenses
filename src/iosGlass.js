@@ -9,7 +9,6 @@
  *   iosTint(t, colour, a) the colour as a pale see-through fill (a badge, a notice), or a plain grey when it is not a hex colour.
  */
 import { rgba } from './colour';
-import { LIQUID_WALL } from './themeData';
 
 /** Corner radius of a card, box or field in the iOS look. */
 export const IOS_BOX_RADIUS = 14;
@@ -31,36 +30,6 @@ export function iosGlassTokens(g, k) {
     sel: flat(k.blue), selInk: flat(k.blue), selDanger: flat(k.red), selOk: flat(k.green),
     glow: null, glowAlt: null, glowIn: null, glowAltIn: null, glowDanger: null, glowOk: null,
     trackOff: k.switchOff,
-  };
-}
-
-/**
- * `t.glass` for the iOS look (iOS 26 glass), from the theme's own glass tokens `g` and the liquid tokens `k`: see-through groups with a bright
- * rim on the top-left edge, a soft white sheen over the top, a deep soft shadow, glass chips (a selected one is system blue glass) and the
- * wallpaper above. Settings > Look > Reduce transparency still works: the caller keeps `g` when it is on.
- */
-export function liquidGlassTokens(g, k) {
-  const dark = !!k.dark;
-  const flat = (c) => [c, c, c];
-  const clear = 'rgba(0,0,0,0)';
-  const rim = k.rim || (dark
-    ? { top: 'rgba(255,255,255,0.40)', left: 'rgba(255,255,255,0.30)', right: 'rgba(255,255,255,0.12)', bottom: 'rgba(255,255,255,0.10)' }
-    : { top: 'rgba(255,255,255,0.95)', left: 'rgba(255,255,255,0.80)', right: 'rgba(255,255,255,0.40)', bottom: 'rgba(255,255,255,0.32)' });
-  const hair = { top: k.sep, left: k.sep, right: k.sep, bottom: k.sep };
-  const sh = k.glow || (dark ? 'rgba(0,0,0,0.5)' : 'rgba(60,70,120,0.2)');
-  return {
-    ...g,
-    fill: k.group, strong: dark ? 'rgba(60,62,96,0.74)' : 'rgba(255,255,255,0.76)', dock: k.bar, solid: k.group,
-    pill: k.fill, field: k.fill, press: k.pressed, line: k.sep,
-    rim, fieldRim: hair, rimWidth: 1.2,
-    sheen: [k.sheenTop || (dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.45)'), 'rgba(255,255,255,0)'],      // fades to transparent WHITE: fading to transparent black greys the middle and shows as patches
-    selSheen: ['rgba(255,255,255,0.45)', clear], selRim: { top: 'rgba(255,255,255,0.7)', left: 'rgba(255,255,255,0.5)', right: 'rgba(255,255,255,0.2)', bottom: 'rgba(255,255,255,0.15)' },
-    shadow: [{ offsetX: 0, offsetY: 16, blurRadius: 40, color: sh }], shadowSoft: [{ offsetX: 0, offsetY: 5, blurRadius: 14, color: sh }],
-    sel: flat(k.blue), selInk: flat(k.blue), selDanger: flat(k.red), selOk: flat(k.green),
-    glow: null, glowAlt: null, glowIn: null, glowAltIn: null, glowDanger: null, glowOk: null,
-    trackOff: k.switchOff,
-    blur: { tint: dark ? 'dark' : 'light', dock: 45, strip: 30 },          // real blur behind the floating bar and the top strip (src/blurSafe.js), when Glass blur is on
-    wall: k.wall || (dark ? LIQUID_WALL.dark : LIQUID_WALL.light),
   };
 }
 

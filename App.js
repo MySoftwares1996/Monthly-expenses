@@ -106,7 +106,7 @@ function Root() {
           animation: 'fade_from_bottom',
         }}
       >
-        <Stack.Screen name="Expenses" getComponent={() => require('./src/screens/Expenses').default} options={{ title: tr('Expenses') }} />
+        <Stack.Screen name="Expenses" getComponent={() => require('./src/screens/Expenses').default} options={{ title: tr('Expenses'), headerShown: false }} />
         <Stack.Screen name="AddTransaction" getComponent={() => require('./src/screens/AddTransaction').default} options={{ presentation: 'fullScreenModal', title: tr('Add transaction'), animation: 'slide_from_bottom' }} />
       </Stack.Navigator>
     </NavigationContainer>

@@ -35,27 +35,11 @@ export const appearanceThemeKey = (settings, phoneScheme) => {
   return dark ? NIGHT_THEME : LIGHT_THEME;
 };
 
-/**
- * Style (Settings > Look and feel > Style), separate from light / dark: 'ios' (the iOS look: grey page, white rounded groups,
- * blue accents; the default), 'clean' (the flat white cards the app had before) or 'bento' (tab pages as a grid of gradient
- * tiles, src/bento.js).
- * How the default works: before the iOS style the saved value was always 'clean' (it was the default, so a 'clean' that was
- * never chosen looks the same as one that was). Picking a style now also saves `lookStyleChosen: true`. So: 'bento' and 'ios'
- * are always kept; 'clean' is kept only when `lookStyleChosen` is true; anything else (nothing saved, an old backup, an unknown
- * value, a 'clean' from before this setting existed) reads as 'ios'. Someone who had picked Clean on an earlier version is
- * indistinguishable from someone who never picked, so they see iOS once and can pick Clean again in one tap.
- */
-export const LOOK_STYLES = [['ledger', 'Ledger'], ['material', 'Material 3'], ['ios', 'iOS'], ['glass', 'Glass'], ['clean', 'Clean'], ['bento', 'Gradient bento'], ['chat', 'Chat']];
+/** The one look is Ledger (src/ledgerCore.js). Older saved styles (Material 3, iOS, Glass, Clean, Bento, Chat) all read as Ledger. */
+export const LOOK_STYLES = [['ledger', 'Ledger']];
 export const DEFAULT_LOOK_STYLE = 'ledger';
-/** The styles offered in Expenses > Settings > Look (the others stay readable from old backups but are not offered). */
-export const OFFERED_LOOK_STYLES = [['ledger', 'Ledger'], ['material', 'Material 3']];
-export const normaliseLookStyle = (v) => (LOOK_STYLES.some(([k]) => k === v) ? v : DEFAULT_LOOK_STYLE);
-export const lookStyleOf = (settings) => {
-  const v = normaliseLookStyle(settings?.lookStyle);
-  return settings?.lookStyleChosen !== true ? DEFAULT_LOOK_STYLE : v;   // Ledger unless a style was picked
-};
-/** What picking a style saves (Settings > Look and feel): the style and that it was a choice, so Clean is no longer mistaken for the old default. */
-export const lookStylePatch = (k) => ({ lookStyle: normaliseLookStyle(k), lookStyleChosen: true });
+export const normaliseLookStyle = () => DEFAULT_LOOK_STYLE;
+export const lookStyleOf = () => DEFAULT_LOOK_STYLE;
 /** The Appearance row's value, e.g. "Light mode · Clean": `say` translates each half. */
 export const appearanceValue = (settings, say = (s) => s) => {
   const a = APPEARANCES.find(([k]) => k === normaliseAppearance(settings?.appearance)) || APPEARANCES[0];

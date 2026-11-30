@@ -1,16 +1,12 @@
 import { LEDGER_COLOURS, LEDGER_MONEY, LEDGER_HERO, LEDGER_SIZES, ledgerTokens, ledgerExpensesLook, heroTone } from '../../src/ledgerCore.js';
-import { MONEY_COLOURS } from '../../src/materialCore.js';
-import { lookStyleOf, lookStylePatch, DEFAULT_LOOK_STYLE, LOOK_STYLES, OFFERED_LOOK_STYLES } from '../../src/nightModeCore.js';
+import { lookStyleOf, DEFAULT_LOOK_STYLE, LOOK_STYLES } from '../../src/nightModeCore.js';
 import { iosTokens, contrast } from '../../src/themeData.js';
 import { ringPace } from '../../src/expensesMotionCore.js';
 
 export async function run({ ck, section }) {
-  section('Ledger: the default look');
-  ck('Ledger is the default style', DEFAULT_LOOK_STYLE === 'ledger' && lookStyleOf({}) === 'ledger' && lookStyleOf({ lookStyle: 'material' }) === 'ledger');
-  ck('an old saved style that was never picked reads as Ledger', lookStyleOf({ lookStyle: 'clean', lookStyleChosen: false }) === 'ledger');
-  ck('Material 3 picked on purpose is kept', lookStyleOf({ lookStyle: 'material', lookStyleChosen: true }) === 'material');
-  ck('picking Ledger saves it as a choice', lookStylePatch('ledger').lookStyle === 'ledger' && lookStylePatch('ledger').lookStyleChosen === true);
-  ck('Settings offers Ledger first, then Material 3', OFFERED_LOOK_STYLES.map((x) => x[0]).join() === 'ledger,material' && OFFERED_LOOK_STYLES.every(([k]) => LOOK_STYLES.some(([j]) => j === k)));
+  section('Ledger: the only look');
+  ck('Ledger is the default and only style', DEFAULT_LOOK_STYLE === 'ledger' && LOOK_STYLES.length === 1 && lookStyleOf({}) === 'ledger');
+  for (const old of ['material', 'ios', 'glass', 'clean', 'bento', 'chat']) ck(`an old saved "${old}" style reads as Ledger`, lookStyleOf({ lookStyle: old, lookStyleChosen: true }) === 'ledger');
 
   section('Ledger: text can be read');
   for (const mode of ['light', 'dark']) {
@@ -22,17 +18,14 @@ export async function run({ ck, section }) {
     ck(`${mode}: white figures and grey labels on the summary card`, contrast(h.ink, h.bg) >= 7 && contrast(h.dim, h.bg) >= 4.5);
   }
 
-  section('Ledger: one meaning for money in every style');
-  for (const mode of ['light', 'dark']) {
-    const lm = LEDGER_MONEY[mode]; const mm = MONEY_COLOURS[mode];
-    ck(`${mode}: out and warning are Material 3's colours`, lm.out === mm.expenseColor && lm.warn === mm.warnColor);
-  }
+  section('Ledger: money colours');
+  for (const mode of ['light', 'dark']) ck(`${mode}: in is green-ish, out is orange-red, warning is amber, all different`, new Set([LEDGER_MONEY[mode].in, LEDGER_MONEY[mode].out, LEDGER_MONEY[mode].warn]).size === 3);
 
   section('Ledger: the tokens the screens draw with');
-  const k = iosTokens(false, 'ledger');
+  const k = iosTokens(false);
   ck('the shared tokens take Ledger colours', k.ledger === true && k.bg === LEDGER_COLOURS.light.bg && k.group === LEDGER_COLOURS.light.card && k.blue === LEDGER_COLOURS.light.accent && k.green === LEDGER_MONEY.light.in && k.red === LEDGER_MONEY.light.out);
   ck('tight sizes: 14 corners, 48 rows, 28 icons, 12 margins', k.radius === 14 && k.rowMin === 48 && k.icon === 28 && k.inset === 12 && LEDGER_SIZES.gutter === 12);
-  ck('dark mode has its own colours', iosTokens(true, 'ledger').bg === LEDGER_COLOURS.dark.bg && iosTokens(true, 'ledger').dark === true);
+  ck('dark mode has its own colours', iosTokens(true).bg === LEDGER_COLOURS.dark.bg && iosTokens(true).dark === true);
   ck('a chosen chip is filled with the accent, its text readable', ledgerTokens({ icons: {} }, false).onBlue === LEDGER_COLOURS.light.onAccent);
   const look = ledgerExpensesLook({ bank: ['#000000'] }, false);
   ck('Expenses: flat cards with a hairline in light mode, the summary card colours', look.elevation === 0 && look.shadowOpacity === 0 && look.border === LEDGER_COLOURS.light.hair && look.hero === LEDGER_HERO.light && look.bank.length === 1);

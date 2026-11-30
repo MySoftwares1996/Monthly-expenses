@@ -11,7 +11,7 @@ import { requestTrackingPermissions, startTracking, openAppSettings } from '../t
 import { countState, whereOf } from '../txnWhereCore';
 import ExpensesHome from '../ExpensesHome';
 import LedgerHome from '../LedgerHome';
-import { OFFERED_LOOK_STYLES, lookStyleOf, lookStylePatch, normaliseAppearance, SHORT_APPEARANCES } from '../nightModeCore';
+import { normaliseAppearance, SHORT_APPEARANCES } from '../nightModeCore';
 import ExpensesRing from '../ExpensesRing';
 import FilterTabMulti from '../FilterTabMulti';
 import { emptyFilters, activeCountOf } from '../multiFilterCore';
@@ -2269,11 +2269,8 @@ export default function Expenses({ navigation, route }) {
         {t.ios ? (
           <>
         {/* Look: the style and light / dark, as small chips. Applies at once. */}
-        <IosGroup title="Look" footer={lookStyleOf(data.settings) === 'ledger' ? 'Ledger: numbers first, tight spacing, nothing wasted.' : 'Material 3: follows your wallpaper colours on Android 12 and later.'}>
-          <View style={{ paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
-            <KitChipRow wrap>
-              {OFFERED_LOOK_STYLES.map(([key, lbl]) => <KitChip key={key} label={lbl} selected={lookStyleOf(data.settings) === key} onPress={() => setLook(lookStylePatch(key))} />)}
-            </KitChipRow>
+        <IosGroup title="Look">
+          <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
             <KitChipRow wrap>
               {['system', 'light', 'dark'].map((key) => <KitChip key={key} label={SHORT_APPEARANCES[key]} selected={normaliseAppearance(data.settings?.appearance) === key} onPress={() => setLook({ appearance: key })} />)}
             </KitChipRow>

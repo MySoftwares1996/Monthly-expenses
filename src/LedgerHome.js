@@ -101,7 +101,7 @@ function HeroCard({ label, isCurrent, spent, budget, income, perDay, showSafe, r
     return () => a.stop();
   }, [over]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const heights = Array.isArray(week) ? weekHeights(week.map((d) => d.total), WEEK_MAX) : [];
+  const heights = Array.isArray(week) ? weekHeights(week.map((d) => d.total), WEEK_MAX).map((h) => Math.max(3, h)) : [];   // a day with nothing spent is a short stub, so the strip never leaves a gap
   const speech = g.hasBudget
     ? `${trf('{amt} spent, {pct} percent of the budget', { amt: inr(wholeRupees(spent)), pct: g.pct })}${word ? `. ${tr(word)}` : ''}`
     : trf('{amt} spent, no budget set', { amt: inr(wholeRupees(spent)) });
