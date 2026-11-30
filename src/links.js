@@ -293,11 +293,23 @@ export const isLinked = (x) => !!(x && x.link && LINK_SOURCES.includes(x.link.sr
 const SAME_KEYS = ['type', 'amount', 'at', 'account', 'toAccount', 'party', 'note', 'category', 'isExpense', 'main'];
 const sameEntry = (a, b) => SAME_KEYS.every((k) => (a[k] ?? null) === (b[k] ?? null));
 
+/** The entry without its tool link: an ordinary entry that Daily Expenses owns (it can be edited and deleted here). */
+export const withoutLink = (x) => { if (!x || !x.link) return x; const { link, ...plain } = x; return plain; };
+
 /**
- * db with the linked entries matching the tools. Entries without a link are never touched. An existing linked entry keeps
- * its id and anything added to it (a receipt); one whose record is gone is removed. The same db comes back when nothing changed.
+ * Monthly Expenses has none of the tools that used to make linked entries (Deliveries, Loans, Goals, Investments...). An entry an
+ * older app made for a tool (a milk delivery, a loan repayment) arrives with its `link`; it used to be DELETED here because its tool
+ * record was missing, which silently removed spending, income and transfers and changed every balance. Now the entry stays and only its
+ * link goes, so it is an ordinary entry. The same db comes back when no entry has a link.
  */
-export function syncLinkedEntries(db0, now = new Date()) {
+export function syncLinkedEntries(db0) {
+  if (!db0 || typeof db0 !== 'object' || !db0.expenses || !Array.isArray(db0.expenses.txns)) return db0;
+  if (!db0.expenses.txns.some((x) => x && x.link)) return db0;
+  return { ...db0, expenses: { ...db0.expenses, txns: db0.expenses.txns.map(withoutLink) } };
+}
+
+/** The old tool-driven sync, kept for reference and not used by the app: linked entries made to match the tools, an entry with no record removed. */
+export function syncLinkedEntriesFromTools(db0, now = new Date()) {
   if (!db0 || typeof db0 !== 'object' || !db0.expenses) return db0;
   const db = ensureDuesAccount(db0, now);
   const want = [...loanEntries(db), ...investmentEntries(db), ...goldEntries(db), ...goalEntries(db), ...medicineEntries(db), ...deliveryEntries(db, now),

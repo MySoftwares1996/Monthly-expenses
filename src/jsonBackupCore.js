@@ -6,6 +6,7 @@
  * with an account key (Google Drive backups) cannot be opened here: the message says so.
  */
 import { normaliseBackupFile, isSealedBackup, applyBackup } from './backup';
+import { withoutLink } from './links';
 
 export const JSON_BACKUP_SECTIONS = ['settings', 'expenses'];
 
@@ -53,5 +54,7 @@ export function restoreImpact(db, backup) {
 export function restoreBackup(db, backup, mode = 'merge') {
   const data = {};
   for (const k of JSON_BACKUP_SECTIONS) if (backup.data && backup.data[k] !== undefined) data[k] = backup.data[k];
+  // Entries the older app's tools made (a milk delivery, a loan repayment) keep their amount, date and account; only the tool link goes, so they are ordinary entries here.
+  if (data.expenses && Array.isArray(data.expenses.txns)) data.expenses = { ...data.expenses, txns: data.expenses.txns.map(withoutLink) };
   return applyBackup(db, { ...backup, data }, mode);
 }
