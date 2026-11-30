@@ -19,6 +19,7 @@ import LoansSheet from '../LoansSheet';
 import DuplicatesSheet from '../DuplicatesSheet';
 import { findDuplicateGroups } from '../dupEntries';
 import { loanSuggestions } from '../loanSms';
+import { CategoryDetailBody, MonthDetailSheet, PayDetailSheet } from '../MonthDetailSheets';
 import { adoptEntry } from '../repayMatch';
 import { duesView } from '../duesView';
 import { loanLine } from '../loanCore';
@@ -574,6 +575,8 @@ export default function Expenses({ navigation, route }) {
   const isAll = mk === ALL_MONTHS;
   const [activeTab, setActiveTab] = useTabHistory(t.ios ? tabFor(route?.params?.tab) : (route?.params?.tab || 'dashboard'));       // iOS: Home | History | + | Insights | Accounts ('dashboard' is the Month overview behind Home)
   const L = useExpensesLook();
+  const [monthDetailOpen, setMonthDetailOpen] = useState(false);   // the whole month in detail
+  const [payDetailOpen, setPayDetailOpen] = useState(false);       // everything to pay, in order
   const [dupOpen, setDupOpen] = useState(false);                // Settings > Data > Duplicate entries
   const [loansOpen, setLoansOpen] = useState(false);              // Loans: money given and taken, what is owed on cards and shared bills
   const [milkOpen, setMilkOpen] = useState(false);               // Milk & Water: the daily deliveries kept as a bill to pay
@@ -1459,6 +1462,7 @@ export default function Expenses({ navigation, route }) {
                   <HeroCard label={periodLabel(mk)} isCurrent={isCurrent} spent={ring.spent} budget={ring.limit} income={earned} perDay={ring.perDay} showSafe={ring.limit > 0 && isCurrent && daysLeft > 0} ring={ring} week={isCurrent ? homeWeek : null} onBudget={openBudget} />
                   <KitChipRow style={{ marginTop: 6 }}>
                     <KitChip tone="blue" label="Check this total" onPress={() => setCheckOpen(true)} />
+                    <KitChip tone="blue" label="Month in detail" onPress={() => setMonthDetailOpen(true)} />
                     {hasSavingsShare && <KitChip label={`${inr(monthSaving.target)} ${tr('kept for savings')}`} />}
                   </KitChipRow>
                 </View>
@@ -1515,7 +1519,7 @@ export default function Expenses({ navigation, route }) {
                 {!topCats.top.length && <P dim style={{ paddingVertical: 12 }}>No spending in {periodLabel(mk)} yet.</P>}
                 {topCats.top.map((item, i) => {
                   const lim = limitFor(item.label);
-                  return <CatRow key={item.label} item={item} first={!i} series={seriesFor(series7, item.label)} status={limitText({ spent: item.value, limit: lim ? lim.limit : 0 })} onPress={() => openCategory(item.label)} />;
+                  return <CatRow key={item.label} item={item} first={!i} series={seriesFor(series7, item.label)} status={limitText({ spent: item.value, limit: lim ? lim.limit : 0 })} onPress={() => setCatDrill(item.label)} />;
                 })}
                 {topCats.top.length > 0 && (
                   <Pressable accessibilityRole="button" onPress={() => setActiveTab('insights')} accessibilityLabel={topCats.hasMore ? `${tr('All categories')}, ${trf('{n} more', { n: topCats.rest.count })}` : tr('All categories')}
@@ -1548,6 +1552,7 @@ export default function Expenses({ navigation, route }) {
                 {owed.length > 0 && (
                   <MoreRow first title="To pay" sub={trf('{amt} owed', { amt: inr(owedTotal) })} badge={owed.length} badgeDanger open={!!moreOpen.topay} onToggle={() => toggleMore('topay')}>
                     {/* What is owed until it is paid: credit cards and Milk & Water (src/links.js). */}
+                    <KitChipRow style={{ marginBottom: 4 }}><KitChip tone="blue" label="Pay plan and details" onPress={() => setPayDetailOpen(true)} /></KitChipRow>
                     {owed.map((a, i) => (
                       <Pressable accessibilityRole="button" key={a.id} accessibilityLabel={`${a.name}, ${tr('to pay')} ${inr(-a.balance)}`}
                         onPress={/payable/i.test(a.kind || '') ? () => setMilkOpen(true) : undefined}
@@ -1682,6 +1687,7 @@ export default function Expenses({ navigation, route }) {
 
                 {/* Money lent and borrowed: not spending, but owed. */}
                 <MoreRow title="Money lent and borrowed" sub={tr('Loans and shared bills')} open={!!moreOpen.loans} onToggle={() => toggleMore('loans')}>
+                  <KitChipRow style={{ marginBottom: 6 }}><KitChip tone="blue" label="Open Loans" onPress={() => setLoansOpen(true)} /></KitChipRow>
                   <LoansCard navigation={navigation} />
                 </MoreRow>
 
@@ -2231,53 +2237,16 @@ export default function Expenses({ navigation, route }) {
 
       {/* Tapping a category card lists every transaction behind that number. */}
       <Sheet visible={!!catDrill} onClose={() => setCatDrill(null)} title={catDrill ? `${catDrill} — ${periodLabel(mk)}` : ''} full>
-        {!!catDrill && (() => {
-          const rows = month
-            .filter((x) => (x.category || 'Uncategorised') === catDrill && x.type === 'spend' && x.isExpense !== false && !x.needsReview)
-            .sort((a, b) => new Date(b.at) - new Date(a.at));
-          const total = rows.reduce((sum, x) => sum + Number(x.amount || 0), 0);
-          return (
-            <View>
-              <Card style={{ marginBottom: 12 }}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <View>
-                    <Small>Total</Small>
-                    <Text style={{ color: K.text, fontWeight: '800', fontSize: t.fs(24) }}>{inr(total)}</Text>
-                  </View>
-                  <Pill label={`${rows.length} entries`} tone={K.bar} />
-                </Row>
-              </Card>
-              {!rows.length && <P dim>Nothing recorded in this category for {periodLabel(mk)}.</P>}
-              {t.ios ? (
-              <IosGroup>
-                {rows.map((x) => (
-                  <IosRow key={x.id} title={x.party} value={inr(x.amount)}
-                    subtitle={`${new Date(x.at).toLocaleDateString([], { day: 'numeric', month: 'short' })}${x.main ? ` · ${x.main}` : ''}${x.sub ? ` · ${x.sub}` : ''}${x.mode ? ` · ${x.mode}` : ''}`}
-                    onPress={() => { setCatDrill(null); navigation.navigate('AddTransaction', { edit: x }); }} />
-                ))}
-              </IosGroup>
-              ) : (
-              <>{rows.map((x) => (
-                <Pressable accessibilityRole="button"
-                  key={x.id}
-                  onPress={() => { setCatDrill(null); navigation.navigate('AddTransaction', { edit: x }); }}
-                  style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: K.hair, borderBottomColor: K.sep }}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ flexShrink: 1, color: K.text, fontWeight: '600' }} numberOfLines={2}>{x.party}</Text>
-                    <Small>
-                      {new Date(x.at).toLocaleDateString([], { day: 'numeric', month: 'short' })}
-                      {x.main ? ` · ${x.main}` : ''}{x.sub ? ` · ${x.sub}` : ''}{x.mode ? ` · ${x.mode}` : ''}
-                    </Small>
-                  </View>
-                  <Text style={{ color: K.text, fontWeight: '700' }}>{inr(x.amount)}</Text>
-                </Pressable>
-              ))}</>
-              )}
-            </View>
-          );
-        })()}
+        {!!catDrill && (
+          <View>
+            <KitChipRow style={{ marginBottom: 6 }}>{catDrill !== 'Uncategorised' && <KitChip tone="blue" label="Open in Transactions" onPress={() => { const c = catDrill; setCatDrill(null); openCategory(c); }} />}</KitChipRow>
+            <CategoryDetailBody txns={txns} category={catDrill} mk={mk} accounts={data.expenses.accounts} onOpen={(x) => { setCatDrill(null); navigation.navigate('AddTransaction', { edit: x }); }} />
+          </View>
+        )}
       </Sheet>
+      <MonthDetailSheet visible={monthDetailOpen} onClose={() => setMonthDetailOpen(false)} txns={txns} mk={mk} title={`${periodLabel(mk)} in detail`}
+        onOpenCategory={(c) => { setMonthDetailOpen(false); setTimeout(() => setCatDrill(c), 250); }} onOpenEntry={(x) => { setMonthDetailOpen(false); navigation.navigate('AddTransaction', { edit: x }); }} />
+      <PayDetailSheet visible={payDetailOpen} onClose={() => setPayDetailOpen(false)} data={data} onOpenLoans={() => { setPayDetailOpen(false); setTimeout(() => setLoansOpen(true), 250); }} />
 
       {/* Trend-by-month drill-down: month -> main category -> category -> sub-category -> tag. */}
       <Sheet visible={!!drill} onClose={() => setDrill(null)} title={drillView ? drillView.crumbs.join(' › ') : ''} full>
