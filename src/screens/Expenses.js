@@ -2287,7 +2287,7 @@ export default function Expenses({ navigation, route }) {
           </View>
         )}
         <AppUpdate />
-        <IosGroup title="Sample data" footer={hasSampleData(data) ? 'Sample entries, accounts and budget are on. Removing them never touches your own entries.' : 'Fills this month with example entries, three accounts and a budget so you can see every screen.'}>
+        <IosGroup title="Sample data" footer={hasSampleData(data) ? 'Sample entries, accounts and budget are on. Removing them never touches your own entries.' : 'Fills this month and the 24 months before it (three years) with example entries, a budget for each month and three accounts, so you can see every screen. 640 entries.'}>
           <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
             <KitChipRow wrap>
               {hasSampleData(data)
