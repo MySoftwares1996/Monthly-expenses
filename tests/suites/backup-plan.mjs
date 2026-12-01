@@ -54,5 +54,5 @@ export async function runExtra({ ck, section }) {
   section('Google setup guidance');
   ck('Google refusing the app shows the setup steps', needsGoogleSetup('Google Drive was not connected.') && needsGoogleSetup('Google Drive is not set up for this app yet. Please tell the app owner.'));
   ck('no internet or a full Drive does not', !needsGoogleSetup('No internet connection. The backup is made when the phone is online.') && !needsGoogleSetup('Your Google Drive is full. Free some space in Google Drive, then back up again.'));
-  ck('five steps and the package name', SETUP_STEPS.length === 5 && SETUP_PACKAGE === 'com.monthlyexpenses.app' && SETUP_STEPS.some((x) => x.includes(SETUP_PACKAGE)));
+  ck('five steps, with the package name and the fingerprint in them', SETUP_STEPS.length === 5 && SETUP_PACKAGE === 'com.monthlyexpenses.app' && SETUP_STEPS.some((x) => x.includes(SETUP_PACKAGE) && /SHA-1 certificate fingerprint: ([0-9A-F]{2}:){19}[0-9A-F]{2}/.test(x)));
 }

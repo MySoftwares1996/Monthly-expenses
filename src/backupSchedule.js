@@ -114,11 +114,13 @@ export function checkIntegrity(backup) {
 
 /** What the person is told when Google's permission screen did not finish: what has to exist on Google's side for this app to be allowed in. */
 export const SETUP_PACKAGE = 'com.monthlyexpenses.app';
+/** The public SHA-1 fingerprint of the key this app's APK is signed with (shown by the "Show signing fingerprint" workflow). */
+export const SETUP_SHA1 = '2B:D6:76:29:C6:DD:45:B5:10:6D:46:F3:19:D8:65:74:90:73:35:8D';
 export const SETUP_STEPS = [
   'Open console.cloud.google.com and create a project (any name).',
   'Enable the Google Drive API for it (APIs & Services > Library).',
   'OAuth consent screen: choose External, fill the app name and your email, and add your own Gmail as a test user.',
-  `Credentials > Create credentials > OAuth client ID > Android. Package name: ${SETUP_PACKAGE}. SHA-1: the signing key of this APK (expo.dev > your project > Credentials > Android).`,
+  `Credentials > Create credentials > OAuth client ID > Android. Package name: ${SETUP_PACKAGE}. SHA-1 certificate fingerprint: ${SETUP_SHA1}.`,
   'Wait a few minutes, then tap Connect Google Drive again.',
 ];
 /** Whether an error looks like Google not knowing this app (so the setup steps are shown), as opposed to no internet or a full Drive. */

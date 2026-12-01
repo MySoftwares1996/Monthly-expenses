@@ -15,7 +15,7 @@ import { tr, trf } from './i18n';
 import { loadPlan, savePlan, backUpNow } from './autoBackup';
 import { googleAvailable, connectGoogle, disconnectGoogle, listGoogleBackups, downloadGoogleBackup } from './googleBackup';
 import { recentBackups, backupWhen, sizeText, googleWords } from './googleBackupCore';
-import { KEEP_CHOICES, EVERY_CHOICES, TIME_CHOICES, planWords, countsOf, needsGoogleSetup, SETUP_STEPS, SETUP_PACKAGE } from './backupSchedule';
+import { KEEP_CHOICES, EVERY_CHOICES, TIME_CHOICES, planWords, countsOf, needsGoogleSetup, SETUP_STEPS, SETUP_PACKAGE, SETUP_SHA1 } from './backupSchedule';
 
 const clockLabel = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); const d = new Date(2000, 0, 1, h, m); return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\bam\b/i, 'am').replace(/\bpm\b/i, 'pm'); };
 
@@ -39,6 +39,7 @@ function SetupCard({ detail }) {
         </View>
       ))}
       <Text selectable style={{ color: k.secondary, fontSize: t.fs(11.5), marginTop: 4 }}>{`${tr('Package name')}: ${SETUP_PACKAGE}`}</Text>
+      <Text selectable style={{ color: k.secondary, fontSize: t.fs(11.5), marginTop: 2 }}>{`SHA-1: ${SETUP_SHA1}`}</Text>
       {!!detail && <Text style={{ color: k.red, fontSize: t.fs(11.5), marginTop: 6 }}>{detail}</Text>}
     </View>
   );
