@@ -59,5 +59,9 @@ export async function runExtra({ ck, section }) {
   ck('a Google Drive folder is named as such', folderNameOf('content://com.google.android.apps.docs.storage/tree/acc%3D1%3Bdoc%3Dencoded%3DIlxyz') === 'Google Drive folder');
   ck('a phone folder shows its own name', folderNameOf('content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FBackups') === 'Backups');
   ck('an unreadable address gets a plain word', folderNameOf('content://x/tree/acc%3D1%3Bdoc%3Dq') === 'Chosen folder' && folderNameOf('') === 'Chosen folder');
+  const { isDriveFolder } = await import('../../src/backupSchedule.js');
+  ck('a Drive folder is recognised', isDriveFolder('content://com.google.android.apps.docs.storage/tree/acc%3D1') && isDriveFolder('content://com.google.android.apps.docs.storage.legacy/tree/x'));
+  ck('a phone folder is not', !isDriveFolder('content://com.android.externalstorage.documents/tree/primary%3ABackups') && !isDriveFolder(''));
   ck('the refusal says what to do', /pick a folder on this phone/.test(folderRefusal('content://com.google.android.apps.docs.storage/tree/a', 'rejected')) && /Google Drive does not/.test(folderRefusal('content://com.google.android.apps.docs.storage/tree/a')));
 }
+

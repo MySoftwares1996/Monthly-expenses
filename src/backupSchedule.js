@@ -130,6 +130,10 @@ export function folderNameOf(uri) {
   return last && !/[=;]/.test(last) ? last : 'Chosen folder';
 }
 
+/** Whether a picked folder lives in Google Drive's folder provider, which does not let apps add files (the app's own Google Drive backup is the way into Drive). */
+export const isDriveFolder = (uri) => /^content:\/\/com\.google\.android\.apps\.docs/i.test(String(uri || ''));
+export const DRIVE_FOLDER_NOTE = 'A Google Drive folder cannot be used for the folder backup: Android does not let apps add files there. Pick a folder on this phone. For Google Drive itself, use the Google Drive switch below.';
+
 /** What to tell when Android refuses to create the file. */
 export const folderRefusal = (uri, detail) => {
   const where = /com\.google\.android\.apps\.docs/i.test(String(uri || '')) ? 'Google Drive does not let apps add files to this folder' : 'Android would not let the app add a file to this folder';

@@ -11,7 +11,7 @@ import * as BackgroundFetch from 'expo-background-fetch';
 import { quiet } from './errorLog';
 import { buildFullBackup } from './backup';
 import { autoBackupName, namesToRemove, isAutoBackupName } from './autoBackupCore';
-import { normalisePlan, planDue, fullSections, withIntegrity, countsOf, DEFAULT_PLAN, fileAttempts, folderNameOf, folderRefusal } from './backupSchedule';
+import { normalisePlan, planDue, fullSections, withIntegrity, countsOf, DEFAULT_PLAN, fileAttempts, folderNameOf, folderRefusal, isDriveFolder, DRIVE_FOLDER_NOTE } from './backupSchedule';
 import { loadAll, assemble } from './storeCore';
 import { peekDeliveryAnswers } from './deliveryAnswers';
 
@@ -68,6 +68,7 @@ async function createInFolder(folderUri, name, text) {
 export async function pickFolder() {
   const res = await SAF.requestDirectoryPermissionsAsync();
   if (!res.granted) return null;
+  if (isDriveFolder(res.directoryUri)) throw new Error(DRIVE_FOLDER_NOTE);     // never saved: it could not be written to
   return { folderUri: res.directoryUri, folderName: folderLabel(res.directoryUri) };
 }
 
