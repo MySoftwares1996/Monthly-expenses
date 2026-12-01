@@ -11,7 +11,7 @@ import * as BackgroundFetch from 'expo-background-fetch';
 import { quiet } from './errorLog';
 import { buildFullBackup } from './backup';
 import { autoBackupName, namesToRemove, isAutoBackupName } from './autoBackupCore';
-import { normalisePlan, planDue, fullSections, withIntegrity, countsOf, DEFAULT_PLAN } from './backupSchedule';
+import { normalisePlan, planDue, fullSections, withIntegrity, countsOf, DEFAULT_PLAN, fileAttempts, folderNameOf, folderRefusal } from './backupSchedule';
 import { loadAll, assemble } from './storeCore';
 import { peekDeliveryAnswers } from './deliveryAnswers';
 
@@ -45,7 +45,24 @@ const nameOfUri = (uri) => { try { return decodeURIComponent(String(uri)).split(
 const withJson = (n) => (/\.json$/i.test(n) ? n : `${n}.json`);
 
 /** The folder's name for the screen, from its address. */
-export const folderLabel = (uri) => { try { const d = decodeURIComponent(String(uri)); return d.split('/').pop().split(':').pop() || 'Folder'; } catch { return 'Folder'; } };
+export const folderLabel = folderNameOf;
+
+/** Creates the file and writes it, trying the ways providers accept in turn; throws one readable reason when none works. */
+async function createInFolder(folderUri, name, text) {
+  let lastErr = null;
+  for (const a of fileAttempts(name)) {
+    let uri = null;
+    try {
+      uri = await SAF.createFileAsync(folderUri, a.name, a.mime);
+      await SAF.writeAsStringAsync(uri, text, { encoding: 'utf8' });
+      return uri;
+    } catch (e) {
+      lastErr = e;
+      if (uri) await SAF.deleteAsync(uri, { idempotent: true }).catch(() => {});
+    }
+  }
+  throw new Error(folderRefusal(folderUri, lastErr && lastErr.message));
+}
 
 /** Asks Android for a folder; returns { folderUri, folderName } or null when cancelled. */
 export async function pickFolder() {
@@ -61,8 +78,7 @@ export async function pickFolder() {
 export async function writeBackupToFolder(folderUri, db, keep) {
   const { text, integrity } = await buildBackupText(db);
   const name = autoBackupName(new Date());
-  const uri = await SAF.createFileAsync(folderUri, name.replace(/\.json$/, ''), 'application/json');
-  await SAF.writeAsStringAsync(uri, text, { encoding: 'utf8' });
+  const uri = await createInFolder(folderUri, name, text);
   const back = await SAF.readAsStringAsync(uri, { encoding: 'utf8' });
   let ok = back.length === text.length;
   if (ok) { try { const c = countsOf(JSON.parse(back).data); ok = Object.keys(integrity).every((k) => c[k] === integrity[k]); } catch { ok = false; } }
@@ -89,7 +105,7 @@ export async function backUpNow(db) {
     await savePlan({ lastOkAt: at, lastTryAt: at, last: { ok: true, at, name: r.name, bytes: r.bytes, error: '' } });
     return r;
   } catch (e) {
-    const msg = /permission|denied|not found|no such/i.test(String(e?.message)) ? 'The backup folder is no longer available. Choose it again.' : String(e?.message || e);
+    const msg = /^Android would not|^Google Drive does not/.test(String(e?.message)) ? String(e.message) : /permission|denied|not found|no such/i.test(String(e?.message)) ? 'The backup folder is no longer available. Choose it again.' : String(e?.message || e);
     await savePlan({ lastTryAt: at, last: { ok: false, at, name: '', bytes: 0, error: msg } });
     return { ok: false, error: msg };
   } finally { running = false; }
@@ -107,8 +123,7 @@ export async function saveCopyToFolder(db) {
   const f = await pickFolder();
   if (!f) return null;
   const { text } = await buildBackupText(db);
-  const uri = await SAF.createFileAsync(f.folderUri, autoBackupName(new Date()).replace(/^monthly-expenses-auto-/, 'monthly-expenses-copy-').replace(/\.json$/, ''), 'application/json');
-  await SAF.writeAsStringAsync(uri, text, { encoding: 'utf8' });
+  const uri = await createInFolder(f.folderUri, autoBackupName(new Date()).replace(/^monthly-expenses-auto-/, 'monthly-expenses-copy-'), text);
   return { name: nameOfUri(uri), folder: f.folderName };
 }
 export async function shareBackup(db) {

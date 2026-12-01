@@ -110,3 +110,25 @@ export function checkIntegrity(backup) {
   }
   return { ok: true, problem: '' };
 }
+
+/** The ways to ask Android for a new backup file in the chosen folder, in order: providers differ in what they accept (a name with or without .json, a type). */
+export const fileAttempts = (base) => {
+  const b = String(base || '').replace(/\.json$/i, '');
+  return [{ name: b, mime: 'application/json' }, { name: `${b}.json`, mime: 'application/json' }, { name: `${b}.json`, mime: 'application/octet-stream' }];
+};
+
+/** A readable name for a folder address: its own name on the phone's storage, "Google Drive" for a Drive folder, else a plain word. */
+export function folderNameOf(uri) {
+  const raw = String(uri || '');
+  let d = raw; try { d = decodeURIComponent(raw); } catch { d = raw; }
+  if (/com\.google\.android\.apps\.docs/i.test(raw)) return 'Google Drive folder';
+  const tree = /\/tree\/(.+)$/.exec(d);
+  const last = tree ? tree[1].split('/').pop().split(':').pop() : '';
+  return last && !/[=;]/.test(last) ? last : 'Chosen folder';
+}
+
+/** What to tell when Android refuses to create the file. */
+export const folderRefusal = (uri, detail) => {
+  const where = /com\.google\.android\.apps\.docs/i.test(String(uri || '')) ? 'Google Drive does not let apps add files to this folder' : 'Android would not let the app add a file to this folder';
+  return `${where}. Choose Change and pick a folder on this phone (for example Documents > Backups), then try again.${detail ? ` (${String(detail).slice(0, 160)})` : ''}`;
+};

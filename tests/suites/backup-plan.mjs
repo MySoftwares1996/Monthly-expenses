@@ -46,3 +46,13 @@ export async function run({ ck: rawCk, section }) {
   const merged = restoreBackup(back, file, 'merge');
   ck(merged.expenses.txns.length === back.expenses.txns.length, 'restoring the same file again adds nothing twice');
 }
+
+export async function runExtra({ ck, section }) {
+  const { fileAttempts, folderNameOf, folderRefusal } = await import('../../src/backupSchedule.js');
+  section('Folder names and file attempts');
+  ck('three attempts, the last without a type that appends an extension', fileAttempts('a-b.json').length === 3 && fileAttempts('a-b.json')[0].name === 'a-b' && fileAttempts('a-b')[1].name === 'a-b.json' && fileAttempts('x')[2].mime === 'application/octet-stream');
+  ck('a Google Drive folder is named as such', folderNameOf('content://com.google.android.apps.docs.storage/tree/acc%3D1%3Bdoc%3Dencoded%3DIlxyz') === 'Google Drive folder');
+  ck('a phone folder shows its own name', folderNameOf('content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FBackups') === 'Backups');
+  ck('an unreadable address gets a plain word', folderNameOf('content://x/tree/acc%3D1%3Bdoc%3Dq') === 'Chosen folder' && folderNameOf('') === 'Chosen folder');
+  ck('the refusal says what to do', /pick a folder on this phone/.test(folderRefusal('content://com.google.android.apps.docs.storage/tree/a', 'rejected')) && /Google Drive does not/.test(folderRefusal('content://com.google.android.apps.docs.storage/tree/a')));
+}
