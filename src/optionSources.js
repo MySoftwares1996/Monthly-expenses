@@ -18,6 +18,7 @@ import { withIcon } from './categoryIcons';
  * Pure functions only - no React - so this is tested directly.
  */
 
+import { forget as forgetInTree } from './categoryTree';
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const same = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
 
@@ -59,7 +60,7 @@ export const isRetired = (ex, key, value) => !!value && ((ex && ex.retired && ex
 const retire = (db, key, values) => ({ ...db, expenses: { ...(db.expenses || {}), retired: { ...((db.expenses || {}).retired || {}), [key]: union(((db.expenses || {}).retired || {})[key], values) } } });
 const unretire = (db, key, value) => ({ ...db, expenses: { ...(db.expenses || {}), retired: { ...((db.expenses || {}).retired || {}), [key]: (((db.expenses || {}).retired || {})[key] || []).filter((x) => !same(x, value)) } } });
 
-function listSource({ id, title, path, usage = () => 0, defaults = [], icons = false, alsoPath = null, retireKey = null }) {
+function listSource({ id, title, path, usage = () => 0, defaults = [], icons = false, alsoPath = null, retireKey = null, treeKind = null }) {
   return {
     id,
     title,
@@ -84,7 +85,8 @@ function listSource({ id, title, path, usage = () => 0, defaults = [], icons = f
     remove(db, value) {
       const list = getIn(db, path) || defaults;
       const next = setIn(db, path, list.filter((x) => !same(x, value)));
-      return { db: retireKey && usage(db, value) > 0 ? retire(next, retireKey, [value]) : next };
+      const out = retireKey && usage(db, value) > 0 ? retire(next, retireKey, [value]) : next;
+      return { db: treeKind ? { ...out, expenses: { ...out.expenses, catTree: forgetInTree(out.expenses, treeKind, value) } } : out };
     },
     usage,
   };
@@ -133,7 +135,7 @@ function applyCardFields(next, patch) {
 
 export const SOURCES = {
   mainCategory: listSource({
-    id: 'mainCategory', title: 'Main category', path: ['expenses', 'mainCategories'], icons: true, retireKey: 'mainCategories',
+    id: 'mainCategory', title: 'Main category', path: ['expenses', 'mainCategories'], icons: true, retireKey: 'mainCategories', treeKind: 'main',
     usage: (db, v) => txns(db).filter((x) => same(x.main, v)).length,
   }),
   // A combined, read-only-ish view of every category (spend + income) for
@@ -145,7 +147,7 @@ export const SOURCES = {
   // Spend and income each pick from their own list, so a Spend never offers
   // an income-only category (Salary, Interest...) and vice versa.
   spendCategory: listSource({
-    id: 'spendCategory', title: 'Category', path: ['expenses', 'spendCategories'], icons: true, alsoPath: ['expenses', 'categories'], retireKey: 'spendCategories',
+    id: 'spendCategory', title: 'Category', path: ['expenses', 'spendCategories'], icons: true, alsoPath: ['expenses', 'categories'], retireKey: 'spendCategories', treeKind: 'category',
     usage: (db, v) => txns(db).filter((x) => x.type === 'spend' && same(x.category, v)).length,
   }),
   incomeCategory: listSource({
@@ -153,7 +155,7 @@ export const SOURCES = {
     usage: (db, v) => txns(db).filter((x) => x.type === 'income' && same(x.category, v)).length,
   }),
   subCategoryList: listSource({
-    id: 'subCategory', title: 'Sub-category', path: ['expenses', 'subCategoryList'], icons: true, retireKey: 'subCategoryList',
+    id: 'subCategory', title: 'Sub-category', path: ['expenses', 'subCategoryList'], icons: true, retireKey: 'subCategoryList', treeKind: 'sub',
     usage: (db, v) => txns(db).filter((x) => same(x.sub, v)).length,
   }),
   tag: listSource({

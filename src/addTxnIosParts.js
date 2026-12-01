@@ -14,6 +14,8 @@ import { Sheet } from './ui';
 import { IosGroup, IosRow, IosSegmented, IosButton } from './iosKit';
 import { UiGlyph } from './uiIcons';
 import { ChipPop } from './ExpensesMotion';
+import ParentAsk from './ParentAsk';
+import { filterMains, filterSubs, setMainParent, setSubParents } from './categoryTree';
 
 const ACCOUNT_KINDS = ['bank', 'credit card', 'cash', 'wallet'];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -81,7 +83,7 @@ export function InlineInput({ value, onChangeText, placeholder, label, ...rest }
  * A row that shows the chosen value at the right with a chevron and opens the list of a source (optionSources.js) in a sheet:
  * search, add a new name, tick to choose, Edit to delete. The same lists and rules as the OptionPicker, drawn as iOS rows.
  */
-export function IosPickRow({ title, source, value, onChange, multi = false, placeholder = 'Choose', subtitle, subtitleColor, chip = false }) {
+export function IosPickRow({ title, source, value, onChange, multi = false, placeholder = 'Choose', subtitle, subtitleColor, chip = false, parents = null, ctx = null }) {
   const t = useTheme();
   const k = t.iosTok;
   const { data, update } = useStore();
@@ -90,7 +92,14 @@ export function IosPickRow({ title, source, value, onChange, multi = false, plac
   const [kind, setKind] = React.useState('bank');
   const [editing, setEditing] = React.useState(false);
 
-  const options = React.useMemo(() => (source ? source.read(data) : []), [source, data]);
+  // `parents` ('main' | 'sub'): a new name asks which category / main category it belongs to (src/ParentAsk.js), and the list offers what fits `ctx` ({ category, main }).
+  const [ask, setAsk] = React.useState(null);
+  const options = React.useMemo(() => {
+    const all = source ? source.read(data) : [];
+    if (parents === 'main' && ctx) return filterMains(data.expenses, all, ctx.category);
+    if (parents === 'sub' && ctx) return filterSubs(data.expenses, all, ctx);
+    return all;
+  }, [source, data, parents, ctx && ctx.category, ctx && ctx.main]); // eslint-disable-line react-hooks/exhaustive-deps
   const selected = multi ? (Array.isArray(value) ? value : []) : value;
   const labelOf = (v) => options.find((o) => o.value === v)?.label ?? v;
   const q = query.trim().toLowerCase();
@@ -104,14 +113,20 @@ export function IosPickRow({ title, source, value, onChange, multi = false, plac
     if (multi) onChange?.(selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v]);
     else { onChange?.(v); close(); }
   };
-  const create = () => {
+  const create = (parentsGiven) => {
     const name = query.trim();
     const extra = source.id === 'account' ? { kind } : {};
     const probe = source.add(data, name, extra);
     if (probe.error) { alertTr('Cannot add', probe.error); return; }
+    if (parents && !probe.existed && !parentsGiven) { setAsk({ name }); return; }
     const fixed = source.id === 'account' ? { ...extra, id: probe.value } : extra;
-    update((db) => source.add(db, name, fixed).db);
+    update((db) => {
+      const added = source.add(db, name, fixed).db;
+      if (!parentsGiven || parentsGiven.skip) return added;
+      return parents === 'main' ? setMainParent(added, name, parentsGiven.category) : setSubParents(added, name, parentsGiven.main, parentsGiven.category);
+    });
     setQuery('');
+    setAsk(null);
     pick(probe.value);
   };
   const submit = () => {
@@ -162,6 +177,10 @@ export function IosPickRow({ title, source, value, onChange, multi = false, plac
         <IosRow title={title} subtitle={subtitle} subtitleColor={subtitleColor} value={shown || tr(placeholder)} onPress={() => { setEditing(false); setOpen(true); }}
           a11y={{ label: `${tr(title)}, ${shown || tr(placeholder)}` }} />
       )}
+      {!!parents && (
+        <ParentAsk visible={!!ask} kind={parents} name={ask ? ask.name : ''} ex={data.expenses} categories={data.expenses?.spendCategories || []} mains={data.expenses?.mainCategories || []} initial={ctx}
+          onSave={(p) => create(p)} onSkip={() => create({ skip: true })} onClose={() => setAsk(null)} />
+      )}
       <Sheet visible={open} onClose={close} title={title}>
         <View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
@@ -182,7 +201,7 @@ export function IosPickRow({ title, source, value, onChange, multi = false, plac
             <IosSegmented accessibilityLabel="Account kind" options={ACCOUNT_KINDS.map((x) => [x, cap(x)])} value={kind} onChange={setKind} style={{ marginBottom: 12 }} />
           )}
           <IosGroup style={{ marginBottom: 12 }}>
-            {canCreate && <IosRow key="__create" title={`+ Add "${query.trim()}"`} onPress={create} chevron={false} />}
+            {canCreate && <IosRow key="__create" title={`+ Add "${query.trim()}"`} onPress={() => create()} chevron={false} />}
             {visible.map((o) => {
               const on = multi ? selected.includes(o.value) : selected === o.value;
               return (

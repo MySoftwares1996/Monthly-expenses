@@ -7,6 +7,7 @@
  * Pure functions only, tested directly (tests/suites/expense-manage.mjs).
  */
 import { SOURCES, union } from './optionSources';
+import { renamed as renamedInTree } from './categoryTree';
 
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const same = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
@@ -105,6 +106,7 @@ export function renameItem(db, key, from, to) {
   if (ex.recurring === undefined) delete next.recurring;
   if (list.key === 'spendCategory') next.categoryBudgets = renameBudgets(ex.categoryBudgets, from, name);
   if (list.key === 'mainCategory') next.mainCategoryBudgets = renameBudgets(ex.mainCategoryBudgets, from, name);
+  if (ex.catTree && ['mainCategory', 'subCategoryList', 'spendCategory'].includes(list.key)) next.catTree = renamedInTree(ex, list.key === 'spendCategory' ? 'category' : list.key === 'mainCategory' ? 'main' : 'sub', from, name);
   return { db: { ...db, expenses: next }, changed: counted };
 }
 

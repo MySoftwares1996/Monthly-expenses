@@ -725,8 +725,8 @@ function AddTransactionForm({ navigation, route }) {
                   {!splitting && (
                     <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: k.inset, paddingVertical: 6 }}>
                       <IosPickRow chip title="Category" source={categorySource} value={category} onChange={setCategory} />
-                      {type === 'spend' && <IosPickRow chip title="Main category" source={SOURCES.mainCategory} value={main} onChange={setMain} />}
-                      {type === 'spend' && <IosPickRow chip title="Sub-category" source={SOURCES.subCategoryList} value={sub} onChange={setSub} />}
+                      {type === 'spend' && <IosPickRow chip title="Main category" source={SOURCES.mainCategory} value={main} onChange={setMain} parents="main" ctx={{ category }} />}
+                      {type === 'spend' && <IosPickRow chip title="Sub-category" source={SOURCES.subCategoryList} value={sub} onChange={setSub} parents="sub" ctx={{ category, main }} />}
                     </View>
                   )}
                   {!!limText && !splitting && <Text style={{ color: lim && lim.over ? k.red : k.secondary, fontSize: t.fs(12), paddingHorizontal: k.inset, paddingBottom: 6 }}>{limText}</Text>}
@@ -768,8 +768,8 @@ function AddTransactionForm({ navigation, route }) {
               <IosGroup key={p.key} title={`${tr('Part')} ${i + 1}`}>
                 <IosPickRow title="Category" source={categorySource} value={p.category} onChange={(v) => setPart(i, { category: v })} />
                 <IosRow title="Amount" right={<InlineInput label={tr('Amount')} keyboardType="decimal-pad" value={p.amount} onChangeText={(v) => setPart(i, { amount: v })} placeholder="0" />} />
-                <IosPickRow title="Main category" source={SOURCES.mainCategory} value={p.main} onChange={(v) => setPart(i, { main: v })} />
-                <IosPickRow title="Sub-category" source={SOURCES.subCategoryList} value={p.sub} onChange={(v) => setPart(i, { sub: v })} />
+                <IosPickRow title="Main category" source={SOURCES.mainCategory} value={p.main} onChange={(v) => setPart(i, { main: v })} parents="main" ctx={{ category: p.category }} />
+                <IosPickRow title="Sub-category" source={SOURCES.subCategoryList} value={p.sub} onChange={(v) => setPart(i, { sub: v })} parents="sub" ctx={{ category: p.category, main: p.main }} />
                 <IosPickRow title="Tags" source={SOURCES.tag} value={p.tags || []} onChange={(v) => setPart(i, { tags: v })} multi placeholder="None" />
                 {/* Each part can be on its own day, in another month too. */}
                 <View style={{ paddingHorizontal: k.inset, paddingTop: 10 }}>
