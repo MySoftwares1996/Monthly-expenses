@@ -5,6 +5,7 @@ import { useTheme } from './theme';
 import { useExpensesLook } from './expensesLook';
 import { tr } from './i18n';
 import { bankMark } from './bankMarks';
+import BankLogo from './BankLogo';
 
 export function Card({ children, style }) {
   const k = useTheme().iosTok;
@@ -82,15 +83,16 @@ export function Line({ label, value, note, colour, first, lead }) {
   );
 }
 
-/** The small mark in front of something to pay: a card or bank in its own colours, 🥛 / 🧾 for a bill, 📥 for a loan you took. */
+/** The small mark in front of something to pay: a card or bank by its drawn symbol (a card also carries the credit-card badge), 🥛 / 🧾 for a bill, 📥 for a loan you took. */
 export function DueMark({ name, kind, size = 22 }) {
   const t = useTheme();
   const k = t.iosTok;
-  const m = kind === 'card' ? bankMark(name, 'credit card') : kind === 'bill' ? bankMark(name, 'payable') : null;
-  const emoji = m && m.emoji ? m.emoji : kind === 'card' ? '💳' : kind === 'bill' ? '🧾' : '📥';
+  if (kind === 'card') return <View style={{ marginRight: 8 }}><BankLogo name={name} card size={size} /></View>;
+  const m = kind === 'bill' ? bankMark(name, 'payable') : null;
+  const emoji = m && m.emoji ? m.emoji : kind === 'bill' ? '🧾' : '📥';
   return (
-    <View style={{ width: size, height: size, borderRadius: 6, backgroundColor: m && m.bg ? m.bg : k.fill, alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
-      {m && m.bg ? <Text numberOfLines={1} style={{ color: m.fg, fontSize: t.fs(m.text.length > 4 ? 6.5 : m.text.length > 3 ? 7.5 : 8.5), fontWeight: '800' }}>{m.text}</Text> : <Text style={{ fontSize: t.fs(size * 0.55) }}>{emoji}</Text>}
+    <View style={{ width: size, height: size, borderRadius: 6, backgroundColor: k.fill, alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
+      <Text style={{ fontSize: t.fs(size * 0.55) }}>{emoji}</Text>
     </View>
   );
 }

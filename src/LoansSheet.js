@@ -10,6 +10,7 @@ import { View, Text, Pressable, Share } from 'react-native';
 import { Sheet, Field, DateTimeField } from './ui';
 import { UiGlyph } from './uiIcons';
 import { bankMark } from './bankMarks';
+import BankLogo from './BankLogo';
 import { IconPop } from './ExpensesMotion';
 import { IosButton } from './iosKit';
 import { Chip, ChipRow } from './kit/Chip';
@@ -33,14 +34,13 @@ const Row = ({ r, first, onOpen, onPay, index = 0 }) => {
   const w = rowWords(r);
   const lent = r.dir !== 'borrowed' && r.kind !== 'card';
   const press = r.kind === 'loan' && onOpen ? () => onOpen(r.id) : undefined;
-  const mark = r.kind === 'card' ? bankMark(r.person, 'credit card') : null;
   return (
     <Pressable accessibilityRole={press ? 'button' : 'text'} accessibilityLabel={`${r.person}, ${w.top}${w.bottom ? `, ${w.bottom}` : ''}, ${inr(r.amount)}`} onPress={press}
       style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 6 }}>
       {!first && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 38, right: 0, height: 1, backgroundColor: k.sep }} />}
-      <IconPop enter={index} style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: mark && mark.bg ? mark.bg : k.fill, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-        {mark && mark.bg ? <Text numberOfLines={1} style={{ color: mark.fg, fontSize: t.fs(mark.text.length > 4 ? 7.5 : mark.text.length > 3 ? 8.5 : 9.5), fontWeight: '800' }}>{mark.text}</Text>
-          : <Text style={{ fontSize: t.fs(15) }}>{r.kind === 'card' ? '💳' : r.kind === 'shared' ? '🧾' : lent ? '📤' : '📥'}</Text>}
+      <IconPop enter={index} style={{ marginRight: 10 }}>
+        {r.kind === 'card' ? <BankLogo name={r.person} card size={28} />
+          : <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: k.fill, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: t.fs(15) }}>{r.kind === 'shared' ? '🧾' : lent ? '📤' : '📥'}</Text></View>}
       </IconPop>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ color: k.label, fontSize: t.fs(14), fontWeight: '700' }}>{r.person}</Text>

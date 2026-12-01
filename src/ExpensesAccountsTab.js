@@ -11,6 +11,7 @@ import { inr } from './store';
 import { useExpensesLook } from './expensesLook';
 import { initialOf } from './expensesHomeCore';
 import { bankMark } from './bankMarks';
+import BankLogo from './BankLogo';
 import { StaggerItem } from './kit';
 import { Chip } from './kit/Chip';
 import { useIntroOnce, CountText } from './HomeMotion';
@@ -32,9 +33,13 @@ export function AccountCard({ name, kindLabel, spent, balance, updated, tint, is
       {index > 0 && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 38, right: 0, height: 1, backgroundColor: L.hair }} />}
       <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${kindLabel}. ${tr('Spent this month')} ${inr(spent)}. ${tr('Balance')} ${inr(balance)}`} onPress={onPress}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}>
-        <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: mark.bg || panel, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-          {mark.emoji ? <Text style={{ fontSize: t.fs(15) }}>{mark.emoji}</Text> : <Text numberOfLines={1} style={{ color: mark.fg || L.ink, fontSize: t.fs(mark.bg ? (mark.text.length > 4 ? 7.5 : mark.text.length > 3 ? 8.5 : 9.5) : 13), fontWeight: '800' }}>{mark.text || initialOf(name)}</Text>}
-        </View>
+        {mark.logo || mark.emoji || card ? (
+          <View style={{ marginRight: 10 }}><BankLogo name={name} kind={isCash ? 'cash' : kindLabel} card={!!card} size={28} /></View>
+        ) : (
+          <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: panel, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+            <Text style={{ color: L.ink, fontSize: t.fs(13), fontWeight: '800' }}>{mark.text || initialOf(name)}</Text>
+          </View>
+        )}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={1} style={{ color: L.ink, fontSize: t.fs(14), fontWeight: '700' }}>{name}</Text>
           <CountText play={intro} text={`${tr('Spent')} ${inr(spent)} · ${kindLabel}`} numberOfLines={1} style={{ color: L.secondary, fontSize: t.fs(11.5), marginTop: 1 }} />
