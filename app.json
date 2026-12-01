@@ -2,7 +2,7 @@
   "expo": {
     "name": "Monthly Expenses",
     "slug": "monthly-expenses",
-    "version": "1.0.24",
+    "version": "1.0.25",
     "orientation": "portrait",
     "scheme": "monthlyexpenses",
     "userInterfaceStyle": "automatic",
