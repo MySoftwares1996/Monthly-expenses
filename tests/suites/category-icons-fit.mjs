@@ -23,3 +23,15 @@ export async function run({ ck: rawCk, section }) {
   ck(withIcon('🥛 Milk') === '🥛 Milk', 'a name that starts with a symbol keeps it');
   ck(iconFor('Zzz qqq') === '🏷️' && iconFor('Zzz', 'mode') === '💠', 'an unknown name gets a neutral symbol of its kind');
 }
+
+export async function runExtra({ ck, section }) {
+  const { entrySymbol } = await import('../../src/categoryIcons.js');
+  section('The row symbol is the sub-category\'s');
+  const e = (over) => ({ type: 'spend', category: 'House Expenses', ...over });
+  ck('sub-category first', entrySymbol(e({ sub: 'Bike Expenses' })) === '🏍️');
+  ck('then the category', entrySymbol(e({ sub: undefined, category: 'Bills' })) === '🧾');
+  ck('an unrecognised sub-category gives way to the category', entrySymbol(e({ sub: 'Shyaayan', category: 'Fuel' })) === '⛽');
+  ck('a transfer keeps its arrow', entrySymbol({ type: 'transfer', category: 'Transfer' }) === '');
+  ck('nothing to go on keeps the arrow', entrySymbol({ type: 'spend' }) === '');
+  ck('income uses its category', entrySymbol({ type: 'income', category: 'Salary' }) === '💼');
+}

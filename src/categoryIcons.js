@@ -193,3 +193,16 @@ export const plainName = (name = '') => {
   const e = leadingEmoji(s);
   return e ? s.trim().slice(e.length).trim() || s : s;
 };
+
+/**
+ * The symbol for a transaction row, where the arrow used to be: the sub-category's, else the category's (a sub-category the app has no
+ * fitting symbol for, 🏷️, gives way to the category's). '' for a transfer or an entry with neither, which keeps its arrow.
+ */
+export function entrySymbol(x) {
+  if (!x || x.type === 'transfer') return '';
+  const sub = x.sub ? iconFor(x.sub) : '';
+  const cat = x.category && x.category !== 'Transfer' ? iconFor(x.category) : '';
+  if (sub && sub !== '🏷️') return sub;
+  if (cat && cat !== '🏷️') return cat;
+  return sub || cat || '';
+}
