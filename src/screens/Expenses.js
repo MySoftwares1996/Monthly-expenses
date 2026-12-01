@@ -997,9 +997,9 @@ export default function Expenses({ navigation, route }) {
   const saveBackupFile = async () => {
     try { await saveJsonBackup(data); } catch (e) { alertTr('Backup failed', e.message); }
   };
-  const restoreBackupFile = async () => {
+  const restoreBackupFile = async (given) => {
     try {
-      const text = await pickJsonBackupText();
+      const text = typeof given === 'string' ? given : await pickJsonBackupText();
       if (text == null) return;
       const parsed = parseBackupText(text);
       if (parsed.error) return alertTr('Cannot restore', parsed.error);
@@ -2343,7 +2343,7 @@ export default function Expenses({ navigation, route }) {
         />
       </Sheet>
 
-      <BackupSheet visible={backupOpen} onClose={() => setBackupOpen(false)} data={data} onRestore={() => { setBackupOpen(false); setTimeout(restoreBackupFile, 300); }} />
+      <BackupSheet visible={backupOpen} onClose={() => setBackupOpen(false)} data={data} onRestore={() => { setBackupOpen(false); setTimeout(restoreBackupFile, 300); }} onRestoreText={(text) => restoreBackupFile(text)} />
       <DuplicatesSheet visible={dupOpen} onClose={() => setDupOpen(false)} data={data} update={update} />
       <LoansSheet visible={loansOpen} onClose={() => setLoansOpen(false)} data={data} update={update} />
       <DeliveriesSheet visible={milkOpen} onClose={() => setMilkOpen(false)} data={data} update={update} />

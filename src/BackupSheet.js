@@ -11,6 +11,8 @@ import { useTheme } from './theme';
 import { alertTr } from './alertTr';
 import { tr, trf } from './i18n';
 import { loadPlan, savePlan, pickFolder, backUpNow, saveCopyToFolder, shareBackup } from './autoBackup';
+import { googleAvailable, connectGoogle, disconnectGoogle, listGoogleBackups, downloadGoogleBackup } from './googleBackup';
+import { recentBackups, backupWhen, sizeText, googleWords } from './googleBackupCore';
 import { KEEP_CHOICES, EVERY_CHOICES, TIME_CHOICES, planWords, countsOf } from './backupSchedule';
 
 const clockLabel = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); const d = new Date(2000, 0, 1, h, m); return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\bam\b/i, 'am').replace(/\bpm\b/i, 'pm'); };
@@ -20,11 +22,12 @@ function Label({ children }) {
   return <Text style={{ color: t.iosTok.secondary, fontSize: t.fs(12.5), marginTop: 6, marginBottom: 2 }}>{tr(children)}</Text>;
 }
 
-export default function BackupSheet({ visible, onClose, data, onRestore }) {
+export default function BackupSheet({ visible, onClose, data, onRestore, onRestoreText }) {
   const t = useTheme();
   const k = t.iosTok;
   const [plan, setPlan] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [driveList, setDriveList] = useState(null);     // the backups in Google Drive, when the list is open
   const refresh = useCallback(() => loadPlan().then(setPlan), []);
   useEffect(() => { if (visible) refresh(); }, [visible, refresh]);
   if (!plan) return <Sheet visible={visible} onClose={onClose} title="Backup & restore" full><View /></Sheet>;
@@ -35,11 +38,23 @@ export default function BackupSheet({ visible, onClose, data, onRestore }) {
   const run = async () => {
     if (busy) return;
     setBusy(true);
-    const r = await backUpNow(data);
+    const r = await backUpNow(data, { interactive: true });
     setBusy(false);
     await refresh();
-    if (r.ok) alertTr('Backed up', trf('{n} entries, {a} accounts and everything else were saved and checked: {name}', { n: r.counts.txns, a: r.counts.accounts, name: r.name }));
+    const where = [r.places.includes('phone') ? tr('the folder') : '', r.places.includes('drive') ? 'Google Drive' : ''].filter(Boolean).join(` ${tr('and')} `);
+    if (r.ok) alertTr('Backed up', `${trf('{n} entries, {a} accounts and everything else were saved and checked', { n: r.counts.txns, a: r.counts.accounts })}: ${where}.${r.error ? `\n\n${r.error}` : ''}`);
     else alertTr('Backup failed', r.error);
+  };
+  const toggleDrive = async (on) => {
+    try {
+      if (on) { await connectGoogle(); await set({ driveOn: true }); } else { await disconnectGoogle(); await set({ driveOn: false }); }
+    } catch (e) { alertTr('Google Drive', googleWords(e)); await refresh(); }
+  };
+  const openDriveList = async () => {
+    try { setDriveList(recentBackups(await listGoogleBackups(true), 5)); } catch (e) { alertTr('Google Drive', googleWords(e)); }
+  };
+  const restoreFromDrive = async (f) => {
+    try { const text = await downloadGoogleBackup({ id: f.id, size: f.size }, true); setDriveList(null); onClose(); setTimeout(() => onRestoreText && onRestoreText(text), 300); } catch (e) { alertTr('Google Drive', googleWords(e)); }
   };
   const copy = async () => { try { const r = await saveCopyToFolder(data); if (r) alertTr('Saved', trf('{name} is in {folder}.', { name: r.name, folder: r.folder })); } catch (e) { alertTr('Cannot save', e.message); } };
   const share = async () => { try { await shareBackup(data); } catch (e) { alertTr('Cannot share', e.message); } };
@@ -49,6 +64,11 @@ export default function BackupSheet({ visible, onClose, data, onRestore }) {
         <IosGroup title="Status">
           <IosRow compact icon="🔄" title="Automatic backup" subtitle="A new backup file in the folder you choose" switchValue={plan.enabled} onSwitch={(v) => set({ enabled: v })} />
           <IosRow compact icon="📁" title="Folder" value={plan.folderName || tr('Not chosen')} right={<Chip tone="blue" label={plan.folderUri ? 'Change' : 'Choose'} onPress={chooseFolder} />} />
+        </IosGroup>
+        <IosGroup>
+          <IosRow compact icon="☁️" title="Google Drive" subtitle={googleAvailable() ? 'A hidden folder in your own Drive; only this app sees it' : 'This app version cannot use Google Drive yet'} switchValue={plan.driveOn} onSwitch={toggleDrive} disabled={!googleAvailable()} />
+          {plan.driveOn && <IosRow compact icon="📄" title="Latest in Drive" value={w.driveLatest || tr('None yet')} />}
+          {!!w.driveStatus && <IosRow compact icon="⚠️" title="Google Drive failed" subtitle={w.driveStatus} subtitleColor={k.red} />}
         </IosGroup>
         <Label>Keep last</Label>
         <ChipRow wrap style={{ marginBottom: 4 }}>{KEEP_CHOICES.map((n) => <Chip key={n} label={`${n} ${tr('backups')}`} selected={plan.keep === n} onPress={() => set({ keep: n })} />)}</ChipRow>
@@ -72,9 +92,20 @@ export default function BackupSheet({ visible, onClose, data, onRestore }) {
         </IosGroup>
         <IosGroup title="Restore">
           <IosRow compact icon="♻️" title="Restore from file…" onPress={onRestore} />
+          <IosRow compact icon="☁️" title="Restore from Google Drive…" onPress={openDriveList} disabled={!googleAvailable()} />
         </IosGroup>
         <Text style={{ color: k.secondary, fontSize: t.fs(12), lineHeight: t.fs(16), marginHorizontal: 4 }}>{tr('Tip: choose a folder that Google Drive syncs, so your data is safe if you change or lose your phone.')}</Text>
       </View>
+      <Sheet visible={!!driveList} onClose={() => setDriveList(null)} title="Backups in Google Drive">
+        <View>
+          {driveList && !driveList.length && <Text style={{ color: k.secondary, textAlign: 'center', marginVertical: 20 }}>{tr('No backups in Google Drive yet.')}</Text>}
+          {driveList && driveList.length > 0 && (
+            <IosGroup>
+              {driveList.map((f) => <IosRow key={f.id} compact icon="💾" title={backupWhen(f.at)} value={sizeText(f.size)} onPress={() => restoreFromDrive(f)} />)}
+            </IosGroup>
+          )}
+        </View>
+      </Sheet>
     </Sheet>
   );
 }

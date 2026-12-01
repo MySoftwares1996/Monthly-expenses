@@ -15,22 +15,23 @@ export const EVERY_CHOICES = [{ days: 1, label: 'Every day' }, { days: 3, label:
 export const TIME_CHOICES = ['06:00', '09:00', '12:00', '18:00', '21:00', '23:00'];
 export const RETRY_MS = 3 * 3600000;
 
-export const DEFAULT_PLAN = { enabled: true, folderUri: '', folderName: '', keep: 10, everyDays: 1, at: '18:00', lastOkAt: null, lastTryAt: null, last: null };
+export const DEFAULT_PLAN = { enabled: true, folderUri: '', folderName: '', driveOn: false, keep: 10, everyDays: 1, at: '18:00', lastOkAt: null, lastTryAt: null, last: null, lastDrive: null };
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ms = (v) => { const n = v ? new Date(v).getTime() : NaN; return Number.isFinite(n) ? n : 0; };
 
 /** A stored plan made safe: every field present, sane values only. */
+const place = (v) => (v && typeof v === 'object' ? { ok: v.ok === true, at: v.at || null, name: String(v.name || ''), bytes: Number(v.bytes) || 0, error: v.error ? String(v.error) : '' } : null);
 export function normalisePlan(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   return {
     enabled: r.enabled !== false,
-    folderUri: String(r.folderUri || ''), folderName: String(r.folderName || ''),
+    folderUri: String(r.folderUri || ''), folderName: String(r.folderName || ''), driveOn: r.driveOn === true,
     keep: KEEP_CHOICES.includes(Number(r.keep)) ? Number(r.keep) : DEFAULT_PLAN.keep,
     everyDays: EVERY_CHOICES.some((f) => f.days === Number(r.everyDays)) ? Number(r.everyDays) : 1,
     at: TIME_RE.test(String(r.at || '')) ? String(r.at) : DEFAULT_PLAN.at,
     lastOkAt: r.lastOkAt || null, lastTryAt: r.lastTryAt || null,
-    last: r.last && typeof r.last === 'object' ? { ok: r.last.ok === true, at: r.last.at || null, name: String(r.last.name || ''), bytes: Number(r.last.bytes) || 0, error: r.last.error ? String(r.last.error) : '' } : null,
+    last: place(r.last), lastDrive: place(r.lastDrive),
   };
 }
 
@@ -39,7 +40,7 @@ const atOn = (day, hhmm) => { const [h, m] = hhmm.split(':').map(Number); return
 /** When the next backup is due: the plan's time, `everyDays` after the last good one (today at that time when there is none yet). null when off or no folder. */
 export function nextBackupAt(plan, now = new Date()) {
   const p = normalisePlan(plan);
-  if (!p.enabled || !p.folderUri) return null;
+  if (!p.enabled || !(p.folderUri || p.driveOn)) return null;
   const last = ms(p.lastOkAt);
   if (!last) return atOn(now, p.at);
   const d = new Date(last);
@@ -71,10 +72,12 @@ export function planWords(plan, now = new Date()) {
   const next = nextBackupAt(p, now);
   const lastOk = ms(p.lastOkAt);
   return {
-    next: !p.enabled ? 'Off' : !p.folderUri ? 'Choose a folder first' : dayWords(next, now),
+    next: !p.enabled ? 'Off' : !(p.folderUri || p.driveOn) ? 'Choose a folder or Google Drive first' : dayWords(next, now),
     last: lastOk ? dayWords(new Date(lastOk), now) : 'Never',
     latest: p.last && p.last.ok ? p.last.name : p.lastOkAt ? '' : 'None yet',
     status: p.last && !p.last.ok ? p.last.error || 'The last backup failed' : '',
+    driveStatus: p.lastDrive && !p.lastDrive.ok ? p.lastDrive.error || 'The last Google Drive backup failed' : '',
+    driveLatest: p.lastDrive && p.lastDrive.ok ? p.lastDrive.name : '',
   };
 }
 

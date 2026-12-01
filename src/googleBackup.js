@@ -244,3 +244,34 @@ export async function downloadGoogleBackup(file, interactive = true) {
   }
   throw new Error(DOWNLOAD_CUT);
 }
+
+/**
+ * Sends one backup text (the whole-app file made by src/autoBackup.js) to the app's hidden folder in the person's Google Drive, then checks Drive
+ * holds a file of exactly that size before older copies are removed. Returns { ok, size, name }; throws with plain words.
+ */
+export async function googleUploadText(text, { interactive = false, keep } = {}) {
+  const name = googleBackupName();
+  const uri = `${FileSystem.cacheDirectory}${name}`;
+  try {
+    await changeGoogleCfg((c) => ({ ...c, lastTryAt: new Date().toISOString() }));
+    const tok = await token(interactive);
+    await FileSystem.writeAsStringAsync(uri, text, { encoding: 'utf8' });
+    const size = (await FileSystem.getInfoAsync(uri))?.size || 0;
+    const keepN = keep || keepOf(await loadGoogleCfg());
+    const removeOld = async (list) => { for (const old of list) await call(`${API}/files/${old.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${tok}` } }); };
+    try { await removeOld(makeRoomFor(await listFiles(tok), keepN)); } catch (e) { quiet('googleBackup')(e); }
+    try { await uploadFile(tok, uri, name); } catch (e) {
+      if (!isDriveFull(e)) throw e;
+      await removeOld(makeRoomHard(await listFiles(tok)));
+      await uploadFile(tok, uri, name);
+    }
+    const there = (await listFiles(tok)).find((f) => f.name === name);
+    if (!there || (Number(there.size) > 0 && Number(there.size) !== size)) throw new Error('Google Drive did not keep the whole file, so older backups were left as they are. Try again.');
+    try { for (const old of toDelete(await listFiles(tok), keepN)) await call(`${API}/files/${old.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${tok}` } }); } catch (e) { quiet('googleBackup')(e); }
+    await changeGoogleCfg((c) => ({ ...c, on: true, lastAt: new Date().toISOString(), lastSize: size, lastError: '' }));
+    return { ok: true, size, name };
+  } catch (e) {
+    await changeGoogleCfg((c) => ({ ...c, lastError: String(e?.message || e) })).catch(quiet('googleBackup'));
+    throw e;
+  } finally { FileSystem.deleteAsync(uri, { idempotent: true }).catch(quiet('googleBackup')); }
+}

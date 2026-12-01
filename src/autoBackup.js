@@ -75,8 +75,8 @@ export async function pickFolder() {
  * Writes one backup into `folderUri`, reads it back and compares it with what was meant to be written, and only then removes the older
  * automatic copies beyond `keep`. Returns { ok, name, bytes, counts } or throws with the reason (the older copies are untouched).
  */
-export async function writeBackupToFolder(folderUri, db, keep) {
-  const { text, integrity } = await buildBackupText(db);
+export async function writeBackupToFolder(folderUri, db, keep, builtText = null, builtIntegrity = null) {
+  const { text, integrity } = builtText ? { text: builtText, integrity: builtIntegrity } : await buildBackupText(db);
   const name = autoBackupName(new Date());
   const uri = await createInFolder(folderUri, name, text);
   const back = await SAF.readAsStringAsync(uri, { encoding: 'utf8' });
@@ -92,22 +92,44 @@ export async function writeBackupToFolder(folderUri, db, keep) {
   return { ok: true, name, bytes: text.length, counts: integrity };
 }
 
-/** Runs the automatic backup now (Back up now) or when due. Records the result in the plan. Returns the result. */
-export async function backUpNow(db) {
+/** Runs the backup now (Back up now) or when due: into the folder (when one is chosen) and into Google Drive (when it is on); each place is recorded on its own. */
+export async function backUpNow(db, { interactive = false } = {}) {
   if (running) return { ok: false, error: 'A backup is already running.' };
   running = true;
   const plan = await loadPlan();
   const at = new Date().toISOString();
+  const result = { ok: false, error: '', counts: null, name: '', places: [] };
   try {
-    if (!plan.folderUri) throw new Error('Choose a backup folder first.');
+    if (!plan.folderUri && !plan.driveOn) throw new Error('Choose a backup folder or switch Google Drive on first.');
     await savePlan({ lastTryAt: at });
-    const r = await writeBackupToFolder(plan.folderUri, db, plan.keep);
-    await savePlan({ lastOkAt: at, lastTryAt: at, last: { ok: true, at, name: r.name, bytes: r.bytes, error: '' } });
-    return r;
+    const { text, integrity } = await buildBackupText(db);
+    result.counts = integrity;
+    if (plan.folderUri) {
+      try {
+        const r = await writeBackupToFolder(plan.folderUri, db, plan.keep, text, integrity);
+        await savePlan({ lastOkAt: at, last: { ok: true, at, name: r.name, bytes: r.bytes, error: '' } });
+        result.ok = true; result.name = r.name; result.places.push('phone');
+      } catch (e) {
+        const msg = /^Android would not|^Google Drive does not/.test(String(e?.message)) ? String(e.message) : /permission|denied|not found|no such/i.test(String(e?.message)) ? 'The backup folder is no longer available. Choose it again.' : String(e?.message || e);
+        await savePlan({ last: { ok: false, at, name: '', bytes: 0, error: msg } });
+        result.error = msg;
+      }
+    }
+    if (plan.driveOn) {
+      try {
+        const g = await require('./googleBackup').googleUploadText(text, { interactive });
+        await savePlan({ lastOkAt: at, lastDrive: { ok: true, at, name: g.name, bytes: g.size, error: '' } });
+        result.ok = true; result.places.push('drive'); if (!result.name) result.name = g.name;
+      } catch (e) {
+        const msg = String(e?.message || e);
+        await savePlan({ lastDrive: { ok: false, at, name: '', bytes: 0, error: msg } });
+        result.error = result.error ? `${result.error} ${msg}` : msg;
+      }
+    }
+    if (result.ok) result.error = result.error && result.places.length === 1 ? result.error : '';
+    return result;
   } catch (e) {
-    const msg = /^Android would not|^Google Drive does not/.test(String(e?.message)) ? String(e.message) : /permission|denied|not found|no such/i.test(String(e?.message)) ? 'The backup folder is no longer available. Choose it again.' : String(e?.message || e);
-    await savePlan({ lastTryAt: at, last: { ok: false, at, name: '', bytes: 0, error: msg } });
-    return { ok: false, error: msg };
+    return { ...result, ok: false, error: String(e?.message || e) };
   } finally { running = false; }
 }
 
