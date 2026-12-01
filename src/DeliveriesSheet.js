@@ -20,6 +20,7 @@ import {
   PRESETS, UNITS, DAY_LETTERS, DAY_NAMES, dayKey, monthKeyOf, shiftMonth, monthLabel, monthSummary, itemLine, billText, fmtQty, money, setMark, clearMark, skipRange, plannedQty, presetItem, parseKey,
 } from './deliveryCore';
 import { addItem, updateItem, removeItem, markPaid, unmarkPaid, paymentOf, startFor, dayBefore, withOutstandingAsOf, recordPayment } from './deliveryActions';
+import { duesBreakdown } from './duesBreakdown';
 
 const toStr = (v) => (v === undefined || v === null ? '' : String(v));
 
@@ -44,6 +45,7 @@ export default function DeliveriesSheet({ visible, onClose, data, update }) {
     const a = accountSummaries(accounts, data.expenses?.txns || [], ALL_MONTHS).find((x) => x.id === DUES_ACCOUNT.id);
     return a ? Math.max(0, -a.balance) : 0;
   }, [accounts, data.expenses?.txns]);
+  const breakdown = useMemo(() => duesBreakdown(data), [data.expenses, data.deliveries]);   // eslint-disable-line react-hooks/exhaustive-deps
   const isCurrent = mk === monthKeyOf(today);
   const label = monthLabel(mk);
   const payFrom = accounts.filter((a) => a.id !== DUES_ACCOUNT.id && a.kind !== 'payable');
@@ -107,6 +109,29 @@ export default function DeliveriesSheet({ visible, onClose, data, update }) {
               <View style={{ flex: 1, paddingLeft: 10, borderLeftWidth: 1, borderLeftColor: H.hair }}><Text style={{ color: H.dim, fontSize: t.fs(10.5) }}>{tr('To pay (all months)')}</Text><Text style={{ color: owed > 0 ? H.over : H.ink, fontSize: t.fs(15), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{inr(owed)}</Text></View>
             </View>
           </View>
+          {!!breakdown && (
+            <View style={{ backgroundColor: k.group, borderRadius: k.radius, borderWidth: k.dark ? 0 : 1, borderColor: k.sep, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 8 }}>
+              <Text accessibilityRole="header" style={{ color: k.secondary, fontSize: t.fs(11), fontWeight: '700', letterSpacing: 0.7, textTransform: 'uppercase', marginBottom: 4 }}>{tr('Where the amount to pay comes from')}</Text>
+              {[
+                [tr('Carried in'), breakdown.opening ? -breakdown.opening : 0],
+                [tr('Milk & Water days'), breakdown.milk],
+                [tr('Other bills booked on this account'), breakdown.other],
+                [tr('Paid so far'), -breakdown.paid],
+              ].map(([label, v], i) => (
+                <View key={label} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, borderTopWidth: i ? 1 : 0, borderTopColor: k.sep }}>
+                  <Text style={{ color: k.label, fontSize: t.fs(13) }}>{label}</Text>
+                  <Text style={{ color: k.label, fontSize: t.fs(13), fontWeight: '700', fontVariant: ['tabular-nums'] }}>{`${v < 0 ? '−' : ''}${inr(Math.abs(v))}`}</Text>
+                </View>
+              ))}
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderTopWidth: 1, borderTopColor: k.sep }}>
+                <Text style={{ color: k.label, fontSize: t.fs(13.5), fontWeight: '800' }}>{tr('To pay')}</Text>
+                <Text style={{ color: k.label, fontSize: t.fs(13.5), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{inr(breakdown.owed)}</Text>
+              </View>
+              {breakdown.months.slice(0, 4).map((m) => (
+                <Text key={m.mk} style={{ color: k.secondary, fontSize: t.fs(11.5), marginTop: 2 }}>{`${monthLabel(m.mk)}: ${tr('days')} ${inr(m.milk)}${m.other ? ` · ${tr('other')} ${inr(m.other)}` : ''}${m.paid ? ` · ${tr('paid')} ${inr(m.paid)}` : ''}`}</Text>
+              ))}
+            </View>
+          )}
           {!!fromMonth && mk < fromMonth && <Text style={{ color: k.secondary, fontSize: t.fs(12), marginBottom: 8 }}>{trf('Before {month} Milk & Water came in from your old app as ordinary entries, so days here do not add to the bill.', { month: monthLabel(fromMonth) })}</Text>}
 
           {summary.items.map((m) => {
