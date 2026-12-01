@@ -14,7 +14,7 @@ import { inr } from './store';
 import { tr, trf } from './i18n';
 import { SOURCES, startNewCategories } from './optionSources';
 import ParentAsk from './ParentAsk';
-import { setMainParent, setSubParents } from './categoryTree';
+import { setMainParent, setSubParents, setSuperParents } from './categoryTree';
 import { accountEmoji } from './bankMarks';
 import { ALL_MONTHS, accountSummaries } from './expenseFilter';
 import BalanceSheet from './BalanceSheet';
@@ -110,13 +110,13 @@ export default function ManageTab({ data, update, onEditAccount, onOpenEntry, on
     const probe = src.add(data, addItem.name);
     if (probe.error) return alertTr('Cannot add', probe.error);
     if (probe.existed) return alertTr('Already there', trf('"{name}" is already in this list.', { name: probe.value }));
-    const kind = addItem.key === 'mainCategory' ? 'main' : addItem.key === 'subCategoryList' ? 'sub' : null;
+    const kind = addItem.key === 'mainCategory' ? 'main' : addItem.key === 'subCategoryList' ? 'sub' : addItem.key === 'superSubList' ? 'super' : null;
     const answered = !!given && typeof given === 'object' && (given.skip === true || typeof given.category === 'string');
     if (kind && !answered) { setAskParents(true); return; }
     update((db) => {
       const added = src.add(db, addItem.name).db;
       if (!kind || !answered || given.skip) return added;
-      return kind === 'main' ? setMainParent(added, addItem.name.trim(), given.category) : setSubParents(added, addItem.name.trim(), given.main, given.category);
+      return kind === 'main' ? setMainParent(added, addItem.name.trim(), given.category) : kind === 'super' ? setSuperParents(added, addItem.name.trim(), given.sub, given.main, given.category) : setSubParents(added, addItem.name.trim(), given.main, given.category);
     });
     setAskParents(false);
     setAddItem(null);
@@ -286,8 +286,8 @@ export default function ManageTab({ data, update, onEditAccount, onOpenEntry, on
         )}
       </Sheet>
 
-      {!!addItem && (addItem.key === 'mainCategory' || addItem.key === 'subCategoryList') && (
-        <ParentAsk visible={askParents} kind={addItem.key === 'mainCategory' ? 'main' : 'sub'} name={addItem.name.trim()} ex={data.expenses} categories={data.expenses?.spendCategories || []} mains={data.expenses?.mainCategories || []} initial={null}
+      {!!addItem && (addItem.key === 'mainCategory' || addItem.key === 'subCategoryList' || addItem.key === 'superSubList') && (
+        <ParentAsk visible={askParents} kind={addItem.key === 'mainCategory' ? 'main' : addItem.key === 'superSubList' ? 'super' : 'sub'} name={addItem.name.trim()} ex={data.expenses} categories={data.expenses?.spendCategories || []} mains={data.expenses?.mainCategories || []} subs={data.expenses?.subCategoryList || []} initial={null}
           onSave={(p) => saveNewItem(p)} onSkip={() => saveNewItem({ skip: true })} onClose={() => setAskParents(false)} />
       )}
       <Sheet visible={!!addItem} onClose={() => setAddItem(null)} title={addItem ? trf('Add to {list}', { list: tr(addItem.title) }) : ''}>

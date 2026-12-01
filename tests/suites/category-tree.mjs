@@ -26,3 +26,25 @@ export async function run({ ck: rawCk, section }) {
   ck(ren.main.Needs === 'House' && ren.sub.Oil.category === 'House', 'renaming a category follows through');
   ck(forget(db.expenses, 'sub', 'Oil').sub.Oil === undefined, 'a deleted sub-category is forgotten');
 }
+
+export async function runExtra({ ck: rawCk, section }) {
+  const ck = (cond, msg) => rawCk(msg, cond);
+  const T = await import('../../src/categoryTree.js');
+  const { SOURCES, normaliseOptions, startNewCategories } = await import('../../src/optionSources.js');
+  section('Super sub-categories');
+  let db = { expenses: { spendCategories: ['Home'], mainCategories: ['Needs'], subCategoryList: ['Oil'], superSubList: [], txns: [{ id: 't', type: 'spend', amount: 5, at: '2026-12-02T10:00:00.000Z', category: 'Home', main: 'Needs', sub: 'Oil', superSub: 'Sunflower', account: 'a' }] } };
+  db = normaliseOptions(db);
+  ck(db.expenses.superSubList.includes('Sunflower'), 'a super sub-category an entry uses is in the list');
+  db = T.setSuperParents(db, 'Sunflower', 'Oil', 'Needs', 'Home');
+  ck(T.superParents(db.expenses, 'sunflower').sub === 'Oil' && T.superParents(db.expenses, 'Sunflower').category === 'Home', 'it remembers sub, main and category');
+  const opts = [{ value: 'Sunflower' }, { value: 'Plain' }];
+  ck(T.filterSupers(db.expenses, opts, { sub: 'Oil' }).length === 2 && T.filterSupers(db.expenses, opts, { sub: 'Taxi' }).map((o) => o.value).join() === 'Plain', 'offered under its sub-category, and the older ones with no parent always');
+  const gone = SOURCES.subCategoryList.remove(db, 'Oil').db;
+  ck(T.superParents(gone.expenses, 'Sunflower').sub === '', 'deleting the sub-category frees its super sub-categories');
+  const rem = SOURCES.superSubList.remove(db, 'Sunflower').db;
+  ck(!rem.expenses.superSubList.includes('Sunflower') && rem.expenses.txns[0].superSub === 'Sunflower', 'a deleted one stays off the list and on its entries');
+  const fresh = startNewCategories(db).db.expenses;
+  ck(fresh.superSubList.length === 0 && normaliseOptions(startNewCategories(db).db).expenses.superSubList.length === 0, 'starting a new structure clears this list too');
+  const { entrySymbol } = await import('../../src/categoryIcons.js');
+  ck(entrySymbol({ type: 'spend', category: 'Home', sub: 'Oil', superSub: 'Taxi' }) === '🚕', 'the row symbol comes from the super sub-category first');
+}

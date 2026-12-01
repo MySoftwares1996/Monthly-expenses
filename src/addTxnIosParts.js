@@ -15,7 +15,7 @@ import { IosGroup, IosRow, IosSegmented, IosButton } from './iosKit';
 import { UiGlyph } from './uiIcons';
 import { ChipPop } from './ExpensesMotion';
 import ParentAsk from './ParentAsk';
-import { filterMains, filterSubs, setMainParent, setSubParents } from './categoryTree';
+import { filterMains, filterSubs, filterSupers, setMainParent, setSubParents, setSuperParents } from './categoryTree';
 
 const ACCOUNT_KINDS = ['bank', 'credit card', 'cash', 'wallet'];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -98,8 +98,9 @@ export function IosPickRow({ title, source, value, onChange, multi = false, plac
     const all = source ? source.read(data) : [];
     if (parents === 'main' && ctx) return filterMains(data.expenses, all, ctx.category);
     if (parents === 'sub' && ctx) return filterSubs(data.expenses, all, ctx);
+    if (parents === 'super' && ctx) return filterSupers(data.expenses, all, ctx);
     return all;
-  }, [source, data, parents, ctx && ctx.category, ctx && ctx.main]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [source, data, parents, ctx && ctx.category, ctx && ctx.main, ctx && ctx.sub]); // eslint-disable-line react-hooks/exhaustive-deps
   const selected = multi ? (Array.isArray(value) ? value : []) : value;
   const labelOf = (v) => options.find((o) => o.value === v)?.label ?? v;
   const q = query.trim().toLowerCase();
@@ -123,7 +124,7 @@ export function IosPickRow({ title, source, value, onChange, multi = false, plac
     update((db) => {
       const added = source.add(db, name, fixed).db;
       if (!parentsGiven || parentsGiven.skip) return added;
-      return parents === 'main' ? setMainParent(added, name, parentsGiven.category) : setSubParents(added, name, parentsGiven.main, parentsGiven.category);
+      return parents === 'main' ? setMainParent(added, name, parentsGiven.category) : parents === 'super' ? setSuperParents(added, name, parentsGiven.sub, parentsGiven.main, parentsGiven.category) : setSubParents(added, name, parentsGiven.main, parentsGiven.category);
     });
     setQuery('');
     setAsk(null);
@@ -178,7 +179,7 @@ export function IosPickRow({ title, source, value, onChange, multi = false, plac
           a11y={{ label: `${tr(title)}, ${shown || tr(placeholder)}` }} />
       )}
       {!!parents && (
-        <ParentAsk visible={!!ask} kind={parents} name={ask ? ask.name : ''} ex={data.expenses} categories={data.expenses?.spendCategories || []} mains={data.expenses?.mainCategories || []} initial={ctx}
+        <ParentAsk visible={!!ask} kind={parents} name={ask ? ask.name : ''} ex={data.expenses} categories={data.expenses?.spendCategories || []} mains={data.expenses?.mainCategories || []} subs={data.expenses?.subCategoryList || []} initial={ctx}
           onSave={(p) => create(p)} onSkip={() => create({ skip: true })} onClose={() => setAsk(null)} />
       )}
       <Sheet visible={open} onClose={close} title={title}>

@@ -28,6 +28,7 @@ export const MANAGE_LISTS = [
   { key: 'incomeCategory', title: 'Income categories', field: 'category', type: 'income', path: 'incomeCategories' },
   { key: 'mainCategory', title: 'Main categories', field: 'main', path: 'mainCategories' },
   { key: 'subCategoryList', title: 'Sub-categories', field: 'sub', path: 'subCategoryList' },
+  { key: 'superSubList', title: 'Super sub-categories', field: 'superSub', path: 'superSubList' },
   { key: 'paymentMode', title: 'Payment modes', field: 'mode', path: 'paymentModes' },
   { key: 'tag', title: 'Tags', field: 'tags', path: 'tags' },
 ];
@@ -106,7 +107,7 @@ export function renameItem(db, key, from, to) {
   if (ex.recurring === undefined) delete next.recurring;
   if (list.key === 'spendCategory') next.categoryBudgets = renameBudgets(ex.categoryBudgets, from, name);
   if (list.key === 'mainCategory') next.mainCategoryBudgets = renameBudgets(ex.mainCategoryBudgets, from, name);
-  if (ex.catTree && ['mainCategory', 'subCategoryList', 'spendCategory'].includes(list.key)) next.catTree = renamedInTree(ex, list.key === 'spendCategory' ? 'category' : list.key === 'mainCategory' ? 'main' : 'sub', from, name);
+  if (ex.catTree && ['mainCategory', 'subCategoryList', 'superSubList', 'spendCategory'].includes(list.key)) next.catTree = renamedInTree(ex, list.key === 'spendCategory' ? 'category' : list.key === 'mainCategory' ? 'main' : list.key === 'superSubList' ? 'super' : 'sub', from, name);
   return { db: { ...db, expenses: next }, changed: counted };
 }
 

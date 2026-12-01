@@ -124,6 +124,7 @@ function AddTransactionForm({ navigation, route }) {
   const [main, setMain] = useState(seed.main || null);
   const [category, setCategory] = useState(seed.category && seed.category !== 'Unknown' ? seed.category : null);
   const [sub, setSub] = useState(seed.sub || null);
+  const [superSub, setSuperSub] = useState(seed.superSub || null);   // the fourth level, under the sub-category
   const [tags, setTags] = useState(seed.tags || []);
   const [note, setNote] = useState(seed.note || '');         // the Notes box under Details
   const [repeats, setRepeats] = useState(seed.repeats || false);
@@ -164,7 +165,7 @@ function AddTransactionForm({ navigation, route }) {
 
   // Leaving with unsaved changes asks first (as in NoteEdit): the form as opened - or as reset by "Save + another" - is
   // kept to compare with, and saving or deleting leaves without asking.
-  const formNow = JSON.stringify([type, amount, at, party, account, toAccount, isExpense, main, category, sub, tags, repeats, splitOn, parts, peopleText, paidBy, note, groupId, splitMode, splitVals]);
+  const formNow = JSON.stringify([type, amount, at, party, account, toAccount, isExpense, main, category, sub, superSub, tags, repeats, splitOn, parts, peopleText, paidBy, note, groupId, splitMode, splitVals]);
   const first = React.useRef(formNow);
   const done = React.useRef(false);
   const [resetAt, setResetAt] = useState(0);
@@ -339,7 +340,7 @@ function AddTransactionForm({ navigation, route }) {
         isExpense: type === 'spend' ? isExpense : false,
         // Main category, sub-category, tags and "Monthly" are asked for spends only; picked before switching to
         // Income they used to be saved on the income entry too.
-        ...(type === 'spend' ? { main, sub, tags, repeats } : { main: null, sub: null, tags: [], repeats: false }),
+        ...(type === 'spend' ? { main, sub, superSub: superSub || null, tags, repeats } : { main: null, sub: null, superSub: null, tags: [], repeats: false }),
         category: category || null, note: upiPaid ? [note, PAID_BY_UPI].filter(Boolean).join(' · ') : note, attachments: keptAttachments,
         source: seedUsed ? 'manual' : (seed.source || 'manual'), needsReview: false
       };
@@ -723,11 +724,18 @@ function AddTransactionForm({ navigation, route }) {
                       placeholder={type === 'spend' ? 'Shop, person or bill' : 'Employer, friend...'} />} />
                   {dateRow}
                   {!splitting && (
+                    <>
                     <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: k.inset, paddingVertical: 6 }}>
                       <IosPickRow chip title="Category" source={categorySource} value={category} onChange={setCategory} />
                       {type === 'spend' && <IosPickRow chip title="Main category" source={SOURCES.mainCategory} value={main} onChange={setMain} parents="main" ctx={{ category }} />}
                       {type === 'spend' && <IosPickRow chip title="Sub-category" source={SOURCES.subCategoryList} value={sub} onChange={setSub} parents="sub" ctx={{ category, main }} />}
                     </View>
+                    {type === 'spend' && (
+                      <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: k.inset, paddingBottom: 6 }}>
+                        <IosPickRow chip title="Super sub-category" source={SOURCES.superSubList} value={superSub} onChange={setSuperSub} parents="super" ctx={{ category, main, sub }} />
+                      </View>
+                    )}
+                    </>
                   )}
                   {!!limText && !splitting && <Text style={{ color: lim && lim.over ? k.red : k.secondary, fontSize: t.fs(12), paddingHorizontal: k.inset, paddingBottom: 6 }}>{limText}</Text>}
                   {type === 'spend' && splitting && <IosRow title="Split into categories" switchValue={splitOn} onSwitch={setSplitOn} />}

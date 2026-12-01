@@ -200,6 +200,8 @@ export const plainName = (name = '') => {
  */
 export function entrySymbol(x) {
   if (!x || x.type === 'transfer') return '';
+  const sup = x.superSub ? iconFor(x.superSub) : '';
+  if (sup && sup !== '🏷️') return sup;
   const sub = x.sub ? iconFor(x.sub) : '';
   const cat = x.category && x.category !== 'Transfer' ? iconFor(x.category) : '';
   if (sub && sub !== '🏷️') return sub;

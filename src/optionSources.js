@@ -55,7 +55,7 @@ function setIn(obj, path, value) {
  * Lists the person can start over (main categories, categories, sub-categories): a value deleted while records still use it is "retired"
  * (expenses.retired[retireKey]). The records keep it; it is not offered again, and normaliseOptions() does not add it back.
  */
-export const RETIRABLE = ['mainCategories', 'spendCategories', 'incomeCategories', 'subCategoryList'];
+export const RETIRABLE = ['mainCategories', 'spendCategories', 'incomeCategories', 'subCategoryList', 'superSubList'];
 export const isRetired = (ex, key, value) => !!value && ((ex && ex.retired && ex.retired[key]) || []).some((x) => same(x, value));
 const retire = (db, key, values) => ({ ...db, expenses: { ...(db.expenses || {}), retired: { ...((db.expenses || {}).retired || {}), [key]: union(((db.expenses || {}).retired || {})[key], values) } } });
 const unretire = (db, key, value) => ({ ...db, expenses: { ...(db.expenses || {}), retired: { ...((db.expenses || {}).retired || {}), [key]: (((db.expenses || {}).retired || {})[key] || []).filter((x) => !same(x, value)) } } });
@@ -157,6 +157,11 @@ export const SOURCES = {
   subCategoryList: listSource({
     id: 'subCategory', title: 'Sub-category', path: ['expenses', 'subCategoryList'], icons: true, retireKey: 'subCategoryList', treeKind: 'sub',
     usage: (db, v) => txns(db).filter((x) => same(x.sub, v)).length,
+  }),
+  // The fourth level, under the sub-category: its own list and its own symbol; an entry keeps it in `superSub`.
+  superSubList: listSource({
+    id: 'superSub', title: 'Super sub-category', path: ['expenses', 'superSubList'], icons: true, retireKey: 'superSubList', treeKind: 'super',
+    usage: (db, v) => txns(db).filter((x) => same(x.superSub, v)).length,
   }),
   tag: listSource({
     id: 'tag', title: 'Tags', path: ['expenses', 'tags'], icons: 'tag',
@@ -292,6 +297,7 @@ export function normaliseOptions(db) {
     spendCategories,
     incomeCategories,
     subCategoryList,
+    superSubList: live('superSubList', union(ex.superSubList, all.map((x) => x.superSub))),
     mainCategories: live('mainCategories', union(ex.mainCategories, all.map((x) => x.main))),
     paymentModes: union(ex.paymentModes, all.map((x) => x.mode)),
     tags: union(ex.tags, all.flatMap((x) => x.tags || [])),
