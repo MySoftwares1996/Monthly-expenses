@@ -28,18 +28,28 @@ export function setSubParents(db, sub, main, category) {
   return withTree(db, t);
 }
 
-/** Options ({ value }) of main categories that fit `category`: those saved under it, and those with no parent (the app's older ones). Nothing chosen: all. */
+/**
+ * What fits the parents already chosen. Names saved under those parents come first and are the only ones offered; when nothing is saved under
+ * them yet (a category from before parents were asked), the older names with no parent are offered instead, so they stay usable.
+ */
+function fitting(options, parentOf, matches) {
+  const linked = options.filter((o) => { const p = parentOf(o.value); return !!p && matches(p); });
+  return linked.length ? linked : options.filter((o) => !parentOf(o.value));
+}
+/** Main categories that fit `category`. Nothing chosen: all. */
 export function filterMains(ex, options, category) {
   if (!clean(category)) return options;
-  return options.filter((o) => { const p = mainParent(ex, o.value); return !p || same(p, category); });
+  return fitting(options, (v) => mainParent(ex, v), (p) => same(p, category));
 }
-/** Options of sub-categories that fit the chosen main category and category. */
+/** Sub-categories that fit the chosen main category and category. */
 export function filterSubs(ex, options, { main, category } = {}) {
-  return options.filter((o) => {
-    const p = subParents(ex, o.value);
-    if (!p) return true;
-    return (!clean(main) || !p.main || same(p.main, main)) && (!clean(category) || !p.category || same(p.category, category));
-  });
+  if (!clean(main) && !clean(category)) return options;
+  return fitting(options, (v) => subParents(ex, v), (p) => (!clean(main) || same(p.main, main)) && (!clean(category) || same(p.category, category)));
+}
+/** Super sub-categories that fit the chosen sub-category, main category and category. */
+export function filterSupers(ex, options, { sub, main, category } = {}) {
+  if (!clean(sub) && !clean(main) && !clean(category)) return options;
+  return fitting(options, (v) => superParents(ex, v), (p) => (!clean(sub) || same(p.sub, sub)) && (!clean(main) || same(p.main, main)) && (!clean(category) || same(p.category, category)));
 }
 
 /** The tree after a name is deleted or renamed, so no link points at a name that is gone. kind: 'category' | 'main' | 'sub'. */
@@ -68,11 +78,3 @@ export function setSuperParents(db, name, sub, main, category) {
   return withTree(db, t);
 }
 export const superParents = (ex, name) => { const t = treeOf(ex); const k = keyIn(t.super, name); return k ? t.super[k] : null; };
-/** Options of super sub-categories that fit the chosen sub-category, main category and category (those with no parent are always offered). */
-export function filterSupers(ex, options, { sub, main, category } = {}) {
-  return options.filter((o) => {
-    const p = superParents(ex, o.value);
-    if (!p) return true;
-    return (!clean(sub) || !p.sub || same(p.sub, sub)) && (!clean(main) || !p.main || same(p.main, main)) && (!clean(category) || !p.category || same(p.category, category));
-  });
-}

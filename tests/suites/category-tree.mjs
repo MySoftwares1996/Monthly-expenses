@@ -12,11 +12,13 @@ export async function run({ ck: rawCk, section }) {
   ck(mainParent(db.expenses, 'needs') === 'Home', 'a main category remembers its category');
   ck(subParents(db.expenses, 'Oil').main === 'Needs' && subParents(db.expenses, 'Oil').category === 'Home', 'a sub-category remembers both');
   const mains = ['Needs', 'Fun', 'Legacy'].map((value) => ({ value }));
-  ck(filterMains(db.expenses, mains, 'Home').map((o) => o.value).join() === 'Needs,Legacy', 'under Home: its own main category and the older ones with no parent');
+  ck(filterMains(db.expenses, mains, 'Home').map((o) => o.value).join() === 'Needs', 'under Home: only what is saved under it');
+  ck(filterMains(db.expenses, mains, 'Elsewhere').map((o) => o.value).join() === 'Legacy', 'a category with nothing saved under it offers the older names with no parent');
   ck(filterMains(db.expenses, mains, '').length === 3, 'nothing chosen: all of them');
   const subs = ['Oil', 'Taxi', 'Old sub'].map((value) => ({ value }));
-  ck(filterSubs(db.expenses, subs, { main: 'Needs', category: 'Home' }).map((o) => o.value).join() === 'Oil,Old sub', 'under Needs / Home: Oil and the older one');
-  ck(filterSubs(db.expenses, subs, { category: 'Travel' }).map((o) => o.value).join() === 'Taxi,Old sub', 'by category alone');
+  ck(filterSubs(db.expenses, subs, { main: 'Needs', category: 'Home' }).map((o) => o.value).join() === 'Oil', 'under Needs / Home: only Oil');
+  ck(filterSubs(db.expenses, subs, { main: 'Wants', category: 'Home' }).map((o) => o.value).join() === 'Old sub', 'a main category with nothing under it offers the older ones');
+  ck(filterSubs(db.expenses, subs, { category: 'Travel' }).map((o) => o.value).join() === 'Taxi', 'by category alone');
   ck(filterSubs(db.expenses, subs, {}).length === 3, 'nothing chosen: all');
   const gone = SOURCES.mainCategory.remove(db, 'Needs').db;
   ck(mainParent(gone.expenses, 'Needs') === '' && subParents(gone.expenses, 'Oil').main === '', 'deleting a main category forgets its link, and its sub-categories keep their category');
@@ -38,7 +40,7 @@ export async function runExtra({ ck: rawCk, section }) {
   db = T.setSuperParents(db, 'Sunflower', 'Oil', 'Needs', 'Home');
   ck(T.superParents(db.expenses, 'sunflower').sub === 'Oil' && T.superParents(db.expenses, 'Sunflower').category === 'Home', 'it remembers sub, main and category');
   const opts = [{ value: 'Sunflower' }, { value: 'Plain' }];
-  ck(T.filterSupers(db.expenses, opts, { sub: 'Oil' }).length === 2 && T.filterSupers(db.expenses, opts, { sub: 'Taxi' }).map((o) => o.value).join() === 'Plain', 'offered under its sub-category, and the older ones with no parent always');
+  ck(T.filterSupers(db.expenses, opts, { sub: 'Oil' }).map((o) => o.value).join() === 'Sunflower' && T.filterSupers(db.expenses, opts, { sub: 'Taxi' }).map((o) => o.value).join() === 'Plain', 'offered under its sub-category; a sub-category with none saved offers the older ones');
   const gone = SOURCES.subCategoryList.remove(db, 'Oil').db;
   ck(T.superParents(gone.expenses, 'Sunflower').sub === '', 'deleting the sub-category frees its super sub-categories');
   const rem = SOURCES.superSubList.remove(db, 'Sunflower').db;
