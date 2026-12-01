@@ -10,3 +10,11 @@ export async function run({ ck, section }) {
   is('Some Co-op Bank', 'bank', 'S'); is('Visa card', 'credit card', '', '💳');
   ck('a known bank carries its colours', bankMark('HDFC Bank AC').bg === '#004C8F' && bankMark('HDFC Bank AC').fg === '#FFFFFF');
 }
+
+export async function runExtra({ ck, section }) {
+  const { accountEmoji } = await import('../../src/bankMarks.js');
+  section('Account symbols in plain lists');
+  ck('a bank', accountEmoji('HDFC Bank AC', 'bank') === '🏦');
+  ck('a card', accountEmoji('Yes Bank ••6909', 'credit card') === '💳');
+  ck('cash, wallet, Milk & Water', accountEmoji('Cash', 'cash') === '💵' && accountEmoji('Wallet', 'wallet') === '👛' && accountEmoji('Milk & Water (to pay)', 'payable') === '🥛');
+}

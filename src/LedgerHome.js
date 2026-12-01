@@ -22,6 +22,7 @@ import { HomeRise } from './HomeMotion';
 import { useCountUp, useMotionPlan } from './iosMotion';
 import { PulseDot } from './barMotion';
 import { Chip, ChipRow } from './kit/Chip';
+import { DueMark } from './detailKit';
 import { PulseOnChange, SlideInRight, FreshHighlight, useFreshIds, GrowColumn, RowIn, FlyChip, WiggleOnce } from './ExpensesMotion';
 import { weekHeights, flyingEntry, ringPace, wentOver, SHAKE_PX } from './expensesMotionCore';
 import { heroTone, LEDGER_SIZES } from './ledgerCore';
@@ -206,7 +207,8 @@ function DuesCard({ dues, hidden, onToggle, onOpen }) {
               <Text style={{ color: L.ink, fontSize: t.fs(13), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{money(sub)}</Text>
             </View>
             {list.map((x) => (
-              <View key={x.id} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 28, alignItems: 'center' }}>
+              <View key={x.id} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 30, alignItems: 'center' }}>
+                <DueMark name={x.name} kind={title === 'Credit cards' ? 'card' : title === 'Bills payable' ? 'bill' : 'loan'} size={20} />
                 <Text numberOfLines={1} style={{ flex: 1, color: L.ink, fontSize: t.fs(13.5) }}>{x.name}</Text>
                 <Text style={{ color: L.secondary, fontSize: t.fs(13.5), fontVariant: ['tabular-nums'] }}>{money(x.amount)}</Text>
               </View>

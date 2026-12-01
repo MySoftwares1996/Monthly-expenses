@@ -4,6 +4,7 @@ import { View, Text } from 'react-native';
 import { useTheme } from './theme';
 import { useExpensesLook } from './expensesLook';
 import { tr } from './i18n';
+import { bankMark } from './bankMarks';
 
 export function Card({ children, style }) {
   const k = useTheme().iosTok;
@@ -66,16 +67,30 @@ export function Hero({ label, value, colour, sub, cells }) {
   );
 }
 /** One line: a label and a value, with an optional note below. */
-export function Line({ label, value, note, colour, first }) {
+export function Line({ label, value, note, colour, first, lead }) {
   const t = useTheme();
   const k = t.iosTok;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, borderTopWidth: first ? 0 : 1, borderTopColor: k.sep, paddingVertical: 6 }}>
+      {lead}
       <View style={{ flex: 1, paddingRight: 8 }}>
         <Text style={{ color: k.label, fontSize: t.fs(13.5), fontWeight: '600' }}>{label}</Text>
         {!!note && <Text style={{ color: k.secondary, fontSize: t.fs(11.5) }}>{note}</Text>}
       </View>
       <Text style={{ color: colour || k.label, fontSize: t.fs(14), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{value}</Text>
+    </View>
+  );
+}
+
+/** The small mark in front of something to pay: a card or bank in its own colours, 🥛 / 🧾 for a bill, 📥 for a loan you took. */
+export function DueMark({ name, kind, size = 22 }) {
+  const t = useTheme();
+  const k = t.iosTok;
+  const m = kind === 'card' ? bankMark(name, 'credit card') : kind === 'bill' ? bankMark(name, 'payable') : null;
+  const emoji = m && m.emoji ? m.emoji : kind === 'card' ? '💳' : kind === 'bill' ? '🧾' : '📥';
+  return (
+    <View style={{ width: size, height: size, borderRadius: 6, backgroundColor: m && m.bg ? m.bg : k.fill, alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
+      {m && m.bg ? <Text numberOfLines={1} style={{ color: m.fg, fontSize: t.fs(m.text.length > 4 ? 6.5 : m.text.length > 3 ? 7.5 : 8.5), fontWeight: '800' }}>{m.text}</Text> : <Text style={{ fontSize: t.fs(size * 0.55) }}>{emoji}</Text>}
     </View>
   );
 }

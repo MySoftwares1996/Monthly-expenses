@@ -13,6 +13,7 @@ import { useTheme, BRAND } from './theme';
 import { inr } from './store';
 import { tr, trf } from './i18n';
 import { SOURCES, startNewCategories } from './optionSources';
+import { accountEmoji } from './bankMarks';
 import { ALL_MONTHS, accountSummaries } from './expenseFilter';
 import BalanceSheet from './BalanceSheet';
 import AccountsSetupSheet from './AccountsSetupSheet';
@@ -192,7 +193,7 @@ export default function ManageTab({ data, update, onEditAccount, onOpenEntry, on
             <IosGroup>
               {!rows.length && <IosRow title="None yet." />}
               {rows.map((a) => (
-                <IosRow key={a.id} title={a.name} onPress={() => (onOpenEntry ? setTxFor(a) : /bank|credit/i.test(a.kind || 'bank') ? setBalFor(a) : onEditAccount(a))} value={inr(balance[a.id] ?? a.opening ?? 0)}
+                <IosRow key={a.id} icon={accountEmoji(a.name, a.kind)} title={a.name} onPress={() => (onOpenEntry ? setTxFor(a) : /bank|credit/i.test(a.kind || 'bank') ? setBalFor(a) : onEditAccount(a))} value={inr(balance[a.id] ?? a.opening ?? 0)}
                   subtitle={`${tr(a.kind === 'credit card' ? 'Credit card' : a.kind === 'payable' ? 'To pay' : a.kind === 'wallet' ? 'Wallet' : a.kind === 'cash' ? 'Cash' : 'Bank')} · ${usedText(a.used)}${a.card ? ` · ${tr('Linked to Cards')}` : ''}${/bank|credit/i.test(a.kind || 'bank') ? ` · ${stale(a)}` : ''}`}
                   a11y={{ label: `${a.name}. ${tr(a.kind === 'credit card' ? 'Credit card' : a.kind === 'payable' ? 'To pay' : a.kind === 'wallet' ? 'Wallet' : a.kind === 'cash' ? 'Cash' : 'Bank')} · ${usedText(a.used)}. ${tr('Edit')}` }} />
               ))}

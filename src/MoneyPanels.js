@@ -17,6 +17,7 @@ import { alertTr } from './alertTr';
 import { uid } from './storeCore';
 import { yearSummary, makeRecurring, FREQUENCIES, ymd } from './moneyBudget';
 import { skipNext, topPayees } from './expenseMore';
+import { iconFor } from './categoryIcons';
 
 const levelColor = (P, level) => (level === 'red' ? P.danger : level === 'amber' ? P.warn : P.ok);
 
@@ -135,7 +136,7 @@ export function RecurringCard({ recurring = [], categories = [], onSave }) {
         <View style={{ marginBottom: 18 }}>
           <IosGroup footer={recurring.length ? undefined : 'Rent, subscriptions, a school fee: add it once and it is entered on its day.'}>
             {recurring.map((r) => (
-              <IosRow key={r.id} title={r.title} value={inr(r.amount)} onPress={() => edit(r)}
+              <IosRow key={r.id} icon={r.category ? iconFor(r.category) : '🔁'} title={r.title} value={inr(r.amount)} onPress={() => edit(r)}
                 subtitle={`${freqLabel(r.frequency)}${r.category ? ` · ${r.category}` : ''} · ${r.paused ? tr('Paused') : `${tr('Next')} ${parseLocal(r.next).toLocaleDateString([], { day: 'numeric', month: 'short' })}`}`}
                 a11y={{ label: `${r.title} ${inr(r.amount)} ${freqLabel(r.frequency)}${r.paused ? ', ' + tr('Paused') : ''}` }} />
             ))}
@@ -217,7 +218,7 @@ export function BalanceCard({ txns, settlements, onSettle }) {
       <Text style={{ color: P.dim, fontSize: t.fs(t.iosTok.subText), marginHorizontal: t.iosTok.inset, marginBottom: 7 }}>{tr('You are owed')} {inr(tot.owedToYou)}  ·  {tr('You owe')} {inr(tot.youOwe)}</Text>
       <IosGroup>
         {rows.map((r) => (
-          <IosRow key={r.person} title={r.person} subtitle={r.net > 0 ? trf('owes you {amt}', { amt: inr(r.net) }) : trf('you owe {amt}', { amt: inr(-r.net) })}
+          <IosRow key={r.person} icon="👤" title={r.person} subtitle={r.net > 0 ? trf('owes you {amt}', { amt: inr(r.net) }) : trf('you owe {amt}', { amt: inr(-r.net) })}
             subtitleColor={r.net > 0 ? P.green : P.red} value={tr('Settle up')} valueColor={P.blue} onPress={() => settle(r)} chevron={false}
             a11y={{ label: `${tr('Settle up')} ${r.person} ${inr(Math.abs(r.net))}` }} />
         ))}
@@ -258,7 +259,7 @@ export function PayeesCard({ txns }) {
       <View style={{ marginBottom: 18 }}>
         <IosGroup>
           {rows.map((p) => (
-            <IosRow key={p.name} title={p.name} value={inr(p.amount)} subtitle={p.count === 1 ? tr('1 payment') : trf('{n} payments', { n: p.count })}
+            <IosRow key={p.name} icon="🏪" title={p.name} value={inr(p.amount)} subtitle={p.count === 1 ? tr('1 payment') : trf('{n} payments', { n: p.count })}
               a11y={{ label: `${p.name}, ${inr(p.amount)}, ${trf('{n} payments', { n: p.count })}` }} />
           ))}
         </IosGroup>

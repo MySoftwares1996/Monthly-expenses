@@ -47,8 +47,8 @@ export default function BackupSheet({ visible, onClose, data, onRestore }) {
     <Sheet visible={visible} onClose={onClose} title="Backup & restore" full>
       <View>
         <IosGroup title="Status">
-          <IosRow compact title="Automatic backup" subtitle="A new backup file in the folder you choose" switchValue={plan.enabled} onSwitch={(v) => set({ enabled: v })} />
-          <IosRow compact title="Folder" value={plan.folderName || tr('Not chosen')} right={<Chip tone="blue" label={plan.folderUri ? 'Change' : 'Choose'} onPress={chooseFolder} />} />
+          <IosRow compact icon="🔄" title="Automatic backup" subtitle="A new backup file in the folder you choose" switchValue={plan.enabled} onSwitch={(v) => set({ enabled: v })} />
+          <IosRow compact icon="📁" title="Folder" value={plan.folderName || tr('Not chosen')} right={<Chip tone="blue" label={plan.folderUri ? 'Change' : 'Choose'} onPress={chooseFolder} />} />
         </IosGroup>
         <Label>Keep last</Label>
         <ChipRow wrap style={{ marginBottom: 4 }}>{KEEP_CHOICES.map((n) => <Chip key={n} label={`${n} ${tr('backups')}`} selected={plan.keep === n} onPress={() => set({ keep: n })} />)}</ChipRow>
@@ -57,21 +57,21 @@ export default function BackupSheet({ visible, onClose, data, onRestore }) {
         <Label>At</Label>
         <ChipRow wrap style={{ marginBottom: 8 }}>{TIME_CHOICES.map((h) => <Chip key={h} label={clockLabel(h)} selected={plan.at === h} onPress={() => set({ at: h })} />)}</ChipRow>
         <IosGroup>
-          <IosRow compact title="Next backup" value={w.next} />
-          <IosRow compact title="Latest file" value={w.latest} />
-          <IosRow compact title="Last backup" value={w.last} />
-          {!!w.status && <IosRow compact title="Last try failed" subtitle={w.status} subtitleColor={k.red} />}
+          <IosRow compact icon="⏭️" title="Next backup" value={w.next} />
+          <IosRow compact icon="📄" title="Latest file" value={w.latest} />
+          <IosRow compact icon="🕒" title="Last backup" value={w.last} />
+          {!!w.status && <IosRow compact icon="⚠️" title="Last try failed" subtitle={w.status} subtitleColor={k.red} />}
         </IosGroup>
         <Text style={{ color: k.secondary, fontSize: t.fs(12), lineHeight: t.fs(16), marginHorizontal: 4, marginBottom: 10 }}>
           {trf('Every backup holds the whole app: all {n} entries, {a} accounts, loans, Milk & Water, budgets, categories, settings and receipt photos. It is read back and checked before older ones are removed. Only the newest {keep} are kept.', { n: counts.txns, a: counts.accounts, keep: plan.keep })}
         </Text>
         <IosGroup title="Back up">
-          <IosRow compact title="Back up now" value={busy ? tr('Working…') : `${counts.txns} ${tr('entries')}`} onPress={run} />
-          <IosRow compact title="Save a copy…" onPress={copy} />
-          <IosRow compact title="Share backup…" onPress={share} />
+          <IosRow compact icon="💾" title="Back up now" value={busy ? tr('Working…') : `${counts.txns} ${tr('entries')}`} onPress={run} />
+          <IosRow compact icon="📥" title="Save a copy…" onPress={copy} />
+          <IosRow compact icon="📤" title="Share backup…" onPress={share} />
         </IosGroup>
         <IosGroup title="Restore">
-          <IosRow compact title="Restore from file…" onPress={onRestore} />
+          <IosRow compact icon="♻️" title="Restore from file…" onPress={onRestore} />
         </IosGroup>
         <Text style={{ color: k.secondary, fontSize: t.fs(12), lineHeight: t.fs(16), marginHorizontal: 4 }}>{tr('Tip: choose a folder that Google Drive syncs, so your data is safe if you change or lose your phone.')}</Text>
       </View>

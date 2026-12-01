@@ -9,6 +9,8 @@ import React, { useMemo, useState } from 'react';
 import { View, Text, Pressable, Share } from 'react-native';
 import { Sheet, Field, DateTimeField } from './ui';
 import { UiGlyph } from './uiIcons';
+import { bankMark } from './bankMarks';
+import { IconPop } from './ExpensesMotion';
 import { IosButton } from './iosKit';
 import { Chip, ChipRow } from './kit/Chip';
 import { useTheme, blend } from './theme';
@@ -25,19 +27,21 @@ const TABS = [['overview', 'Overview'], ['receivables', 'Receivables'], ['payabl
 const toStr = (v) => (v === undefined || v === null ? '' : String(v));
 const keyIso = (key) => new Date(`${key}T12:00:00`).toISOString();
 
-const Row = ({ r, first, onOpen, onPay }) => {
+const Row = ({ r, first, onOpen, onPay, index = 0 }) => {
   const t = useTheme();
   const k = t.iosTok;
   const w = rowWords(r);
   const lent = r.dir !== 'borrowed' && r.kind !== 'card';
   const press = r.kind === 'loan' && onOpen ? () => onOpen(r.id) : undefined;
+  const mark = r.kind === 'card' ? bankMark(r.person, 'credit card') : null;
   return (
     <Pressable accessibilityRole={press ? 'button' : 'text'} accessibilityLabel={`${r.person}, ${w.top}${w.bottom ? `, ${w.bottom}` : ''}, ${inr(r.amount)}`} onPress={press}
       style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 6 }}>
       {!first && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 38, right: 0, height: 1, backgroundColor: k.sep }} />}
-      <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: r.kind === 'card' ? k.icons.indigo : lent ? k.icons.green : k.icons.orange, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-        <Text style={{ color: k.onBlue, fontSize: t.fs(14), fontWeight: '800' }}>{r.kind === 'card' ? '▭' : lent ? '→' : '←'}</Text>
-      </View>
+      <IconPop enter={index} style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: mark && mark.bg ? mark.bg : k.fill, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+        {mark && mark.bg ? <Text numberOfLines={1} style={{ color: mark.fg, fontSize: t.fs(mark.text.length > 4 ? 7.5 : mark.text.length > 3 ? 8.5 : 9.5), fontWeight: '800' }}>{mark.text}</Text>
+          : <Text style={{ fontSize: t.fs(15) }}>{r.kind === 'card' ? '💳' : r.kind === 'shared' ? '🧾' : lent ? '📤' : '📥'}</Text>}
+      </IconPop>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ color: k.label, fontSize: t.fs(14), fontWeight: '700' }}>{r.person}</Text>
         <Text numberOfLines={1} style={{ color: k.secondary, fontSize: t.fs(11.5) }}>{w.top}</Text>
@@ -82,6 +86,8 @@ const Hero = ({ big, bigColour, sub, cells }) => {
 );
 };
 
+/** What each line of the Transactions tab looks like. */
+const FLOW_SYMBOL = { 'You lent': '📤', 'You borrowed': '📥', 'Paid back to you': '💰', 'You paid back': '💸', 'You paid (settled)': '💸', 'Paid you (settled)': '💰', 'Shared bill · owes you': '🧾', 'Shared bill · you owe': '🧾' };
 const TAB_ICONS = { overview: 'layers', receivables: 'arrowLeft', payables: 'arrowRight', transactions: 'receipt' };
 /** The bottom bar of Loans, as in the older app: Overview, Receivables, a round + for a new loan, Payables, Transactions. */
 function LoanTabBar({ tab, onTab, onAdd }) {
@@ -156,9 +162,9 @@ export default function LoansSheet({ visible, onClose, data, update }) {
             <Hero big={{ label: 'Net position', value: `${T.net < 0 ? '−' : ''}${inr(Math.abs(T.net))}` }} bigColour={T.net < 0 ? H.over : H.live}
               sub={T.net < 0 ? trf('You owe {amt} more than you are owed.', { amt: inr(Math.abs(T.net)) }) : T.net > 0 ? trf('You are owed {amt} more than you owe.', { amt: inr(T.net) }) : tr('Even.')}
               cells={[{ label: tr('I will get'), value: inr(T.get), colour: H.live }, { label: tr('I have to pay'), value: inr(T.pay), colour: H.over }]} />
-            {v.dueSoon.length > 0 && (<><Head title="Due soon" /><Card>{v.dueSoon.slice(0, 5).map((r, i) => <Row key={r.id} r={r} first={!i} onOpen={setOpenId} onPay={startPay} />)}</Card></>)}
-            {v.whoOwes.length > 0 && (<><Head title="Who owes you" /><Card><Bars list={v.whoOwes} colour={k.green} /></Card></>)}
-            {v.youOwe.length > 0 && (<><Head title="You owe" /><Card><Bars list={v.youOwe.slice(0, 8)} colour={k.red} /></Card></>)}
+            {v.dueSoon.length > 0 && (<><Head title="Due soon" /><Card>{v.dueSoon.slice(0, 5).map((r, i) => <Row key={r.id} r={r} first={!i} index={i} onOpen={setOpenId} onPay={startPay} />)}</Card></>)}
+            {v.whoOwes.length > 0 && (<><Head title="Who owes you" /><Card><Bars list={v.whoOwes.map((x) => ({ ...x, label: `👤 ${x.label}` }))} colour={k.green} /></Card></>)}
+            {v.youOwe.length > 0 && (<><Head title="You owe" /><Card><Bars list={v.youOwe.slice(0, 8).map((x) => ({ ...x, label: `${bankMark(x.label, 'credit card').bg ? '💳' : '👤'} ${x.label}` }))} colour={k.red} /></Card></>)}
             <Head title="Last 6 months" />
             <Card>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 110, gap: 6, marginTop: 10 }}>
@@ -181,15 +187,15 @@ export default function LoansSheet({ visible, onClose, data, update }) {
         {tab === 'receivables' && (
           <>
             <Hero big={{ label: 'I will get', value: inr(T.get), }} bigColour={H.live} sub={trf(T.people === 1 ? '{n} person owes you' : '{n} people owe you', { n: T.people })} />
-            {v.receivable.length ? <Card>{v.receivable.map((r, i) => <Row key={`${r.kind}${r.id || r.person}${i}`} r={r} first={!i} />)}</Card> : <Text style={{ color: k.secondary, textAlign: 'center', marginVertical: 20 }}>{tr('Nobody owes you. Tap ＋ I gave to add money you lent.')}</Text>}
+            {v.receivable.length ? <Card>{v.receivable.map((r, i) => <Row key={`${r.kind}${r.id || r.person}${i}`} r={r} first={!i} index={i} onOpen={setOpenId} onPay={startPay} />)}</Card> : <Text style={{ color: k.secondary, textAlign: 'center', marginVertical: 20 }}>{tr('Nobody owes you. Tap ＋ I gave to add money you lent.')}</Text>}
           </>
         )}
 
         {tab === 'payables' && (
           <>
             <Hero big={{ label: 'I have to pay', value: inr(T.pay) }} bigColour={H.over} sub={`${tr('Loans and shared bills')}: ${T.payLoans} · ${tr('Credit cards')}: ${T.payCards}`} />
-            {v.payable.length > 0 && <Card>{v.payable.map((r, i) => <Row key={`${r.kind}${r.id || r.person}${i}`} r={r} first={!i} />)}</Card>}
-            {v.cards.length > 0 && (<><Head title="Credit cards" /><Card>{v.cards.map((r, i) => <Row key={r.id} r={r} first={!i} onOpen={setOpenId} onPay={startPay} />)}</Card><Text style={{ color: k.secondary, fontSize: t.fs(12), lineHeight: t.fs(16), marginBottom: 8 }}>{tr('What you still owe on each card. Pay a card in Daily Expenses and the amount here comes down.')}</Text></>)}
+            {v.payable.length > 0 && <Card>{v.payable.map((r, i) => <Row key={`${r.kind}${r.id || r.person}${i}`} r={r} first={!i} index={i} onOpen={setOpenId} onPay={startPay} />)}</Card>}
+            {v.cards.length > 0 && (<><Head title="Credit cards" /><Card>{v.cards.map((r, i) => <Row key={r.id} r={r} first={!i} index={i} onOpen={setOpenId} onPay={startPay} />)}</Card><Text style={{ color: k.secondary, fontSize: t.fs(12), lineHeight: t.fs(16), marginBottom: 8 }}>{tr('What you still owe on each card. Pay a card in Daily Expenses and the amount here comes down.')}</Text></>)}
             {!v.payable.length && !v.cards.length && <Text style={{ color: k.secondary, textAlign: 'center', marginVertical: 20 }}>{tr('You owe nothing. Tap ＋ I took to add money you borrowed.')}</Text>}
           </>
         )}
@@ -205,9 +211,9 @@ export default function LoansSheet({ visible, onClose, data, update }) {
                   {d.rows.map((f, i) => (
                     <View key={f.key} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 6 }}>
                       {!!i && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 38, right: 0, height: 1, backgroundColor: k.sep }} />}
-                      <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: f.amount > 0 ? k.icons.green : f.amount < 0 ? k.icons.orange : k.icons.gray, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-                        <Text style={{ color: k.onBlue, fontSize: t.fs(14), fontWeight: '800' }}>{f.amount > 0 ? '←' : f.amount < 0 ? '→' : '≡'}</Text>
-                      </View>
+                      <IconPop enter={i} style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: k.fill, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+                        <Text style={{ fontSize: t.fs(15) }}>{FLOW_SYMBOL[f.label] || (f.amount > 0 ? '💰' : f.amount < 0 ? '💸' : '🧾')}</Text>
+                      </IconPop>
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Text numberOfLines={1} style={{ color: k.label, fontSize: t.fs(14), fontWeight: '700' }}>{f.person}</Text>
                         <Text numberOfLines={1} style={{ color: k.secondary, fontSize: t.fs(11.5) }}>{tr(f.label)}</Text>

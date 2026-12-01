@@ -26,6 +26,7 @@ import { scopeToMonth } from './expenseFilter';
 import { cashAccountId } from './expenseSmart';
 import { addMoney } from './goalsCore';
 import { prevMonth } from './expenseMore';
+import { iconFor } from './categoryIcons';
 import {
   samePoint, noSpendDays, uncategorised, weekStatus, envelopeLines, leftoverOf, spendPattern, WEEKDAYS, DAY_PARTS, tagBudgetLines,
   healthScore, makeRule, makeShareSummary, parseShareSummary, householdMonth,
@@ -396,7 +397,7 @@ export function RulesCard() {
       <View style={{ marginBottom: 18 }}>
         <IosGroup footer={rules.length ? undefined : 'Teach the app: "if the payee or note has petrol, it is Fuel". Used when you add, paste or import an entry with no category.'}>
           {rules.map((r) => (
-            <IosRow key={r.id} title={`"${r.word}"`} value={r.category} onPress={() => setD({ ...r })} a11y={{ label: trf('{word} goes to {category}', { word: r.word, category: r.category }) }} />
+            <IosRow key={r.id} icon={iconFor(r.category)} title={`"${r.word}"`} value={r.category} onPress={() => setD({ ...r })} a11y={{ label: trf('{word} goes to {category}', { word: r.word, category: r.category }) }} />
           ))}
           <IosRow title="Add a rule" icon="plus" chevron={false} onPress={() => setD({ id: null, word: '', category: (ex.spendCategories || NONE)[0] || null, type: 'spend' })} />
         </IosGroup>
@@ -464,9 +465,9 @@ export function HouseholdCard({ mk, mine }) {
       {t.ios ? (
       <View style={{ marginBottom: 18 }}>
         <IosGroup footer="Only totals by category are shared: no entries, payees or notes. Nothing goes through a server.">
-          <IosRow title="You" value={inr(mine)} />
-          {fam.members.map((m) => <IosRow key={m.name} title={m.name} value={inr(m.total)} />)}
-          {fam.members.length > 0 && <IosRow title="Household" value={inr(fam.total)} valueColor={K.text} />}
+          <IosRow icon="🙋" title="You" value={inr(mine)} />
+          {fam.members.map((m) => <IosRow key={m.name} icon="👤" title={m.name} value={inr(m.total)} />)}
+          {fam.members.length > 0 && <IosRow icon="🏠" title="Household" value={inr(fam.total)} valueColor={K.text} />}
         </IosGroup>
         <Row gap={8}>
           <Btn title="Share my month" kind="soft" style={{ flex: 1 }} onPress={() => setOpen(true)} />

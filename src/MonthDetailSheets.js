@@ -13,7 +13,7 @@ import { inr } from './store';
 import { categoryDetail, monthDetail, payDetail } from './monthDetail';
 import { entrySymbol, withIcon } from './categoryIcons';
 const sym = (x) => { const s = entrySymbol(x); return s ? `${s} ` : ''; };
-import { Card, Head, Bars, Columns, Hero, Line } from './detailKit';
+import { Card, Head, Bars, Columns, Hero, Line, DueMark } from './detailKit';
 
 const money = (n) => inr(n);
 const when = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -128,9 +128,9 @@ export function PayDetailSheet({ visible, onClose, data, onOpenLoans }) {
           <Line label={tr(d.shortfall ? 'Short by' : 'Left after paying')} value={money(Math.abs(d.left))} colour={d.shortfall ? k.red : k.green} />
         </Card>
         {d.urgent.length > 0 && (<><Head title="Pay first" right={`${money(d.urgentTotal)} ${tr('within 7 days')}`} />
-          <Card>{d.urgent.map((x, i) => <Line key={x.id} first={!i} label={x.name} note={`${tr(KIND[x.kind])} · ${dueWords(x)}`} value={money(x.amount)} colour={x.daysToDue < 0 ? k.red : undefined} />)}</Card></>)}
+          <Card>{d.urgent.map((x, i) => <Line key={x.id} lead={<DueMark name={x.name} kind={x.kind} />} first={!i} label={x.name} note={`${tr(KIND[x.kind])} · ${dueWords(x)}`} value={money(x.amount)} colour={x.daysToDue < 0 ? k.red : undefined} />)}</Card></>)}
         <Head title="Everything, in the order to pay it" />
-        <Card>{d.items.map((x, i) => <Line key={x.id} first={!i} label={x.name} note={`${tr(KIND[x.kind])} · ${dueWords(x)}`} value={money(x.amount)} />)}</Card>
+        <Card>{d.items.map((x, i) => <Line key={x.id} lead={<DueMark name={x.name} kind={x.kind} />} first={!i} label={x.name} note={`${tr(KIND[x.kind])} · ${dueWords(x)}`} value={money(x.amount)} />)}</Card>
         {!d.items.length && <Text style={{ color: k.secondary, textAlign: 'center', marginVertical: 20 }}>{tr('Nothing to pay.')}</Text>}
         {!!onOpenLoans && <ChipRow wrap><Chip tone="blue" label="Open Loans" onPress={onOpenLoans} /></ChipRow>}
       </View>

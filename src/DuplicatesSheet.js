@@ -12,6 +12,7 @@ import { tr, trf } from './i18n';
 import { inr } from './store';
 import { findDuplicateGroups, removeEntries } from './dupEntries';
 import { parseKey } from './screenTimeCore';
+import { entrySymbol } from './categoryIcons';
 
 export default function DuplicatesSheet({ visible, onClose, data, update }) {
   const t = useTheme();
@@ -37,7 +38,7 @@ export default function DuplicatesSheet({ visible, onClose, data, update }) {
             {groups.map((g) => (
               <View key={g.key} style={{ backgroundColor: k.group, borderRadius: k.radius, borderWidth: k.dark ? 0 : 1, borderColor: k.sep, padding: 12, marginBottom: 8 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text numberOfLines={1} style={{ flex: 1, color: k.label, fontSize: t.fs(14), fontWeight: '700' }}>{g.party || tr('Entry')}</Text>
+                  <Text numberOfLines={1} style={{ flex: 1, color: k.label, fontSize: t.fs(14), fontWeight: '700' }}>{`${entrySymbol(g.keep) ? `${entrySymbol(g.keep)} ` : ''}${g.party || tr('Entry')}`}</Text>
                   <Text style={{ color: k.label, fontSize: t.fs(14), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{inr(g.amount)}</Text>
                 </View>
                 <Text style={{ color: k.secondary, fontSize: t.fs(12), marginTop: 2 }}>

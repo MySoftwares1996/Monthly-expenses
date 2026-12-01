@@ -19,6 +19,7 @@ import LoansSheet from '../LoansSheet';
 import DuplicatesSheet from '../DuplicatesSheet';
 import { findDuplicateGroups } from '../dupEntries';
 import { loanSuggestions } from '../loanSms';
+import { accountEmoji } from '../bankMarks';
 import BackupSheet from '../BackupSheet';
 import { restorePhoneLocal } from '../autoBackup';
 import { checkIntegrity } from '../backupSchedule';
@@ -1961,7 +1962,7 @@ export default function Expenses({ navigation, route }) {
               {t.ios ? (
               <IosGroup>
                 {balances.map((a) => (
-                  <IosRow key={a.id} title={a.name} value={inr(a.balance)} valueColor={a.balance < 0 ? K.red : K.text} chevron={false}
+                  <IosRow key={a.id} icon={accountEmoji(a.name, a.kind)} title={a.name} value={inr(a.balance)} valueColor={a.balance < 0 ? K.red : K.text} chevron={false}
                     subtitle={`+${inr(a.inflow)}  −${inr(a.outflow)}  · ${a.kind}`}
                     onPress={() => setEditAcct(acctDraft(a))} />
                 ))}
@@ -2362,7 +2363,7 @@ export default function Expenses({ navigation, route }) {
         <IosGroup>
           {[ALL_MONTHS, ...months].map((k) => {
             const n = k === ALL_MONTHS ? txns.filter((x) => !x.needsReview).length : scopeToMonth(txns, k).filter((x) => !x.needsReview).length;
-            return <IosRow key={k} title={periodLabel(k)} value={`${n} entr${n === 1 ? 'y' : 'ies'}`} tick={k === mk} onPress={() => { setMk(k); setMonthPickerOpen(false); }} />;
+            return <IosRow key={k} icon="📅" title={periodLabel(k)} value={`${n} entr${n === 1 ? 'y' : 'ies'}`} tick={k === mk} onPress={() => { setMk(k); setMonthPickerOpen(false); }} />;
           })}
         </IosGroup>
         ) : (
@@ -2502,7 +2503,7 @@ export default function Expenses({ navigation, route }) {
         {loanHits.length > 0 && (
           <IosGroup title="Loan payments found">
             {loanHits.map((h) => (
-              <IosRow key={h.txn.id} compact title={`${h.txn.party} · ${inr(Math.abs(Number(h.txn.amount) || 0))}`}
+              <IosRow key={h.txn.id} compact icon="🤝" title={`${h.txn.party} · ${inr(Math.abs(Number(h.txn.amount) || 0))}`}
                 subtitle={`${tr(h.reason === 'name' ? 'Looks like' : 'Same amount as')} ${h.target.person} · ${tr(h.txn.type === 'income' ? 'owes you' : 'you owe')} ${inr(h.target.owed)}`}
                 right={<KitChip tone="blue" label="Match" accessibilityLabel={`${tr('Match')} ${h.txn.party} ${tr('to')} ${h.target.person}`} onPress={() => matchLoan(h)} />} />
             ))}
@@ -2515,7 +2516,7 @@ export default function Expenses({ navigation, route }) {
             const incoming = x.type === 'income';
             const plus = incoming || x.amount < 0;
             return (
-              <IosRow key={x.id} title={x.party} value={`${plus ? '+' : '−'}${inr(Math.abs(Number(x.amount) || 0))}`} valueColor={plus ? K.green : K.red}
+              <IosRow key={x.id} icon={entrySymbol(x) || undefined} title={x.party} value={`${plus ? '+' : '−'}${inr(Math.abs(Number(x.amount) || 0))}`} valueColor={plus ? K.green : K.red}
                 subtitle={`${new Date(x.at).toLocaleDateString([], { day: 'numeric', month: 'short' })} · ${x.mode}${x.accountLast4 ? ` · ••${x.accountLast4}` : ''}${isVpaParty(x.party) ? ` · ${tr('no name in the message: tap to add it')}` : ''}${x.suggested ? ` · ${x.type === 'transfer' ? ((x.cardPay || (x.tags || []).includes('card payment')) ? 'Card payment' : 'To Cash wallet') : x.refundOf ? (x.category ? `Refund of a ${x.category} payment` : 'Refund of a payment') : `${x.category}${x.main ? ` · ${x.main}` : ''}`}` : ''}`}
                 a11y={{ label: `${x.party}, ${plus ? '+' : '−'}${inr(Math.abs(Number(x.amount) || 0))}. Review` }}
                 onPress={() => { setSmsReviewOpen(false); setTimeout(() => navigation.navigate('AddTransaction', { edit: x }), 0); /* the hide is drawn first: the screen is frozen once another opens over it */ }} />

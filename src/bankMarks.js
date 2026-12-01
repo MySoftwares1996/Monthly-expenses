@@ -42,3 +42,10 @@ export function bankMark(name, kind = '') {
   const first = (n[0] || '₹').toUpperCase();
   return { text: first, emoji: '', bg: null, fg: null };
 }
+
+/** One emoji for an account in a plain list: 🏦 a bank, 💳 a card, 💵 cash, 👛 a wallet, 🥛 / 🧾 a bill you pay later. */
+export function accountEmoji(name, kind = '') {
+  const m = bankMark(name, kind);
+  if (m.emoji) return m.emoji;
+  return /credit|card/i.test(`${kind} ${name}`) ? '💳' : '🏦';
+}
