@@ -21,6 +21,7 @@ import { findDuplicateGroups } from '../dupEntries';
 import { loanSuggestions } from '../loanSms';
 import { accountEmoji } from '../bankMarks';
 import BackupSheet from '../BackupSheet';
+import SettingsHome from '../SettingsHome';
 import { restorePhoneLocal } from '../autoBackup';
 import { checkIntegrity } from '../backupSchedule';
 import { CategoryDetailBody, MonthDetailSheet, PayDetailSheet } from '../MonthDetailSheets';
@@ -1157,48 +1158,31 @@ export default function Expenses({ navigation, route }) {
 
   // Settings is the last tab of the bottom bar (no longer a sheet behind a gear). Other sheets it opens leave it where it is.
   const settingsPage = (
-    <View>
-        {/* Ledger Settings: four short groups, every row 42 dp, the choices as small chips on the right of their row. */}
-        <IosGroup>
-          <IosRow compact icon="contrast" tint="gray" title="Theme" right={<KitChipRow>{['system', 'light', 'dark'].map((key) => <KitChip key={key} label={SHORT_APPEARANCES[key]} selected={normaliseAppearance(data.settings?.appearance) === key} onPress={() => setLook({ appearance: key })} />)}</KitChipRow>} />
-          <IosRow compact icon="sparkle" tint="indigo" title="Motion" right={<KitChipRow><KitChip label="Always" selected={data.settings?.motionMode !== 'follow'} onPress={() => setLook({ motionMode: 'always' })} /><KitChip label="Follow phone" selected={data.settings?.motionMode === 'follow'} onPress={() => setLook({ motionMode: 'follow' })} /></KitChipRow>} />
-          <AppUpdate />
-          <IosRow compact icon="list" tint="green" title="Sample data" subtitle={hasSampleData(data) ? '25 months of example entries are on' : 'Fills 25 months with examples'}
-            right={hasSampleData(data) ? <KitChip tone="bad" label="Remove" onPress={() => update((db) => removeSampleData(db))} /> : <KitChip tone="blue" label="Add" onPress={() => update((db) => addSampleData(db, new Date()))} />} />
-        </IosGroup>
-
-        <IosGroup title="Money">
-          <IosRow compact icon="money" tint="orange" title={`Budget · ${monthLabel(mk)}`} value={isAll ? '—' : budget ? inr(budget) : 'Not set'} onPress={isAll ? undefined : () => { setSetOpen(false); openBudget(); }} />
-          <IosRow compact icon="bell" tint="red" title="Daily review" value={review.enabled ? review.time : undefined} switchValue={!!review.enabled} onSwitch={(v) => setReview({ enabled: v })} />
-          {!!review.enabled && (
-            <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
-              <KitChipRow>{['19:00', '20:00', '21:00', '22:00', '23:00'].map((tm) => <KitChip key={tm} small label={tm} selected={review.time === tm} onPress={() => setReview({ time: tm })} />)}</KitChipRow>
-            </View>
-          )}
-          <IosRow compact icon="handshake" tint="green" title="Loans" subtitle={loanLine(data.loans)} onPress={() => setLoansOpen(true)} />
-          <IosRow compact icon="drop" tint="blue" title="Milk & Water" subtitle="Daily deliveries, paid at month end" onPress={() => setMilkOpen(true)} />
-          <IosRow compact icon="person" tint="green" title="Split with people" onPress={() => { setSetOpen(false); setSplitOpen(true); }} />
-          <IosRow compact icon="bell" tint="red" title="Reminders" onPress={() => { setSetOpen(false); setRemindOpen(true); }} />
-          <IosRow compact icon="bell" tint="red" title="Repeating expenses" onPress={() => { setSetOpen(false); setMoreSheet('repeat'); }} />
-          <IosRow compact icon="list" tint="indigo" title="Categories & tags" onPress={() => { setSetOpen(false); setMoreSheet('lists'); }} />
-          <IosRow compact icon="search" tint="orange" title="Merchant rules" onPress={() => { setSetOpen(false); setMoreSheet('rules'); }} />
-        </IosGroup>
-
-        <IosGroup title="Bank messages">
-          {canReadSms && <IosRow compact icon="mail" tint="green" title="Add expenses from bank SMS" switchValue={smsCfg.capture} onSwitch={toggleSmsCapture} />}
-          {canReadSms && <IosRow compact icon="calendar" tint="blue" title={trf('Read messages from {date}', { date: smsFromText(smsFrom) })} onPress={() => setSmsFromOpen(true)} />}
-          {canReadSms && smsCfg.capture && <IosRow compact icon="download" tint="green" title="Read messages now" onPress={readMessagesNow} />}
-          <IosRow compact icon="mail" tint="indigo" title="Paste a message" subtitle={canReadSms ? undefined : 'This build cannot read messages by itself'} onPress={() => { setSetOpen(false); setSmsOpen(true); }} />
-        </IosGroup>
-
-        <IosGroup title="Data">
-          <IosRow compact icon="cloud" tint="blue" title="Backup & restore" subtitle="Automatic, to a folder you choose" onPress={() => { setSetOpen(false); setBackupOpen(true); }} />
-          <IosRow compact icon="save" tint="blue" title="Backup file (JSON)" right={<KitChipRow><KitChip tone="blue" label="Save" onPress={saveBackupFile} /><KitChip tone="blue" label="Restore" onPress={restoreBackupFile} /></KitChipRow>} />
-          <IosRow compact icon="layers" tint="orange" title="Duplicate entries" subtitle={dupCount ? trf('{n} possible duplicates', { n: dupCount }) : 'None found'} onPress={() => setDupOpen(true)} />
-          <IosRow compact icon="download" tint="green" title="CSV" right={<KitChipRow><KitChip tone="blue" label="Export" onPress={exportCsv} /><KitChip tone="blue" label="Import" onPress={importCsv} /></KitChipRow>} />
-          <IosRow compact icon="bin" tint="red" title="Danger zone" destructive right={<KitChipRow><KitChip tone="bad" label="Delete entries" onPress={() => { setSetOpen(false); setDeleteScope(isAll ? 'all' : 'month'); setDeleteOpen(true); }} /><KitChip tone="bad" label="Reset" onPress={() => { setSetOpen(false); setResetOpen(true); }} /></KitChipRow>} />
-        </IosGroup>
-    </View>
+    <SettingsHome data={data} mk={mk} isAll={isAll} monthName={monthLabel(mk)} budget={budget} review={review} setReview={setReview} setLook={setLook}
+      hasSample={hasSampleData(data)} onSample={() => update((db) => (hasSampleData(db) ? removeSampleData(db) : addSampleData(db, new Date())))}
+      dupCount={dupCount} canReadSms={canReadSms} smsCfg={smsCfg} smsFromText={smsFromText(smsFrom)} toggleSms={toggleSmsCapture}
+      tools={{ saveBackupFile, restoreBackupFile: () => restoreBackupFile(), exportCsv, importCsv }}
+      go={(where) => {
+        const close = () => setSetOpen(false);
+        switch (where) {
+          case 'budget': if (!isAll) { close(); openBudget(); } break;
+          case 'loans': setLoansOpen(true); break;
+          case 'milk': setMilkOpen(true); break;
+          case 'backup': close(); setBackupOpen(true); break;
+          case 'split': close(); setSplitOpen(true); break;
+          case 'remind': close(); setRemindOpen(true); break;
+          case 'repeat': close(); setMoreSheet('repeat'); break;
+          case 'lists': close(); setMoreSheet('lists'); break;
+          case 'rules': close(); setMoreSheet('rules'); break;
+          case 'dups': setDupOpen(true); break;
+          case 'smsFrom': setSmsFromOpen(true); break;
+          case 'smsNow': readMessagesNow(); break;
+          case 'paste': close(); setSmsOpen(true); break;
+          case 'delete': close(); setDeleteScope(isAll ? 'all' : 'month'); setDeleteOpen(true); break;
+          case 'reset': close(); setResetOpen(true); break;
+          default: break;
+        }
+      }} />
   );
 
   if (!drawn) {
