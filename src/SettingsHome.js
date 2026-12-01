@@ -91,8 +91,8 @@ export default function SettingsHome({ data, mk, isAll, monthName, budget, revie
       { key: 'paste', icon: '📋', title: 'Paste a message', sub: canReadSms ? 'Add one from text you copied' : 'This build cannot read messages by itself', onPress: () => go('paste'), words: 'copy sms' },
     ] },
     { key: 'data', title: 'Data', tint: 'blue', rows: [
-      { key: 'backup', icon: '☁️', title: 'Backup & restore', sub: words ? `${tr('Last backup')}: ${words.last} · ${tr('Next')}: ${words.next}` : undefined, onPress: () => go('backup'), words: 'google drive folder save automatic' },
-      { key: 'transfer', icon: '🔄', title: 'Import & export', sub: 'Backup file, CSV and sample data', onPress: () => setSheet('transfer'), words: 'csv json file sample' },
+      { key: 'backup', icon: '☁️', title: 'Backup & restore', sub: words ? (plan && plan.driveOn ? `${tr('Google Drive')} · ${tr('Last backup')}: ${words.last}` : tr('Connect Google Drive to back up by itself')) : undefined, onPress: () => go('backup'), words: 'google drive save automatic' },
+      { key: 'transfer', icon: '🔄', title: 'Import & export', sub: 'Older backup file, CSV and sample data', onPress: () => setSheet('transfer'), words: 'csv json file sample restore' },
     ] },
     { key: 'look', title: 'Look', tint: 'purple', rows: [
       { key: 'appearance', icon: '🎨', title: 'Appearance', value: `${tr(appearance)} · ${tr(motion)}`, onPress: () => setSheet('look'), words: 'theme dark light motion animation' },
@@ -162,9 +162,8 @@ export default function SettingsHome({ data, mk, isAll, monthName, budget, revie
 
       <Sheet visible={sheet === 'transfer'} onClose={() => setSheet(null)} title="Import & export">
         <View>
-          <IosGroup title="Backup file (JSON)">
-            <IosRow compact icon="💾" tint="blue" title="Save a backup file" subtitle="Everything in one file you can keep or send" onPress={tools.saveBackupFile} />
-            <IosRow compact icon="♻️" tint="blue" title="Restore from a backup file" onPress={tools.restoreBackupFile} />
+          <IosGroup title="Older backup file">
+            <IosRow compact icon="♻️" tint="blue" title="Restore from a backup file" subtitle="A JSON file from your older app or an earlier backup" onPress={tools.restoreBackupFile} />
           </IosGroup>
           <IosGroup title="Spreadsheet (CSV)">
             <IosRow compact icon="📤" tint="green" title="Export entries" subtitle="Open in Excel or Sheets" onPress={tools.exportCsv} />

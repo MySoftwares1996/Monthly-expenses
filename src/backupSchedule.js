@@ -10,12 +10,12 @@
 import { REMOVED_SECTIONS } from './storeCore';
 import { BACKUP_SECTIONS } from './backup';
 
-export const KEEP_CHOICES = [3, 5, 10, 20, 30];
+export const KEEP_CHOICES = [5, 7, 10, 14];
 export const EVERY_CHOICES = [{ days: 1, label: 'Every day' }, { days: 3, label: 'Every 3 days' }, { days: 7, label: 'Every week' }, { days: 14, label: 'Every 2 weeks' }, { days: 30, label: 'Every month' }];
 export const TIME_CHOICES = ['06:00', '09:00', '12:00', '18:00', '21:00', '23:00'];
 export const RETRY_MS = 3 * 3600000;
 
-export const DEFAULT_PLAN = { enabled: true, folderUri: '', folderName: '', driveOn: false, keep: 10, everyDays: 1, at: '18:00', lastOkAt: null, lastTryAt: null, last: null, lastDrive: null };
+export const DEFAULT_PLAN = { enabled: true, driveOn: false, keep: 7, everyDays: 1, at: '18:00', lastOkAt: null, lastTryAt: null, lastDrive: null };
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ms = (v) => { const n = v ? new Date(v).getTime() : NaN; return Number.isFinite(n) ? n : 0; };
@@ -26,12 +26,12 @@ export function normalisePlan(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   return {
     enabled: r.enabled !== false,
-    folderUri: String(r.folderUri || ''), folderName: String(r.folderName || ''), driveOn: r.driveOn === true,
+    driveOn: r.driveOn === true,
     keep: KEEP_CHOICES.includes(Number(r.keep)) ? Number(r.keep) : DEFAULT_PLAN.keep,
     everyDays: EVERY_CHOICES.some((f) => f.days === Number(r.everyDays)) ? Number(r.everyDays) : 1,
     at: TIME_RE.test(String(r.at || '')) ? String(r.at) : DEFAULT_PLAN.at,
     lastOkAt: r.lastOkAt || null, lastTryAt: r.lastTryAt || null,
-    last: place(r.last), lastDrive: place(r.lastDrive),
+    lastDrive: place(r.lastDrive),
   };
 }
 
@@ -40,7 +40,7 @@ const atOn = (day, hhmm) => { const [h, m] = hhmm.split(':').map(Number); return
 /** When the next backup is due: the plan's time, `everyDays` after the last good one (today at that time when there is none yet). null when off or no folder. */
 export function nextBackupAt(plan, now = new Date()) {
   const p = normalisePlan(plan);
-  if (!p.enabled || !(p.folderUri || p.driveOn)) return null;
+  if (!p.enabled || !p.driveOn) return null;
   const last = ms(p.lastOkAt);
   if (!last) return atOn(now, p.at);
   const d = new Date(last);
@@ -72,12 +72,10 @@ export function planWords(plan, now = new Date()) {
   const next = nextBackupAt(p, now);
   const lastOk = ms(p.lastOkAt);
   return {
-    next: !p.enabled ? 'Off' : !(p.folderUri || p.driveOn) ? 'Choose a folder or Google Drive first' : dayWords(next, now),
+    next: !p.driveOn ? 'Connect Google Drive first' : !p.enabled ? 'Off' : dayWords(next, now),
     last: lastOk ? dayWords(new Date(lastOk), now) : 'Never',
-    latest: p.last && p.last.ok ? p.last.name : p.lastOkAt ? '' : 'None yet',
-    status: p.last && !p.last.ok ? p.last.error || 'The last backup failed' : '',
-    driveStatus: p.lastDrive && !p.lastDrive.ok ? p.lastDrive.error || 'The last Google Drive backup failed' : '',
-    driveLatest: p.lastDrive && p.lastDrive.ok ? p.lastDrive.name : '',
+    latest: p.lastDrive && p.lastDrive.ok ? p.lastDrive.name : p.lastOkAt ? '' : 'None yet',
+    status: p.lastDrive && !p.lastDrive.ok ? p.lastDrive.error || 'The last Google Drive backup failed' : '',
   };
 }
 
@@ -114,28 +112,14 @@ export function checkIntegrity(backup) {
   return { ok: true, problem: '' };
 }
 
-/** The ways to ask Android for a new backup file in the chosen folder, in order: providers differ in what they accept (a name with or without .json, a type). */
-export const fileAttempts = (base) => {
-  const b = String(base || '').replace(/\.json$/i, '');
-  return [{ name: b, mime: 'application/json' }, { name: `${b}.json`, mime: 'application/json' }, { name: `${b}.json`, mime: 'application/octet-stream' }];
-};
-
-/** A readable name for a folder address: its own name on the phone's storage, "Google Drive" for a Drive folder, else a plain word. */
-export function folderNameOf(uri) {
-  const raw = String(uri || '');
-  let d = raw; try { d = decodeURIComponent(raw); } catch { d = raw; }
-  if (/com\.google\.android\.apps\.docs/i.test(raw)) return 'Google Drive folder';
-  const tree = /\/tree\/(.+)$/.exec(d);
-  const last = tree ? tree[1].split('/').pop().split(':').pop() : '';
-  return last && !/[=;]/.test(last) ? last : 'Chosen folder';
-}
-
-/** Whether a picked folder lives in Google Drive's folder provider, which does not let apps add files (the app's own Google Drive backup is the way into Drive). */
-export const isDriveFolder = (uri) => /^content:\/\/com\.google\.android\.apps\.docs/i.test(String(uri || ''));
-export const DRIVE_FOLDER_NOTE = 'A Google Drive folder cannot be used for the folder backup: Android does not let apps add files there. Pick a folder on this phone. For Google Drive itself, use the Google Drive switch below.';
-
-/** What to tell when Android refuses to create the file. */
-export const folderRefusal = (uri, detail) => {
-  const where = /com\.google\.android\.apps\.docs/i.test(String(uri || '')) ? 'Google Drive does not let apps add files to this folder' : 'Android would not let the app add a file to this folder';
-  return `${where}. Choose Change and pick a folder on this phone (for example Documents > Backups), then try again.${detail ? ` (${String(detail).slice(0, 160)})` : ''}`;
-};
+/** What the person is told when Google's permission screen did not finish: what has to exist on Google's side for this app to be allowed in. */
+export const SETUP_PACKAGE = 'com.monthlyexpenses.app';
+export const SETUP_STEPS = [
+  'Open console.cloud.google.com and create a project (any name).',
+  'Enable the Google Drive API for it (APIs & Services > Library).',
+  'OAuth consent screen: choose External, fill the app name and your email, and add your own Gmail as a test user.',
+  `Credentials > Create credentials > OAuth client ID > Android. Package name: ${SETUP_PACKAGE}. SHA-1: the signing key of this APK (expo.dev > your project > Credentials > Android).`,
+  'Wait a few minutes, then tap Connect Google Drive again.',
+];
+/** Whether an error looks like Google not knowing this app (so the setup steps are shown), as opposed to no internet or a full Drive. */
+export const needsGoogleSetup = (msg) => /not connected|not set up|DEVELOPER_ERROR|unregistered|refused|10:|12500|sign.?in/i.test(String(msg || ''));

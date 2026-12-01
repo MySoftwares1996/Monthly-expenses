@@ -28,7 +28,7 @@ import { CategoryDetailBody, MonthDetailSheet, PayDetailSheet } from '../MonthDe
 import { adoptEntry } from '../repayMatch';
 import { duesView } from '../duesView';
 import { loanLine } from '../loanCore';
-import { saveJsonBackup, pickJsonBackupText, withPhotosRestored } from '../jsonBackup';
+import { pickJsonBackupText, withPhotosRestored } from '../jsonBackup';
 import { parseBackupText, backupSummary, restoreBackup, restoreImpact } from '../jsonBackupCore';
 import ExpensesRing from '../ExpensesRing';
 import FilterTabMulti from '../FilterTabMulti';
@@ -995,9 +995,6 @@ export default function Expenses({ navigation, route }) {
 
   // The JSON backup: save a file (entries, accounts with their types and balances, budgets, receipts, settings), or restore one by adding
   // what is missing or replacing everything. A backup locked with an account key cannot be opened here (src/jsonBackupCore.js).
-  const saveBackupFile = async () => {
-    try { await saveJsonBackup(data); } catch (e) { alertTr('Backup failed', e.message); }
-  };
   const restoreBackupFile = async (given) => {
     try {
       const text = typeof given === 'string' ? given : await pickJsonBackupText();
@@ -1161,7 +1158,7 @@ export default function Expenses({ navigation, route }) {
     <SettingsHome data={data} mk={mk} isAll={isAll} monthName={monthLabel(mk)} budget={budget} review={review} setReview={setReview} setLook={setLook}
       hasSample={hasSampleData(data)} onSample={() => update((db) => (hasSampleData(db) ? removeSampleData(db) : addSampleData(db, new Date())))}
       dupCount={dupCount} canReadSms={canReadSms} smsCfg={smsCfg} smsFromText={smsFromText(smsFrom)} toggleSms={toggleSmsCapture}
-      tools={{ saveBackupFile, restoreBackupFile: () => restoreBackupFile(), exportCsv, importCsv }}
+      tools={{ restoreBackupFile: () => restoreBackupFile(), exportCsv, importCsv }}
       go={(where) => {
         const close = () => setSetOpen(false);
         switch (where) {
@@ -2327,7 +2324,7 @@ export default function Expenses({ navigation, route }) {
         />
       </Sheet>
 
-      <BackupSheet visible={backupOpen} onClose={() => setBackupOpen(false)} data={data} onRestore={() => { setBackupOpen(false); setTimeout(restoreBackupFile, 300); }} onRestoreText={(text) => restoreBackupFile(text)} />
+      <BackupSheet visible={backupOpen} onClose={() => setBackupOpen(false)} data={data} onRestoreText={(text) => restoreBackupFile(text)} />
       <DuplicatesSheet visible={dupOpen} onClose={() => setDupOpen(false)} data={data} update={update} />
       <LoansSheet visible={loansOpen} onClose={() => setLoansOpen(false)} data={data} update={update} />
       <DeliveriesSheet visible={milkOpen} onClose={() => setMilkOpen(false)} data={data} update={update} />
