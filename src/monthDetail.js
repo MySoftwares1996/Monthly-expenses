@@ -6,6 +6,7 @@
  * "Spent" is the same figure as Home: entries counted as spending, your own share of a shared bill, nothing dated ahead.
  */
 import { ownRow } from './ownShare';
+import { isAhead } from './dayAhead';
 import { duesView } from './duesView';
 import { loansView } from './loansView';
 import { accountSummaries, ALL_MONTHS } from './expenseFilter';
@@ -19,10 +20,10 @@ const daysIn = (mk) => { const [y, m] = mk.split('-').map(Number); return new Da
 
 /** The month's counted spends (own share, nothing dated ahead of `now`). */
 export function monthSpends(txns, mk, now = new Date()) {
-  return (txns || []).filter((x) => x && x.type === 'spend' && x.isExpense !== false && !x.needsReview && mkOf(x.at) === mk && new Date(x.at).getTime() <= now.getTime()).map(ownRow);
+  return (txns || []).filter((x) => x && x.type === 'spend' && x.isExpense !== false && !x.needsReview && mkOf(x.at) === mk && !isAhead(x.at, now)).map(ownRow);
 }
 export function monthIncome(txns, mk, now = new Date()) {
-  return (txns || []).filter((x) => x && x.type === 'income' && !x.needsReview && mkOf(x.at) === mk && new Date(x.at).getTime() <= now.getTime());
+  return (txns || []).filter((x) => x && x.type === 'income' && !x.needsReview && mkOf(x.at) === mk && !isAhead(x.at, now));
 }
 const sum = (rows) => r2(rows.reduce((s, x) => s + (Number(x.amount) || 0), 0));
 /** Days of `mk` that have passed (all of them for an earlier month). */

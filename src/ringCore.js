@@ -1,3 +1,4 @@
+import { isAhead } from './dayAhead';
 /**
  * The Home ring's own settings (pure, tested in tests/suites/home-ring.mjs). Kept in settings.ringCfg:
  *   exclude   names (main categories or categories) the ring does NOT count; null = only the Savings main is left out (how it always was),
@@ -108,7 +109,7 @@ export function ringModelFromData(db, mk, now = new Date()) {
   const spends = (ex.txns || []).filter((x) => {
     if (!x || x.type !== 'spend') return false;
     const d = new Date(x.at);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === mk && d.getTime() <= now.getTime();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === mk && !isAhead(x.at, now);
   });
   const cfg = db && db.settings && db.settings.ringCfg;
   return { model: ringModel({ spends, cfg, share: needsWantsShare(split, salary, 0), salary }), cfg };

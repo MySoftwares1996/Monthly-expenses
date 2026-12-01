@@ -1,3 +1,4 @@
+import { isAhead } from './dayAhead';
 /**
  * Daily Expenses, QA round, all pure (tested in tests/suites/expenses-plus.mjs):
  *  - planned payments (rent from a repeating expense, a paid bill, an EMI or other entry kept by another tool) and entries dated
@@ -24,7 +25,7 @@ const lower = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 /** A payment you planned rather than chose today: a repeating expense, a paid bill, or an entry kept by another tool (an EMI ...). */
 export const isPlanned = (x) => !!x && (x.source === 'recurring' || x.source === 'bill' || !!x.link);
 /** An entry dated after `now` (typed ahead): not spent yet. */
-export const isFuture = (x, now = new Date()) => new Date(x?.at).getTime() > now.getTime();
+export const isFuture = (x, now = new Date()) => isAhead(x?.at, now);     // by day: an entry dated today is spent today (src/dayAhead.js)
 
 /** Rows split into what has happened and what is still ahead: { done, ahead, aheadTotal } (aheadTotal: counted spends only). */
 export function splitAhead(rows = [], now = new Date()) {

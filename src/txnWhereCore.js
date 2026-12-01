@@ -1,3 +1,4 @@
+import { isAhead } from './dayAhead';
 /**
  * What a Transactions row says about an entry besides its title (pure, tested in tests/suites/txn-where.mjs):
  *  - countState(x, now): is it counted in the totals? { state: 'counted' | 'off' | 'planned' | null, reason }
@@ -16,7 +17,7 @@ export function countState(x, now = Date.now()) {
     return { state: 'off', reason: tags.includes('card payment') ? 'card payment' : 'transfer' };
   }
   if (x.type !== 'spend') return { state: null, reason: '' };
-  if (new Date(x.at).getTime() > now) return { state: 'planned', reason: '' };
+  if (isAhead(x.at, now)) return { state: 'planned', reason: '' };
   if (x.isExpense === false) return { state: 'off', reason: Array.isArray(x.tags) && x.tags.map((t) => String(t).toLowerCase()).includes('card payment') ? 'card payment' : 'you marked it' };
   return { state: 'counted', reason: '' };
 }
