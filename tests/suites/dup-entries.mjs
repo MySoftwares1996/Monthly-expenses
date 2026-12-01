@@ -1,6 +1,7 @@
 import { findDuplicateGroups, removeEntries, withoutDuplicatesOf } from '../../src/dupEntries.js';
 
-export async function run({ ck, section }) {
+export async function run({ ck: rawCk, section }) {
+  const ck = (cond, msg) => rawCk(msg, cond);   // (condition, message); the runner takes (name, condition)
   section('Duplicate entries');
   const e = (id, over = {}) => ({ id, type: 'spend', amount: 120, at: '2026-11-10T10:00:00.000Z', account: 'a', party: 'Chicken shop', ...over });
   const db = { expenses: { txns: [e('n1'), e('n2'), e('x', { amount: 5 }), e('o1', { party: 'Other' })], settlements: [] }, loans: { items: [] }, settings: {} };

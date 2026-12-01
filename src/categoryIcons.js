@@ -11,6 +11,7 @@ const RULES = [
   [/\boil\b|cooking oil|sunflower|groundnut/i, '🫒'],
   [/bike|scooter|motorcycle|two.?wheeler|activa|bullet|helmet/i, '🏍️'],
   [/reimburs/i, '🧾'],
+  [/doctor|consult|check-?up|physio/i, '🩺'],
   [/sav(e|ing)|invest|\bsip\b|mutual|\bfd\b|deposit|gold|stock|share/i, '💰'],
   [/\bneeds?\b/i, '🛒'],
   [/want|wish|lifestyle/i, '🎁'],

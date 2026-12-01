@@ -3,7 +3,8 @@ import { isFuture } from '../../src/expensePlus.js';
 import { countState } from '../../src/txnWhereCore.js';
 import { monthDetail } from '../../src/monthDetail.js';
 
-export async function run({ ck, section }) {
+export async function run({ ck: rawCk, section }) {
+  const ck = (cond, msg) => rawCk(msg, cond);   // (condition, message); the runner takes (name, condition)
   section('An entry dated today counts today');
   const now = new Date(2026, 11, 1, 8, 0);
   const at = (d, h) => new Date(2026, 11, d, h, 0).toISOString();

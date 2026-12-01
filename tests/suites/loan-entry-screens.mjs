@@ -1,7 +1,8 @@
 import { syncLinkedEntries } from '../../src/links.js';
 import { adoptEntry, repaymentTargets } from '../../src/repayMatch.js';
 
-export async function run({ ck, section }) {
+export async function run({ ck: rawCk, section }) {
+  const ck = (cond, msg) => rawCk(msg, cond);   // (condition, message); the runner takes (name, condition)
   section('Loans on the entry screens');
   const accounts = [{ id: 'bank', name: 'Bank', kind: 'bank', opening: 1000 }];
   const now = new Date(2026, 10, 30, 12);

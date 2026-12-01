@@ -1,6 +1,7 @@
 import { duesView } from '../../src/duesView.js';
 
-export async function run({ ck, section }) {
+export async function run({ ck: rawCk, section }) {
+  const ck = (cond, msg) => rawCk(msg, cond);   // (condition, message); the runner takes (name, condition)
   section('Home: outstanding dues');
   const db = {
     expenses: {

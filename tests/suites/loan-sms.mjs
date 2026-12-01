@@ -1,7 +1,8 @@
 import { loanSuggestion, loanSuggestions, namesPerson } from '../../src/loanSms.js';
 import { adoptEntry } from '../../src/repayMatch.js';
 
-export async function run({ ck, section }) {
+export async function run({ ck: rawCk, section }) {
+  const ck = (cond, msg) => rawCk(msg, cond);   // (condition, message); the runner takes (name, condition)
   section('Loan repayments from read messages');
   const loan = (id, person, dir, principal) => ({ id, person, dir, principal, rate: 0, unit: 'month', type: 'simple', start: '2026-11-01', due: '', closed: false, payments: [], account: 'b' });
   const db = { expenses: { accounts: [{ id: 'b', name: 'Bank', kind: 'bank', opening: 0 }], txns: [], settlements: [] }, loans: { items: [loan('l1', 'Jagadeesh Rao', 'borrowed', 13000), loan('l2', 'Pabbu', 'lent', 1500)] } };

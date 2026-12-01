@@ -19,6 +19,9 @@ import LoansSheet from '../LoansSheet';
 import DuplicatesSheet from '../DuplicatesSheet';
 import { findDuplicateGroups } from '../dupEntries';
 import { loanSuggestions } from '../loanSms';
+import BackupSheet from '../BackupSheet';
+import { restorePhoneLocal } from '../autoBackup';
+import { checkIntegrity } from '../backupSchedule';
 import { CategoryDetailBody, MonthDetailSheet, PayDetailSheet } from '../MonthDetailSheets';
 import { adoptEntry } from '../repayMatch';
 import { duesView } from '../duesView';
@@ -577,6 +580,7 @@ export default function Expenses({ navigation, route }) {
   const L = useExpensesLook();
   const [monthDetailOpen, setMonthDetailOpen] = useState(false);   // the whole month in detail
   const [payDetailOpen, setPayDetailOpen] = useState(false);       // everything to pay, in order
+  const [backupOpen, setBackupOpen] = useState(false);          // Settings > Data > Backup & restore
   const [dupOpen, setDupOpen] = useState(false);                // Settings > Data > Duplicate entries
   const [loansOpen, setLoansOpen] = useState(false);              // Loans: money given and taken, what is owed on cards and shared bills
   const [milkOpen, setMilkOpen] = useState(false);               // Milk & Water: the daily deliveries kept as a bill to pay
@@ -997,6 +1001,8 @@ export default function Expenses({ navigation, route }) {
       if (text == null) return;
       const parsed = parseBackupText(text);
       if (parsed.error) return alertTr('Cannot restore', parsed.error);
+      const sound = checkIntegrity(parsed.backup);
+      if (!sound.ok) return alertTr('Cannot restore', `This backup file is damaged (${sound.problem}). Nothing was changed. Try an earlier backup.`);
       const sum = backupSummary(parsed.backup);
       const impact = restoreImpact(data, parsed.backup);
       const when = sum.exportedAt ? new Date(sum.exportedAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -1004,6 +1010,7 @@ export default function Expenses({ navigation, route }) {
         try {
           const restored = await withPhotosRestored(parsed.backup);
           update((db) => restoreBackup(db, restored, mode));
+          if (restored.full) await restorePhoneLocal(restored.local);
           alertTr('Restored', trf('{n} entries and {a} accounts are in this backup.', { n: sum.entries, a: sum.accounts }));
         } catch (e) { alertTr('Restore failed', e.message); }
       };
@@ -1183,7 +1190,8 @@ export default function Expenses({ navigation, route }) {
         </IosGroup>
 
         <IosGroup title="Data">
-          <IosRow compact icon="cloud" tint="blue" title="Backup file (JSON)" right={<KitChipRow><KitChip tone="blue" label="Save" onPress={saveBackupFile} /><KitChip tone="blue" label="Restore" onPress={restoreBackupFile} /></KitChipRow>} />
+          <IosRow compact icon="cloud" tint="blue" title="Backup & restore" subtitle="Automatic, to a folder you choose" onPress={() => { setSetOpen(false); setBackupOpen(true); }} />
+          <IosRow compact icon="save" tint="blue" title="Backup file (JSON)" right={<KitChipRow><KitChip tone="blue" label="Save" onPress={saveBackupFile} /><KitChip tone="blue" label="Restore" onPress={restoreBackupFile} /></KitChipRow>} />
           <IosRow compact icon="layers" tint="orange" title="Duplicate entries" subtitle={dupCount ? trf('{n} possible duplicates', { n: dupCount }) : 'None found'} onPress={() => setDupOpen(true)} />
           <IosRow compact icon="download" tint="green" title="CSV" right={<KitChipRow><KitChip tone="blue" label="Export" onPress={exportCsv} /><KitChip tone="blue" label="Import" onPress={importCsv} /></KitChipRow>} />
           <IosRow compact icon="bin" tint="red" title="Danger zone" destructive right={<KitChipRow><KitChip tone="bad" label="Delete entries" onPress={() => { setSetOpen(false); setDeleteScope(isAll ? 'all' : 'month'); setDeleteOpen(true); }} /><KitChip tone="bad" label="Reset" onPress={() => { setSetOpen(false); setResetOpen(true); }} /></KitChipRow>} />
@@ -2333,6 +2341,7 @@ export default function Expenses({ navigation, route }) {
         />
       </Sheet>
 
+      <BackupSheet visible={backupOpen} onClose={() => setBackupOpen(false)} data={data} onRestore={() => { setBackupOpen(false); setTimeout(restoreBackupFile, 300); }} />
       <DuplicatesSheet visible={dupOpen} onClose={() => setDupOpen(false)} data={data} update={update} />
       <LoansSheet visible={loansOpen} onClose={() => setLoansOpen(false)} data={data} update={update} />
       <DeliveriesSheet visible={milkOpen} onClose={() => setMilkOpen(false)} data={data} update={update} />

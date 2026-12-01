@@ -1,6 +1,7 @@
 import { SOURCES, normaliseOptions, startNewCategories, isRetired } from '../../src/optionSources.js';
 
-export async function run({ ck, section }) {
+export async function run({ ck: rawCk, section }) {
+  const ck = (cond, msg) => rawCk(msg, cond);   // (condition, message); the runner takes (name, condition)
   section('Starting a new category structure');
   const e = (id, over) => ({ id, type: 'spend', amount: 10, at: '2026-11-10T10:00:00.000Z', category: 'Groceries', main: 'Needs', sub: 'Veg', party: 'x', account: 'a', needsReview: false, ...over });
   const db0 = { expenses: { accounts: [{ id: 'a', name: 'Bank', kind: 'bank', opening: 0 }], txns: [e('1'), e('2', { category: 'Fuel', sub: 'Petrol' }), e('3', { type: 'income', category: 'Salary', main: null, sub: null })], mainCategories: ['Needs', 'Wants'], spendCategories: ['Groceries', 'Fuel', 'Unused'], incomeCategories: ['Salary'], subCategoryList: ['Veg', 'Petrol'], categories: ['Groceries', 'Fuel', 'Unused', 'Salary'] } };

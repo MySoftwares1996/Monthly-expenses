@@ -21,6 +21,7 @@ import { runExpenseChores } from './src/expenseChores';
 import { smsReaderAvailableNow, captureNow, SMS_POLL_MS } from './src/smsCapture';
 import { loadStoreFlavor } from './src/storeFlavor';
 import { syncDeliveryReminders } from './src/deliveryNotify';
+import { backUpIfDue, ensureBackgroundBackup } from './src/autoBackup';
 import { takeDeliveryAnswers } from './src/deliveryAnswers';
 import { applyAnswers } from './src/deliveryCore';
 
@@ -59,6 +60,8 @@ function Root() {
   // the daily limit and budget notices checked, reminders booked. At start, on return to the app and after any money change.
   const expenseData = useRef(data);
   expenseData.current = data;
+  const latestData = useRef(data);
+  latestData.current = data;
   useEffect(() => {
     if (!ready) return undefined;
     const run = () => runExpenseChores(() => expenseData.current, update).catch(quiet('App'));
@@ -81,6 +84,17 @@ function Root() {
     if (!ready) return undefined;
     return startup.schedule('deliveryReminders', () => syncDeliveryReminders(data.deliveries, data.settings?.ringtones?.attendance || 'default').catch(quiet('App')), 2500);
   }, [ready, data.deliveries?.items, data.deliveries?.marks, data.deliveries?.quiet, data.settings?.ringtones]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Automatic backup (src/autoBackup.js): when the app opens or comes back to the front, a backup is made if the plan says it is due; the phone
+  // is also asked to run it in the background. The whole app is saved, read back and checked before older copies are removed.
+  useEffect(() => {
+    if (!ready) return undefined;
+    const run = () => backUpIfDue(latestData.current).catch(quiet('App'));
+    const timer = setTimeout(run, 6000);
+    ensureBackgroundBackup().catch(quiet('App'));
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') setTimeout(run, 2500); });
+    return () => { clearTimeout(timer); sub.remove(); };
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The home-screen widget follows the saved data.
   useEffect(() => {

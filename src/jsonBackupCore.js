@@ -7,6 +7,8 @@
  */
 import { normaliseBackupFile, isSealedBackup, applyBackup } from './backup';
 import { withoutDuplicatesOf } from './dupEntries';
+import { checkIntegrity } from './backupSchedule';
+import { REMOVED_SECTIONS } from './storeCore';
 import { withoutLink } from './links';
 
 export const JSON_BACKUP_SECTIONS = ['settings', 'expenses', 'deliveries', 'loans'];   // deliveries: Milk & Water (items, daily marks, payments); loans: the Loans tool
@@ -53,6 +55,15 @@ export function restoreImpact(db, backup) {
 
 /** The backup cut down to what this app keeps (expenses, Milk & Water and settings only), then applied: 'merge' adds what is missing, 'replace' overwrites. */
 export function restoreBackup(db, backup, mode = 'merge') {
+  // A whole-app backup made by this app (backupSchedule.js): every section it holds is restored as it is, tool links included.
+  if (backup && backup.full === true && backup.data && typeof backup.data === 'object') {
+    const check = checkIntegrity(backup);
+    if (!check.ok) throw new Error(`This backup file is damaged (${check.problem}). Nothing was changed.`);
+    const all = { ...backup.data };
+    for (const k of REMOVED_SECTIONS) delete all[k];
+    if (mode !== 'replace' && all.expenses && Array.isArray(all.expenses.txns)) all.expenses = { ...all.expenses, txns: withoutDuplicatesOf(db, all.expenses.txns) };
+    return applyBackup(db, { ...backup, data: all }, mode);
+  }
   const data = {};
   for (const k of JSON_BACKUP_SECTIONS) if (backup.data && backup.data[k] !== undefined) data[k] = backup.data[k];
   // Entries the older app's tools made (a loan repayment, a goal) keep their amount, date and account; only the tool link goes, so they are ordinary

@@ -1,6 +1,7 @@
 import { categoryDetail, monthDetail, payDetail, prevMonth } from '../../src/monthDetail.js';
 
-export async function run({ ck, section }) {
+export async function run({ ck: rawCk, section }) {
+  const ck = (cond, msg) => rawCk(msg, cond);   // (condition, message); the runner takes (name, condition)
   section('Month screen detail');
   const now = new Date(2026, 10, 30, 20, 0);
   const e = (id, day, amount, over = {}) => ({ id, type: 'spend', isExpense: true, amount, at: new Date(2026, 10, day, 12).toISOString(), category: 'Food', party: 'Shop', account: 'b', needsReview: false, ...over });

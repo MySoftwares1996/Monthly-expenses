@@ -2,7 +2,8 @@ import { syncLinkedEntries, DUES_ACCOUNT } from '../../src/links.js';
 import { accountSummaries, ALL_MONTHS } from '../../src/expenseFilter.js';
 import { makeItem } from '../../src/deliveryCore.js';
 
-export async function run({ ck, section }) {
+export async function run({ ck: rawCk, section }) {
+  const ck = (cond, msg) => rawCk(msg, cond);   // (condition, message); the runner takes (name, condition)
   section('Milk & Water: every marked day is a bill entry, in every month');
   const now = new Date(2026, 10, 30, 12);
   const item = makeItem({ id: 'm1', name: 'Milk', qty: 1, price: 90, unit: 'L', start: '2026-09-01', autoCount: false }, now).item;

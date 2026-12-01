@@ -1,6 +1,7 @@
 import { dropCarriedBudgets, carryBudgets } from '../../src/expenseMore.js';
 
-export async function run({ ck, section }) {
+export async function run({ ck: rawCk, section }) {
+  const ck = (cond, msg) => rawCk(msg, cond);   // (condition, message); the runner takes (name, condition)
   section('A month\'s salary and budget belong to that month');
   const nov = { budgets: { '2026-11': 40423 }, categoryBudgets: { '2026-11': { Food: 1000 } }, mainCategoryBudgets: { '2026-11': { Needs: 20212 } } };
   const copied = carryBudgets(nov, '2026-12');            // what the app used to do on 1 December
