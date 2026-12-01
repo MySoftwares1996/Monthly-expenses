@@ -1,19 +1,23 @@
 /**
- * Backup to Google Drive, the phone side (the rules are src/backupSchedule.js, the Drive calls src/googleBackup.js). The whole app is saved as one file in
- * a hidden folder of your own Google Drive (only this app sees it), by itself on a schedule - when the app opens or comes to the front, and by a background
- * run when the phone allows it - and "Back up now" does it at once. The file is checked to be whole before older ones are removed.
+ * Automatic backup, the phone side (the rules are src/backupSchedule.js): a folder you choose (Android's folder picker), a new file there on
+ * schedule - made when the app opens or comes to the front, and by a background run when the phone allows it - the newest N kept, and nothing
+ * older removed until the new file has been written AND read back whole. "Back up now", "Save a copy" and "Share backup" use the same file.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
 import * as TaskManager from 'expo-task-manager';
 import * as BackgroundFetch from 'expo-background-fetch';
 import { quiet } from './errorLog';
 import { buildFullBackup } from './backup';
-import { normalisePlan, planDue, fullSections, withIntegrity, DEFAULT_PLAN } from './backupSchedule';
+import { autoBackupName, namesToRemove, isAutoBackupName } from './autoBackupCore';
+import { normalisePlan, planDue, fullSections, withIntegrity, countsOf, DEFAULT_PLAN, fileAttempts, folderNameOf, folderRefusal, isOurBackupName, NEED_FIRST_FILE } from './backupSchedule';
 import { loadAll, assemble } from './storeCore';
 import { peekDeliveryAnswers } from './deliveryAnswers';
 
 const PLAN_KEY = 'MPT_BACKUP_PLAN_V1';
 const TASK = 'MPT_AUTO_BACKUP_TASK';
+const SAF = FileSystem.StorageAccessFramework;
 let running = false;
 
 export async function loadPlan() {
@@ -30,36 +34,125 @@ export async function packPhoneLocal() {
   try { const deliveryAnswers = await peekDeliveryAnswers(); return deliveryAnswers.length ? { deliveryAnswers } : null; } catch (e) { quiet('autoBackup')(e); return null; }
 }
 
-/** The whole-app backup as text, plus what it holds. */
+/** The whole-app backup as text, plus what it holds (for the read-back check). */
 export async function buildBackupText(db) {
   const payload = await buildFullBackup(db, undefined, fullSections(db), { local: packPhoneLocal });
   const full = withIntegrity(payload);
   return { text: JSON.stringify(full), integrity: full.integrity };
 }
 
-/** Backs up to Google Drive now. `interactive`: the person asked, so Google may show its permission screen. Records the result in the plan. */
-export async function backUpNow(db, { interactive = false } = {}) {
+const nameOfUri = (uri) => { try { return decodeURIComponent(String(uri)).split('/').pop().split(':').pop(); } catch { return String(uri); } };
+const withJson = (n) => (/\.json$/i.test(n) ? n : `${n}.json`);
+
+/** The folder's name for the screen, from its address. */
+export const folderLabel = folderNameOf;
+
+/** Creates the file and writes it, trying the ways providers accept in turn; throws one readable reason when none works. */
+async function createInFolder(folderUri, name, text) {
+  let lastErr = null;
+  for (const a of fileAttempts(name)) {
+    let uri = null;
+    try {
+      uri = await SAF.createFileAsync(folderUri, a.name, a.mime);
+      await SAF.writeAsStringAsync(uri, text, { encoding: 'utf8' });
+      return uri;
+    } catch (e) {
+      lastErr = e;
+      if (uri) await SAF.deleteAsync(uri, { idempotent: true }).catch(() => {});
+    }
+  }
+  throw new Error(folderRefusal(folderUri, lastErr && lastErr.message));
+}
+
+const LOCAL_COPY = `${FileSystem.documentDirectory || ''}last-backup.json`;
+
+/**
+ * When a folder (Google Drive's) will not take a NEW file: the file of this app already in it is written over instead (a file saved there once with
+ * "Save the first file to Drive"). A copy of the same text is kept in the app's own storage first, so a write cut short never leaves no good backup.
+ */
+async function updateExisting(folderUri, text) {
+  const all = await SAF.readDirectoryAsync(folderUri);
+  const found = all.filter((u) => isOurBackupName(nameOfUri(u))).sort((a, b) => (nameOfUri(a) < nameOfUri(b) ? 1 : -1))[0];
+  if (!found) throw new Error(NEED_FIRST_FILE);
+  await FileSystem.writeAsStringAsync(LOCAL_COPY, text, { encoding: 'utf8' }).catch(quiet('autoBackup'));
+  await SAF.writeAsStringAsync(found, text, { encoding: 'utf8' });
+  return found;
+}
+
+/** Asks Android for a folder; returns { folderUri, folderName } or null when cancelled. */
+export async function pickFolder() {
+  const res = await SAF.requestDirectoryPermissionsAsync();
+  if (!res.granted) return null;
+  return { folderUri: res.directoryUri, folderName: folderLabel(res.directoryUri) };
+}
+
+/**
+ * Writes one backup into `folderUri`, reads it back and compares it with what was meant to be written, and only then removes the older
+ * automatic copies beyond `keep`. Returns { ok, name, bytes, counts } or throws with the reason (the older copies are untouched).
+ */
+export async function writeBackupToFolder(folderUri, db, keep) {
+  const { text, integrity } = await buildBackupText(db);
+  const name = autoBackupName(new Date());
+  let uri; let updated = false;
+  try { uri = await createInFolder(folderUri, name, text); } catch (createErr) {
+    try { uri = await updateExisting(folderUri, text); updated = true; } catch (e) {
+      if (e && e.message === NEED_FIRST_FILE) throw e;
+      throw new Error(`${createErr.message} ${e && e.message ? `(${String(e.message).slice(0, 120)})` : ''}`.trim());
+    }
+  }
+  const back = await SAF.readAsStringAsync(uri, { encoding: 'utf8' });
+  let ok = back.length === text.length;
+  if (ok) { try { const c = countsOf(JSON.parse(back).data); ok = Object.keys(integrity).every((k) => c[k] === integrity[k]); } catch { ok = false; } }
+  if (!ok) { if (!updated) await SAF.deleteAsync(uri, { idempotent: true }).catch(() => {}); throw new Error(updated ? 'The file in the folder did not read back the same. A whole copy is kept in the app; tap Back up now to try again.' : 'The file written to the folder did not read back the same, so it was discarded. Your earlier backups are untouched.'); }
+  // Older automatic copies beyond `keep` go only now.
+  try {
+    const all = await SAF.readDirectoryAsync(folderUri);
+    const byName = new Map(all.map((u) => [withJson(nameOfUri(u)), u]));
+    for (const n of namesToRemove([...byName.keys()].filter(isAutoBackupName), keep)) { const u = byName.get(n); if (u) await SAF.deleteAsync(u, { idempotent: true }).catch(quiet('autoBackup')); }
+  } catch (e) { quiet('autoBackup')(e); }
+  return { ok: true, name: updated ? nameOfUri(uri) : name, bytes: text.length, counts: integrity, updated };
+}
+
+/** Runs the automatic backup now (Back up now) or when due. Records the result in the plan. Returns the result. */
+export async function backUpNow(db) {
   if (running) return { ok: false, error: 'A backup is already running.' };
   running = true;
+  const plan = await loadPlan();
   const at = new Date().toISOString();
   try {
+    if (!plan.folderUri) throw new Error('Choose a backup folder first.');
     await savePlan({ lastTryAt: at });
-    const { text, integrity } = await buildBackupText(db);
-    const g = await require('./googleBackup').googleUploadText(text, { interactive, keep: (await loadPlan()).keep });
-    await savePlan({ lastOkAt: at, lastDrive: { ok: true, at, name: g.name, bytes: g.size, error: '' } });
-    return { ok: true, name: g.name, bytes: g.size, counts: integrity, error: '' };
+    const r = await writeBackupToFolder(plan.folderUri, db, plan.keep);
+    await savePlan({ lastOkAt: at, lastTryAt: at, last: { ok: true, at, name: r.name, bytes: r.bytes, error: '' } });
+    return r;
   } catch (e) {
-    const msg = String((e && e.message) || e);
-    await savePlan({ lastDrive: { ok: false, at, name: '', bytes: 0, error: msg } });
+    const msg = /permission|denied|not found|no such/i.test(String(e?.message)) && !/^Google Drive|^Android would|^This Google Drive/.test(String(e?.message)) ? 'The backup folder is no longer available. Choose it again.' : String(e?.message || e);
+    await savePlan({ lastTryAt: at, last: { ok: false, at, name: '', bytes: 0, error: msg } });
     return { ok: false, error: msg };
   } finally { running = false; }
 }
 
-/** Backs up when the plan says so (called when the app opens or returns to the front, and by the background run). Never shows a Google screen. */
+/** Backs up when the plan says so (called when the app opens or returns to the front, and by the background run). */
 export async function backUpIfDue(db, now = new Date()) {
   const plan = await loadPlan();
   if (!planDue(plan, now)) return null;
-  return backUpNow(db, { interactive: false });
+  return backUpNow(db);
+}
+
+/** One backup file saved into a folder picked just now, or shared: the same whole-app file. */
+export async function saveCopyToFolder(db) {
+  const f = await pickFolder();
+  if (!f) return null;
+  const { text } = await buildBackupText(db);
+  const uri = await createInFolder(f.folderUri, autoBackupName(new Date()).replace(/^monthly-expenses-auto-/, 'monthly-expenses-copy-'), text);
+  return { name: nameOfUri(uri), folder: f.folderName };
+}
+export async function shareBackup(db) {
+  const { text } = await buildBackupText(db);
+  const uri = (FileSystem.documentDirectory || FileSystem.cacheDirectory) + autoBackupName(new Date()).replace(/^monthly-expenses-auto-/, 'monthly-expenses-backup-');
+  await FileSystem.writeAsStringAsync(uri, text, { encoding: 'utf8' });
+  if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Save Monthly Expenses backup' });
+  return uri;
 }
 
 /** The phone-only things of a restored backup (answers waiting from a Milk & Water notice) put back, merged with what is waiting. */

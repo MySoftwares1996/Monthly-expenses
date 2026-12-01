@@ -2324,7 +2324,7 @@ export default function Expenses({ navigation, route }) {
         />
       </Sheet>
 
-      <BackupSheet visible={backupOpen} onClose={() => setBackupOpen(false)} data={data} onRestoreText={(text) => restoreBackupFile(text)} />
+      <BackupSheet visible={backupOpen} onClose={() => setBackupOpen(false)} data={data} onRestore={() => { setBackupOpen(false); setTimeout(() => restoreBackupFile(), 300); }} />
       <DuplicatesSheet visible={dupOpen} onClose={() => setDupOpen(false)} data={data} update={update} />
       <LoansSheet visible={loansOpen} onClose={() => setLoansOpen(false)} data={data} update={update} />
       <DeliveriesSheet visible={milkOpen} onClose={() => setMilkOpen(false)} data={data} update={update} />

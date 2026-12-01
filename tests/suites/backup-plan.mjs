@@ -8,9 +8,10 @@ export async function run({ ck: rawCk, section }) {
   const ck = (cond, msg) => rawCk(msg, cond);   // (condition, message); the runner takes (name, condition)
   section('Backup & restore: plan and zero loss');
   const now = new Date(2026, 11, 1, 9, 43);
-  ck(normalisePlan(undefined).keep === 7 && normalisePlan(undefined).at === '18:00' && normalisePlan({ keep: 99, at: 'zz', everyDays: 4 }).keep === 7, 'defaults and repaired values');
-  ck(nextBackupAt(DEFAULT_PLAN, now) === null, 'not connected: no next backup');
-  const p0 = { ...DEFAULT_PLAN, driveOn: true };
+  const folder = { folderUri: 'content://x/tree/y', folderName: 'Backups' };
+  ck(normalisePlan(undefined).keep === 10 && normalisePlan(undefined).at === '18:00' && normalisePlan({ keep: 99, at: 'zz', everyDays: 4 }).keep === 10, 'defaults and repaired values');
+  ck(nextBackupAt(DEFAULT_PLAN, now) === null, 'no folder: no next backup');
+  const p0 = { ...DEFAULT_PLAN, ...folder };
   ck(nextBackupAt(p0, now).getHours() === 18 && nextBackupAt(p0, now).getDate() === 1, 'first one: today at the plan time');
   ck(!planDue(p0, now) && planDue(p0, new Date(2026, 11, 1, 18, 1)), 'due once the time has come');
   const done = { ...p0, lastOkAt: new Date(2026, 10, 30, 18, 0).toISOString() };
@@ -21,10 +22,7 @@ export async function run({ ck: rawCk, section }) {
   ck(!planDue(failed, new Date(2026, 11, 1, 18, 30)) && planDue(failed, new Date(2026, 11, 1, 21, 6)), 'a failed try waits three hours');
   ck(planDue({ ...p0, enabled: false }, new Date(2026, 11, 2)) === false, 'off: never due');
   ck(dayWords(new Date(2026, 11, 1, 18, 0), now) === 'Today, 6:00 pm' && dayWords(new Date(2026, 10, 30, 18, 0), now) === 'Yesterday, 6:00 pm', 'Today / Yesterday wording');
-  ck(planWords(done, now).last === 'Yesterday, 6:00 pm' && planWords(DEFAULT_PLAN, now).next === 'Connect Google Drive first', 'the screen words');
-  ck(normalisePlan({ driveOn: true, lastDrive: { ok: true, at: 'x', name: 'n', bytes: 5 } }).lastDrive.name === 'n' && normalisePlan({}).driveOn === false, 'the connection and the last result are kept');
-  ck(planWords({ ...p0, lastDrive: { ok: false, error: 'Google Drive is full' } }, now).status === 'Google Drive is full', 'a Drive failure is worded');
-  ck(!('folderUri' in normalisePlan({ folderUri: 'content://x' })), 'the old folder choice is dropped');
+  ck(planWords(done, now).last === 'Yesterday, 6:00 pm' && planWords(DEFAULT_PLAN, now).next === 'Choose a folder first', 'the screen words');
 
   // Zero loss: the whole app goes into the file and comes back as it was.
   const e = (id, over) => ({ id, type: 'spend', isExpense: true, amount: 10, at: '2026-11-10T10:00:00.000Z', category: 'Food', party: 'x', account: 'a', needsReview: false, ...over });
@@ -50,9 +48,14 @@ export async function run({ ck: rawCk, section }) {
 }
 
 export async function runExtra({ ck, section }) {
-  const { needsGoogleSetup, SETUP_STEPS, SETUP_PACKAGE } = await import('../../src/backupSchedule.js');
-  section('Google setup guidance');
-  ck('Google refusing the app shows the setup steps', needsGoogleSetup('Google Drive was not connected.') && needsGoogleSetup('Google Drive is not set up for this app yet. Please tell the app owner.'));
-  ck('no internet or a full Drive does not', !needsGoogleSetup('No internet connection. The backup is made when the phone is online.') && !needsGoogleSetup('Your Google Drive is full. Free some space in Google Drive, then back up again.'));
-  ck('five steps, with the package name and the fingerprint in them', SETUP_STEPS.length === 5 && SETUP_PACKAGE === 'com.monthlyexpenses.app' && SETUP_STEPS.some((x) => x.includes(SETUP_PACKAGE) && /SHA-1 certificate fingerprint: ([0-9A-F]{2}:){19}[0-9A-F]{2}/.test(x)));
+  const { fileAttempts, folderNameOf, folderRefusal } = await import('../../src/backupSchedule.js');
+  section('Folder names and file attempts');
+  ck('three attempts, the last without a type that appends an extension', fileAttempts('a-b.json').length === 3 && fileAttempts('a-b.json')[0].name === 'a-b' && fileAttempts('a-b')[1].name === 'a-b.json' && fileAttempts('x')[2].mime === 'application/octet-stream');
+  ck('a Google Drive folder is named as such', folderNameOf('content://com.google.android.apps.docs.storage/tree/acc%3D1%3Bdoc%3Dencoded%3DIlxyz') === 'Google Drive folder');
+  ck('a phone folder shows its own name', folderNameOf('content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FBackups') === 'Backups');
+  ck('an unreadable address gets a plain word', folderNameOf('content://x/tree/acc%3D1%3Bdoc%3Dq') === 'Chosen folder' && folderNameOf('') === 'Chosen folder');
+  ck('a refusal names the folder kind and the reason', /Google Drive would not let the app add a new file/.test(folderRefusal('content://com.google.android.apps.docs.storage/tree/a', 'rejected')) && /Android would not/.test(folderRefusal('content://com.android.externalstorage.documents/tree/x')));
+  const { isOurBackupName, NEED_FIRST_FILE } = await import('../../src/backupSchedule.js');
+  ck('our backup files are recognised, with or without .json', isOurBackupName('monthly-expenses-auto-2026-12-01-093000.json') && isOurBackupName('monthly-expenses-backup-2026-12-01-093000') && isOurBackupName('monthly-expenses-copy-2026-12-01-0930') && !isOurBackupName('holiday-photo.json'));
+  ck('the first-file note says what to tap', /Save the first file to Drive/.test(NEED_FIRST_FILE));
 }
