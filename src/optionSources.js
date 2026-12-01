@@ -66,7 +66,7 @@ function listSource({ id, title, path, usage = () => 0, defaults = [], icons = f
     // `icons`: shown with a symbol matched from the name (categoryIcons.js); the stored value is unchanged.
     read: (db) => {
       const list = getIn(db, path);
-      return (Array.isArray(list) ? list : defaults).map((v) => ({ value: v, label: icons ? withIcon(v) : v }));
+      return (Array.isArray(list) ? list : defaults).map((v) => ({ value: v, label: icons ? withIcon(v, icons === true ? 'category' : icons) : v }));
     },
     add(db, label) {
       const name = clean(label);
@@ -157,11 +157,11 @@ export const SOURCES = {
     usage: (db, v) => txns(db).filter((x) => same(x.sub, v)).length,
   }),
   tag: listSource({
-    id: 'tag', title: 'Tags', path: ['expenses', 'tags'],
+    id: 'tag', title: 'Tags', path: ['expenses', 'tags'], icons: 'tag',
     usage: (db, v) => txns(db).filter((x) => (x.tags || []).some((t) => same(t, v))).length,
   }),
   paymentMode: listSource({
-    id: 'paymentMode', title: 'Payment mode', path: ['expenses', 'paymentModes'],
+    id: 'paymentMode', title: 'Payment mode', path: ['expenses', 'paymentModes'], icons: 'mode',
     usage: (db, v) => txns(db).filter((x) => same(x.mode, v)).length,
   }),
   assetType: listSource({

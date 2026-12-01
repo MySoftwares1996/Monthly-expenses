@@ -6,8 +6,13 @@
  * ones come first.
  */
 const RULES = [
+  [/\bloans?\b|money lent|lent to|borrow/i, '🤝'],
+  [/engine oil|motor oil|lubric|oil change|bike service|car service|vehicle service/i, '🛢️'],
+  [/\boil\b|cooking oil|sunflower|groundnut/i, '🫒'],
+  [/bike|scooter|motorcycle|two.?wheeler|activa|bullet|helmet/i, '🏍️'],
+  [/reimburs/i, '🧾'],
   [/sav(e|ing)|invest|\bsip\b|mutual|\bfd\b|deposit|gold|stock|share/i, '💰'],
-  [/need/i, '🧺'],
+  [/\bneeds?\b/i, '🛒'],
   [/want|wish|lifestyle/i, '🎁'],
   [/salary|wage|payroll|stipend/i, '💼'],
   [/bonus|incentive|commission/i, '🏆'],
@@ -67,6 +72,34 @@ const RULES = [
   [/office|work|business/i, '💼'],
   [/transfer/i, '🔁'],
   [/family|parents|mother|father|wife|husband/i, '👪'],
+  [/rice|atta|dal\b|pulses|flour|wheat|grain|sugar|salt|spice|masala/i, '🍚'],
+  [/bread|bun\b|pav\b/i, '🍞'],
+  [/ice ?cream|dessert|chocolate/i, '🍨'],
+  [/pizza|burger|biryani|dosa|idli|noodle|fast ?food/i, '🍔'],
+  [/medicine|tablet|syrup|pharmacy/i, '💊'],
+  [/doctor|consult|checkup|check-up|physio/i, '🩺'],
+  [/spectacle|glasses|optical|eye ?care/i, '👓'],
+  [/dentist|dental/i, '🦷'],
+  [/stationery|pen\b|notebook/i, '✏️'],
+  [/uniform|school bag|bag\b/i, '🎒'],
+  [/exam|admission|coaching/i, '🎓'],
+  [/shirt|pant|saree|jeans|tshirt|t-shirt|kurta|innerwear/i, '👕'],
+  [/watch|jewel|ring\b|chain\b|ornament/i, '💍'],
+  [/mobile|handset|smartphone/i, '📱'],
+  [/headphone|earphone|speaker|earbud/i, '🎧'],
+  [/software|app\b|cloud|hosting|domain|ai\b|anthropic|openai|chatgpt/i, '💻'],
+  [/book|magazine|newspaper|paper bill/i, '📰'],
+  [/music|spotify|song/i, '🎵'],
+  [/party|birthday|function|marriage|wedding|festival|diwali|ugadi/i, '🎉'],
+  [/garden|plant|flower|nursery/i, '🌱'],
+  [/pest|termite/i, '🐜'],
+  [/tailor|stitch|alteration/i, '🧵'],
+  [/courier|postage|post office|delivery charge/i, '📮'],
+  [/lend|lent/i, '🤝'],
+  [/cash|atm|withdraw/i, '💵'],
+  [/fine|penalty|challan|late fee/i, '⚠️'],
+  [/bank charge|annual fee|processing fee|service tax/i, '🏦'],
+  [/emergency|urgent/i, '🚨'],
   [/misc|other|general|sundry/i, '🗂️'],
   [/unknown|uncategori[sz]ed|unassigned/i, '❔'],
 ];
@@ -104,20 +137,53 @@ export function leadingEmoji(name = '') {
   return out;
 }
 
+/** Payment modes ('UPI', 'Debit Card', 'Bank Transfer'): their own symbols. */
+const MODE_RULES = [
+  [/upi|gpay|google ?pay|phonepe|paytm|bhim/i, '📲'],
+  [/credit/i, '💳'],
+  [/debit|\batm card|card/i, '💳'],
+  [/net ?banking|internet banking|online/i, '🌐'],
+  [/bank ?transfer|neft|imps|rtgs|transfer|bank/i, '🏦'],
+  [/cheque|check\b/i, '🧾'],
+  [/wallet/i, '👛'],
+  [/cash/i, '💵'],
+  [/emi|auto ?debit|mandate|standing/i, '🔁'],
+];
+/** Tags ('Regular', 'Irregular', 'delivery', 'Office'). */
+const TAG_RULES = [
+  [/irregular|one.?off|occasional/i, '🔀'],
+  [/regular|monthly|daily|routine/i, '🔁'],
+  [/card payment|card/i, '💳'],
+  [/delivery|courier|swiggy|zomato|blinkit|instamart/i, '🚚'],
+  [/office|work|business/i, '🏢'],
+  [/personal|self|me\b/i, '👤'],
+  [/family|home|house/i, '👪'],
+  [/trip|travel|vacation/i, '🧳'],
+  [/urgent|important|priority/i, '❗'],
+  [/refund|return/i, '↩️'],
+  [/gift|party|festival/i, '🎁'],
+  [/tax|gst/i, '🧾'],
+  [/medical|health/i, '🩺'],
+  [/emi|loan/i, '🏦'],
+  [/shared|split/i, '👥'],
+  [/review|check/i, '🔎'],
+];
+
 /** The symbol for a category name: its own leading emoji, else one matched from its words, else 🏷️. */
-export function iconFor(name) {
+export function iconFor(name, kind = 'category') {
   const s = String(name || '').trim();
   if (!s) return '🏷️';
   const own = leadingEmoji(s);
   if (own) return own;
-  for (const [re, icon] of RULES) if (re.test(s)) return icon;
-  return '🏷️';
+  const rules = kind === 'mode' ? MODE_RULES : kind === 'tag' ? TAG_RULES : RULES;
+  for (const [re, icon] of rules) if (re.test(s)) return icon;
+  return kind === 'mode' ? '💠' : '🏷️';
 }
 
 /** "🥛 Milk products" for display; a name that already has an emoji is shown as it is. */
-export const withIcon = (name) => {
+export const withIcon = (name, kind = 'category') => {
   const s = String(name ?? '');
-  return !s.trim() || leadingEmoji(s) ? s : `${iconFor(s)} ${s}`;
+  return !s.trim() || leadingEmoji(s) ? s : `${iconFor(s, kind)} ${s}`;
 };
 
 /** The name without its leading emoji, for places that already show the symbol beside it. */
