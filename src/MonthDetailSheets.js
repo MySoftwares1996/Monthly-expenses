@@ -11,6 +11,8 @@ import { useExpensesLook } from './expensesLook';
 import { tr, trf } from './i18n';
 import { inr } from './store';
 import { categoryDetail, monthDetail, payDetail } from './monthDetail';
+import { entrySymbol, withIcon } from './categoryIcons';
+const sym = (x) => { const s = entrySymbol(x); return s ? `${s} ` : ''; };
 import { Card, Head, Bars, Columns, Hero, Line } from './detailKit';
 
 const money = (n) => inr(n);
@@ -41,11 +43,11 @@ export function CategoryDetailBody({ txns, category, mk, accounts, onOpen, rende
           <Card><Line first label={vsText(d.vsLast)} value={money(d.vsLast.prev)} note={tr('Last month')} colour={d.vsLast.diff > 0 ? k.red : k.green} /></Card>
           <Head title="Day by day" right={d.busiest && d.busiest.amount > 0 ? `${tr('Busiest')} ${d.busiest.day} · ${money(d.busiest.amount)}` : ''} />
           <Card><View style={{ paddingVertical: 10 }}><Columns list={days} height={70} every={5} colour={H.bar} /></View></Card>
-          {d.bySub.length > 0 && (<><Head title="Sub-categories" /><Card><Bars list={d.bySub} money={money} /></Card></>)}
-          {d.byMain.length > 0 && d.byMain.some((x) => x.label !== 'No main category') && (<><Head title="Main category" /><Card><Bars list={d.byMain} money={money} /></Card></>)}
-          <Head title="Where you paid" /><Card><Bars list={d.byParty.map((x) => ({ ...x, note: `${x.count}×` }))} money={money} /></Card>
+          {d.bySub.length > 0 && (<><Head title="Sub-categories" /><Card><Bars list={d.bySub.map((x) => ({ ...x, label: withIcon(x.label) }))} money={money} /></Card></>)}
+          {d.byMain.length > 0 && d.byMain.some((x) => x.label !== 'No main category') && (<><Head title="Main category" /><Card><Bars list={d.byMain.map((x) => ({ ...x, label: withIcon(x.label) }))} money={money} /></Card></>)}
+          <Head title="Where you paid" /><Card><Bars list={d.byParty.map((x) => ({ ...x, label: `${d.rows.find((r) => (r.party || 'Unknown') === x.label) ? sym(d.rows.find((r) => (r.party || 'Unknown') === x.label)) : ''}${x.label}`, note: `${x.count}×` }))} money={money} /></Card>
           {d.byAccount.length > 0 && (<><Head title="Paid from" /><Card><Bars list={d.byAccount.map((x) => ({ ...x, label: acctName(x.label) }))} money={money} /></Card></>)}
-          {d.biggest.length > 0 && (<><Head title="Biggest entries" /><Card>{d.biggest.map((x, i) => <Line key={x.id} first={!i} label={x.party || tr('Entry')} note={when(x.at)} value={money(x.amount)} />)}</Card></>)}
+          {d.biggest.length > 0 && (<><Head title="Biggest entries" /><Card>{d.biggest.map((x, i) => <Line key={x.id} first={!i} label={`${sym(x)}${x.party || tr('Entry')}`} note={when(x.at)} value={money(x.amount)} />)}</Card></>)}
         </>
       ) : (
         <Card>
@@ -54,7 +56,7 @@ export function CategoryDetailBody({ txns, category, mk, accounts, onOpen, rende
             <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${x.party}, ${money(x.amount)}`} onPress={() => onOpen(x)}
               style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50, borderTopWidth: i ? 1 : 0, borderTopColor: k.sep, paddingVertical: 6 }}>
               <View style={{ flex: 1, paddingRight: 8 }}>
-                <Text numberOfLines={1} style={{ color: k.label, fontSize: t.fs(14), fontWeight: '600' }}>{x.party}</Text>
+                <Text numberOfLines={1} style={{ color: k.label, fontSize: t.fs(14), fontWeight: '600' }}>{`${sym(x)}${x.party}`}</Text>
                 <Text numberOfLines={1} style={{ color: k.secondary, fontSize: t.fs(11.5) }}>{`${when(x.at)}${x.main ? ` · ${x.main}` : ''}${x.sub ? ` · ${x.sub}` : ''}${x.mode ? ` · ${x.mode}` : ''}`}</Text>
               </View>
               <Text style={{ color: k.label, fontSize: t.fs(14), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{money(x.amount)}</Text>
@@ -95,12 +97,12 @@ export function MonthDetailSheet({ visible, onClose, txns, mk, title, onOpenCate
         <Card>
           {d.categories.map((c, i) => (
             <Pressable key={c.label} accessibilityRole="button" accessibilityLabel={`${c.label}, ${money(c.amount)}`} onPress={() => onOpenCategory(c.label)}>
-              <Bars list={[{ label: c.label, amount: c.amount, note: `${c.share}%` }]} money={money} max={d.categories[0].amount} colour={k.blue} />
+              <Bars list={[{ label: withIcon(c.label), amount: c.amount, note: `${c.share}%` }]} money={money} max={d.categories[0].amount} colour={k.blue} />
             </Pressable>
           ))}
         </Card>
         <Head title="Biggest entries" />
-        <Card>{d.biggest.map((x, i) => <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${x.party}, ${money(x.amount)}`} onPress={() => onOpenEntry(x)}><Line first={!i} label={x.party || tr('Entry')} note={`${when(x.at)} · ${x.category || ''}`} value={money(x.amount)} /></Pressable>)}</Card>
+        <Card>{d.biggest.map((x, i) => <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${x.party}, ${money(x.amount)}`} onPress={() => onOpenEntry(x)}><Line first={!i} label={`${sym(x)}${x.party || tr('Entry')}`} note={`${when(x.at)} · ${x.category || ''}`} value={money(x.amount)} /></Pressable>)}</Card>
       </View>
     </Sheet>
   );

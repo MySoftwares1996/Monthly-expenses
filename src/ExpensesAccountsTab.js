@@ -10,6 +10,7 @@ import { tr, trf } from './i18n';
 import { inr } from './store';
 import { useExpensesLook } from './expensesLook';
 import { initialOf } from './expensesHomeCore';
+import { bankMark } from './bankMarks';
 import { StaggerItem } from './kit';
 import { Chip } from './kit/Chip';
 import { useIntroOnce, CountText } from './HomeMotion';
@@ -23,6 +24,7 @@ export function AccountCard({ name, kindLabel, spent, balance, updated, tint, is
   const intro = useIntroOnce('expenses-accounts');          // the figures count up once per start
   const panel = L.bank[tint % L.bank.length];
   const owing = card && card.setup ? card.owed > 0 : balance < 0;
+  const mark = bankMark(name, card ? 'credit card' : isCash ? 'cash' : kindLabel);
   // Ledger: one 52 dp row of the group's list: a 28 dp coloured initial, the name with what was spent this month, the balance.
   return (
     <StaggerItem index={index}>
@@ -30,8 +32,8 @@ export function AccountCard({ name, kindLabel, spent, balance, updated, tint, is
       {index > 0 && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 38, right: 0, height: 1, backgroundColor: L.hair }} />}
       <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${kindLabel}. ${tr('Spent this month')} ${inr(spent)}. ${tr('Balance')} ${inr(balance)}`} onPress={onPress}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}>
-        <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: panel, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-          <Text style={{ color: L.ink, fontSize: t.fs(13), fontWeight: '800' }}>{initialOf(name)}</Text>
+        <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: mark.bg || panel, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+          {mark.emoji ? <Text style={{ fontSize: t.fs(15) }}>{mark.emoji}</Text> : <Text numberOfLines={1} style={{ color: mark.fg || L.ink, fontSize: t.fs(mark.bg ? (mark.text.length > 4 ? 7.5 : mark.text.length > 3 ? 8.5 : 9.5) : 13), fontWeight: '800' }}>{mark.text || initialOf(name)}</Text>}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={1} style={{ color: L.ink, fontSize: t.fs(14), fontWeight: '700' }}>{name}</Text>

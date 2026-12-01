@@ -145,7 +145,7 @@ function CheckLine({ x, onOpen }) {
   return (
     <Pressable accessibilityRole="button" onPress={() => onOpen(x)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderTopWidth: 0.5, borderTopColor: K.sep }}>
       <View style={{ flex: 1, marginRight: 8 }}>
-        <Text style={{ color: K.text, fontSize: t.fs(13.5) }} numberOfLines={1}>{x.party || 'Unknown'}</Text>
+        <Text style={{ color: K.text, fontSize: t.fs(13.5) }} numberOfLines={1}>{`${entrySymbol(x) ? `${entrySymbol(x)} ` : ''}${x.party || 'Unknown'}`}</Text>
         <Small>{new Date(x.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}{x.source === 'sms' ? ' · from bank SMS' : ' · typed in'}{x.category ? ` · ${x.category}` : ''}</Small>
       </View>
       <Text style={{ color: K.text, fontWeight: '700' }}>{inr(x.amount)}</Text>

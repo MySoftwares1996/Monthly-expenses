@@ -12,6 +12,7 @@ import { tr } from './i18n';
 import { inr } from './store';
 import { accountTransactions, groupByMonth, monthFlow } from './accountTxnCore';
 import { panel } from './panelStyle';
+import { entrySymbol } from './categoryIcons';
 
 const FILTERS = [['all', 'All'], ['in', 'Money in'], ['out', 'Money out'], ['month', 'This month']];
 
@@ -53,7 +54,7 @@ export default function AccountTxnSheet({ account, balance = 0, txns = [], onClo
       {groups.map((g) => (
         <IosGroup key={g.key} title={g.title}>
           {g.rows.map((x) => (
-            <IosRow key={x.id} title={x.party || tr('Unknown')} subtitle={`${new Date(x.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · ${x.type === 'transfer' ? tr('Transfer') : (x.category || x.main || tr(x.type === 'income' ? 'Income' : 'Spend'))}`}
+            <IosRow key={x.id} icon={entrySymbol(x) || undefined} title={x.party || tr('Unknown')} subtitle={`${new Date(x.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · ${x.type === 'transfer' ? tr('Transfer') : (x.category || x.main || tr(x.type === 'income' ? 'Income' : 'Spend'))}`}
               value={`${x.effect > 0 ? '+' : '−'}${inr(Math.abs(x.effect))}`} valueColor={x.effect > 0 ? k.green : undefined} onPress={() => onOpenEntry(x)} />
           ))}
         </IosGroup>
