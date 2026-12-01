@@ -4,7 +4,7 @@ import { notifyNow, scheduleAt } from './notify';
 import { inr } from './store';
 import { trf } from './i18n';
 import { generateRecurring } from './moneyBudget';
-import { carryBudgets, recurringReminders, monthReportDue, monthKeyOf } from './expenseMore';
+import { carryBudgets, dropCarriedBudgets, recurringReminders, monthReportDue, monthKeyOf } from './expenseMore';
 import { weekStatus } from './expensePlus';
 import { checkBudgets, checkDailyLimit } from './ExpenseExtras';
 import { monthLabel } from './storeCore';
@@ -33,7 +33,8 @@ export async function runExpenseChores(getData, update, now = new Date()) {
     // The same step on the data as it is now (for the checks below) and inside the store's update (which may run a moment later).
     const upkeep = (ex0) => {
       let ex = ex0 || {};
-      const carried = carryBudgets(ex, mk);
+      // A month's salary and budget are its own (src/expenseMore.js dropCarriedBudgets): a new month starts at 0 until the salary comes in.
+      const carried = ex.carryBudgets === true ? carryBudgets(ex, mk) : dropCarriedBudgets(ex, mk);
       if (carried) ex = carried;
       const fixed = repairWrongCardPayments(ex.txns);
       if (fixed !== ex.txns) ex = { ...ex, txns: fixed };

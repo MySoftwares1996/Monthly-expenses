@@ -56,6 +56,23 @@ export function carryBudgets(ex = {}, mk) {
   };
 }
 
+/**
+ * A month's salary / budget belongs to that month only: a new month starts at 0 until the salary comes in as income (AddTransaction sets
+ * the month's budget from it) or the person sets it. Once, a month that was filled with an exact copy of the month before (what the app used
+ * to do by itself) is emptied; after that, `expenses.budgetCarryOff` is set and nothing is touched again. Returns the new expenses or null.
+ */
+export function dropCarriedBudgets(ex = {}, mk) {
+  if (ex.budgetCarryOff) return null;
+  const from = prevMonth(mk);
+  const same = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
+  const copy = num(ex.budgets?.[mk]) > 0 && num(ex.budgets?.[mk]) === num(ex.budgets?.[from]) && same(ex.categoryBudgets?.[mk], ex.categoryBudgets?.[from]) && same(ex.mainCategoryBudgets?.[mk], ex.mainCategoryBudgets?.[from]);
+  if (!copy) return { ...ex, budgetCarryOff: true };
+  const { [mk]: _b, ...budgets } = ex.budgets || {};
+  const { [mk]: _c, ...categoryBudgets } = ex.categoryBudgets || {};
+  const { [mk]: _m, ...mainCategoryBudgets } = ex.mainCategoryBudgets || {};
+  return { ...ex, budgets, categoryBudgets, mainCategoryBudgets, budgetCarryOff: true };
+}
+
 /* ---------- repeating expenses: the evening before, and skip ---------- */
 
 export const RECUR_REMIND_HOUR = 20;     // 8 pm the evening before
