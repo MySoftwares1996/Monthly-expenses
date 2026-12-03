@@ -78,6 +78,7 @@ export default function SettingsHome({ data, mk, isAll, monthName, budget, revie
       ...(review.enabled ? [{ key: 'reviewtime', icon: '🕙', title: 'Review time', value: review.time, onPress: () => setSheet('review'), words: 'daily review time' }] : []),
       { key: 'ring', icon: '🎯', title: 'Home ring', sub: 'What the ring on Home counts', onPress: () => go('ring'), words: 'ring budget circle' },
       { key: 'repeat', icon: '🔁', title: 'Repeating expenses', sub: 'Rent, fees, subscriptions on their day', onPress: () => go('repeat'), words: 'recurring monthly' },
+      { key: 'subs', icon: '🔔', title: 'Subscriptions', sub: 'Payments that repeat, found for you', onPress: () => go('subs'), words: 'netflix recurring yearly cost' },
       { key: 'remind', icon: '⏰', title: 'Reminders', sub: 'Bills and dues to remember', onPress: () => go('remind'), words: 'alerts notifications' },
       { key: 'split', icon: '👥', title: 'Split with people', sub: 'Shared bills and who owes whom', onPress: () => go('split'), words: 'friends share' },
     ] },
