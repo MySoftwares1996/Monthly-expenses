@@ -12,7 +12,7 @@
  *              text buttons at the right ("+ Add", "Done"). SheetFrame draws it for every page route when t.ios.
  */
 import React from 'react';
-import { View, Text, Pressable, Animated, Image } from 'react-native';
+import { View, Text, Pressable, Animated, Image, LayoutAnimation } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, BRAND } from './theme';
 import { tr, trChildren } from './i18n';
@@ -37,7 +37,9 @@ export function IosTabBar({ tabs, value, onChange, badges = {}, look = null }) {
   // Clean and Bento keep the full-width flat bar.
   const liquid = !!t.glassy && t.flat === false;
   const blurOn = useBlurOn(t, 'dock');
-  const frosted = liquid && blurOn;       // real blur behind the bar (Glass blur on, a build and a phone that can): the bar's own colour goes over it, see-through
+  const frosted = liquid && blurOn;
+  const shownValue = React.useRef(value);
+  if (shownValue.current !== value) { shownValue.current = value; try { LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity')); } catch { /* no animation is fine */ } }       // real blur behind the bar (Glass blur on, a build and a phone that can): the bar's own colour goes over it, see-through
   return (
     <View
       accessibilityRole="tablist"
@@ -65,15 +67,15 @@ export function IosTabBar({ tabs, value, onChange, badges = {}, look = null }) {
             </View>
           );
         }
+        // The chosen tab opens into a wide pill with its icon and name side by side; the others are the icon alone.
         return (
           <Pressable key={x.key} onPress={() => onChange(x.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
             accessibilityLabel={`${tr(x.label)}${badge ? `, ${badge}` : ''}`}
-            style={{ flex: 1, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}>
-            {t.chat && on && <View pointerEvents="none" style={{ position: 'absolute', top: 6, alignSelf: 'center', width: 60, height: 32, borderRadius: 16, backgroundColor: k.pill }} />}
-            {!liquid && !t.chat && on && <View pointerEvents="none" style={{ position: 'absolute', left: 4, right: 4, top: 5, bottom: 5, borderRadius: 26, backgroundColor: k.fill }} />}
-            {liquid && on && <View pointerEvents="none" style={{ position: 'absolute', left: 4, right: 4, top: 5, bottom: 5, borderRadius: 26, backgroundColor: k.dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.72)', borderWidth: 1, borderColor: t.glass.rim.top }} />}
-            <LiveTabIcon name={x.icon || x.key} color={colour} size={k.tabIcon} on={on} />
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={{ marginTop: 3, color: colour, fontSize: t.fs(k.tabLabel), fontWeight: on ? '600' : '500' }}>{tr(x.label)}</Text>
+            style={{ flex: on ? 2.4 : 1, minWidth: 48, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 3 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', flex: 1, borderRadius: 26, gap: 8, backgroundColor: on ? blend(colour, k.dark ? 0.22 : 0.13, k.bar) : 'transparent' }}>
+              <LiveTabIcon name={x.icon || x.key} color={colour} size={k.tabIcon} on={on} />
+              {on && <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={{ color: colour, fontSize: t.fs(15), fontWeight: '600', flexShrink: 1 }}>{tr(x.label)}</Text>}
+            </View>
             {!!badge && (
               <View style={{ position: 'absolute', top: 6, right: '22%', minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: k.red }}>
                 <Text style={{ color: k.onBlue, fontSize: t.fs(10), fontWeight: '700' }}>{badge > 99 ? '99+' : badge}</Text>
