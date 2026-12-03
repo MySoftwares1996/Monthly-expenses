@@ -32,6 +32,15 @@ export default Native
       openUsageAccessSettings: Native.openUsageAccessSettings ? () => Native.openUsageAccessSettings() : null,
       getUsage: Native.getUsage ? async (fromMs, toMs) => parse(await Native.getUsage(fromMs, toMs), { apps: [], screenMs: 0, unlocks: 0, pickups: 0, hours: [] }) : null,
 
+      // Backup into a folder picked with the system folder picker, a phone folder or a Google Drive folder, through DocumentsContract (src/treeFiles.js).
+      // Each is null on a build made before it existed. treeList gives [{ uri, name, size, modified, mime }].
+      treePersist: Native.treePersist ? (tree) => Native.treePersist(tree) : null,
+      treeCreateFile: Native.treeCreateFile ? (tree, name, mime, text) => Native.treeCreateFile(tree, name, mime, text) : null,
+      treeWriteFile: Native.treeWriteFile ? (doc, text) => Native.treeWriteFile(doc, text) : null,
+      treeReadFile: Native.treeReadFile ? (doc) => Native.treeReadFile(doc) : null,
+      treeList: Native.treeList ? async (tree) => parse(await Native.treeList(tree), []) : null,
+      treeDelete: Native.treeDelete ? (doc) => Native.treeDelete(doc) : null,
+
       // Google Drive backup: { token } or a rejection (E_DRIVE_CONSENT, E_DRIVE_CANCELLED, E_DRIVE); null on a build without it.
       // Throws the Drive access away so the next interactive driveAuthorize gets a new token; null on a build without it.
       driveReset: Native.driveReset ? async () => Native.driveReset() : null,

@@ -15,9 +15,9 @@ export const EVERY_CHOICES = [{ days: 1, label: 'Every day' }, { days: 3, label:
 export const TIME_CHOICES = ['06:00', '09:00', '12:00', '18:00', '21:00', '23:00'];
 export const RETRY_MS = 3 * 3600000;
 
-export const DEFAULT_PLAN = { enabled: true, phoneOn: true, driveOn: false, folderUri: '', folderName: '', keep: 10, everyDays: 1, at: '18:00', lastOkAt: null, lastTryAt: null, last: null, lastDrive: null };
+export const DEFAULT_PLAN = { enabled: true, phoneOn: true, driveOn: true, folderUri: '', folderName: '', driveFolderUri: '', driveFolderName: '', keep: 10, everyDays: 1, at: '18:00', lastOkAt: null, lastTryAt: null, last: null, lastDrive: null };
 /** The places a backup goes: this phone (a folder you chose, when that is on) and your own Google Drive (when connected and on). */
-export const placesOf = (p) => ({ phone: !!(p && p.phoneOn !== false && p.folderUri), drive: !!(p && p.driveOn === true) });
+export const placesOf = (p) => ({ phone: !!(p && p.phoneOn !== false && p.folderUri), drive: !!(p && p.driveOn !== false && p.driveFolderUri) });
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ms = (v) => { const n = v ? new Date(v).getTime() : NaN; return Number.isFinite(n) ? n : 0; };
@@ -28,8 +28,9 @@ export function normalisePlan(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   return {
     enabled: r.enabled !== false,
-    phoneOn: r.phoneOn !== false, driveOn: r.driveOn === true,
+    phoneOn: r.phoneOn !== false, driveOn: r.driveOn !== false,
     folderUri: String(r.folderUri || ''), folderName: String(r.folderName || ''),
+    driveFolderUri: String(r.driveFolderUri || ''), driveFolderName: String(r.driveFolderName || ''),
     keep: KEEP_CHOICES.includes(Number(r.keep)) ? Number(r.keep) : DEFAULT_PLAN.keep,
     everyDays: EVERY_CHOICES.some((f) => f.days === Number(r.everyDays)) ? Number(r.everyDays) : 1,
     at: TIME_RE.test(String(r.at || '')) ? String(r.at) : DEFAULT_PLAN.at,
@@ -143,7 +144,7 @@ export const isDriveFolder = (uri) => /^content:\/\/com\.google\.android\.apps\.
 /** A backup file of this app by its name (the automatic ones, saved copies and shared ones; Google Drive may show the name without .json). */
 export const isOurBackupName = (n) => /^monthly-expenses-(auto|backup|copy)-[\w-]*(\.json)?$/i.test(String(n || ''));
 /** What to say when Android gives the app no access to a Google Drive folder at all (it cannot even list it, let alone add a file). */
-export const DRIVE_NOT_USABLE = 'Android does not give this app access to Google Drive folders, so a backup cannot be saved into one directly. Choose a folder on this phone (for example Documents > Backups) for the automatic backup. To put a copy in Drive, tap Share backup… and choose Drive.';
+export const DRIVE_NOT_USABLE = 'This build cannot save into a Google Drive folder. Install the newest app build, or choose a folder on this phone (for example Documents > Backups). To put a copy in Drive now, tap Share backup… and choose Drive.';
 export const NEED_FIRST_FILE = 'This Google Drive folder does not let the app create new files, but it can update a file that is already there. Tap "Save the first file to Drive", choose this folder in the Drive screen and Save. Then tap Back up now.';
 
 /** What to tell when Android refuses to create the file. */
@@ -152,16 +153,5 @@ export const folderRefusal = (uri, detail) => {
   return `${where}.${detail ? ` (${String(detail).slice(0, 160)})` : ''}`;
 };
 
-/** What the person is told when Google's permission screen did not finish: what has to exist on Google's side for this app to be allowed into Drive (Google's rule for every app). */
-export const SETUP_PACKAGE = 'com.monthlyexpenses.app';
-/** The public SHA-1 fingerprint of the key this app's APK is signed with (printed by the "Show signing fingerprint" workflow). */
-export const SETUP_SHA1 = '2B:D6:76:29:C6:DD:45:B5:10:6D:46:F3:19:D8:65:74:90:73:35:8D';
-export const SETUP_STEPS = [
-  'Open console.cloud.google.com and create a project (any name).',
-  'Enable the Google Drive API for it (APIs & Services > Library).',
-  'OAuth consent screen: choose External, fill the app name and your email, and add your own Gmail as a test user.',
-  `Credentials > Create credentials > OAuth client ID > Android. Package name: ${SETUP_PACKAGE}. SHA-1 certificate fingerprint: ${SETUP_SHA1}.`,
-  'Wait a few minutes, then tap Connect Google Drive again.',
-];
-/** Whether an error looks like Google not knowing this app (so the setup steps are shown), as opposed to no internet or a full Drive. */
-export const needsGoogleSetup = (msg) => /not connected|not set up|DEVELOPER_ERROR|unregistered|refused|10:|12500|sign.?in/i.test(String(msg || ''));
+/** What to say when this app build cannot write into a Google Drive folder (a build made before the native folder calls). */
+export const NEEDS_NEW_BUILD = 'Saving into a Google Drive folder needs the newest app build (an APK update). Until then pick a folder on this phone.';

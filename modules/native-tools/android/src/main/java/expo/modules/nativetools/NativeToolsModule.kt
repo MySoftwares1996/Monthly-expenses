@@ -16,6 +16,7 @@ import android.speech.RecognizerIntent
 import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
+import android.provider.DocumentsContract
 import android.provider.Settings
 import android.provider.Telephony
 import android.content.SharedPreferences
@@ -182,6 +183,73 @@ class NativeToolsModule : Module() {
      * answers 401 for the token Google keeps handing out: Google's own cache can hold on to a token Drive no longer accepts. The calls are made
      * by name, so a Google library without them (or with other signatures) fails here with E_DRIVE_RESET instead of breaking the build.
      */
+    // ---- Backup into a folder the person picked (a folder on the phone or in Google Drive), through Android's own document calls -----------------
+    // The same calls a plain Android app makes (DocumentsContract on the picked tree): they work with the Google Drive provider, which Expo's
+    // file-system SAF helpers do not. The folder is chosen with the system folder picker (expo-file-system); these keep access to it and write there.
+
+    /** Keeps the app's access to the picked folder across restarts (read and write). True when held. */
+    AsyncFunction("treePersist") { treeUri: String ->
+      val tree = Uri.parse(treeUri)
+      try {
+        context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+      } catch (_: Exception) { /* already held, or the provider does not offer it: the grant of this session still works */ }
+      true
+    }
+
+    /** Creates a file in the folder and writes `text` (UTF-8) into it; returns the new file's address. */
+    AsyncFunction("treeCreateFile") { treeUri: String, name: String, mime: String, text: String ->
+      val resolver = context.contentResolver
+      val tree = Uri.parse(treeUri)
+      val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+      val doc = DocumentsContract.createDocument(resolver, parent, mime, name) ?: throw Exception("The folder would not create the file")
+      val out = resolver.openOutputStream(doc, "wt") ?: throw Exception("The new file could not be opened for writing")
+      out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+      doc.toString()
+    }
+
+    /** Writes `text` over a file that already exists (its address from treeList or treeCreateFile). */
+    AsyncFunction("treeWriteFile") { docUri: String, text: String ->
+      val out = context.contentResolver.openOutputStream(Uri.parse(docUri), "wt") ?: throw Exception("The file could not be opened for writing")
+      out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+      true
+    }
+
+    /** The text of a file in the folder (UTF-8). */
+    AsyncFunction("treeReadFile") { docUri: String ->
+      val input = context.contentResolver.openInputStream(Uri.parse(docUri)) ?: throw Exception("The file could not be opened for reading")
+      input.use { String(it.readBytes(), Charsets.UTF_8) }
+    }
+
+    /** The files and folders directly in the picked folder, as JSON: [{ uri, name, size, modified, mime }]. */
+    AsyncFunction("treeList") { treeUri: String ->
+      val tree = Uri.parse(treeUri)
+      val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+      val out = JSONArray()
+      val cols = arrayOf(
+        DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+        DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED, DocumentsContract.Document.COLUMN_MIME_TYPE,
+      )
+      val cursor = context.contentResolver.query(children, cols, null, null, null) ?: throw Exception("The folder could not be listed")
+      cursor.use { c ->
+        while (c.moveToNext()) {
+          out.put(
+            JSONObject()
+              .put("uri", DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0)).toString())
+              .put("name", c.getString(1) ?: "")
+              .put("size", if (c.isNull(2)) 0L else c.getLong(2))
+              .put("modified", if (c.isNull(3)) 0L else c.getLong(3))
+              .put("mime", c.getString(4) ?: "")
+          )
+        }
+      }
+      out.toString()
+    }
+
+    /** Deletes a file in the folder. True when it is gone. */
+    AsyncFunction("treeDelete") { docUri: String ->
+      DocumentsContract.deleteDocument(context.contentResolver, Uri.parse(docUri))
+    }
+
     AsyncFunction("driveReset") { promise: Promise ->
       val scopes = listOf(Scope(DRIVE_APPDATA))
       try {

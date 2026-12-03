@@ -13,6 +13,7 @@ import { buildFullBackup } from './backup';
 import { autoBackupName, namesToRemove, isAutoBackupName } from './autoBackupCore';
 import { placesOf, normalisePlan, planDue, fullSections, withIntegrity, countsOf, DEFAULT_PLAN, fileAttempts, folderNameOf, folderRefusal, isOurBackupName, isDriveFolder, NEED_FIRST_FILE, DRIVE_NOT_USABLE } from './backupSchedule';
 import { loadAll, assemble } from './storeCore';
+import { nativeTree, listFolder, createFile, readFile, writeFile, deleteFile, persistFolder } from './treeFiles';
 import { peekDeliveryAnswers } from './deliveryAnswers';
 
 const PLAN_KEY = 'MPT_BACKUP_PLAN_V1';
@@ -47,8 +48,11 @@ const withJson = (n) => (/\.json$/i.test(n) ? n : `${n}.json`);
 /** The folder's name for the screen, from its address. */
 export const folderLabel = folderNameOf;
 
-/** Creates the file and writes it, trying the ways providers accept in turn; throws one readable reason when none works. */
+/** Creates the file (a name with .json, or without, or another type: providers differ), trying the ways in turn; throws one readable reason when none works. */
 async function createInFolder(folderUri, name, text) {
+  if (nativeTree()) {
+    try { return await createFile(folderUri, name, text); } catch (e) { throw new Error(folderRefusal(folderUri, e && e.message)); }
+  }
   let lastErr = null;
   for (const a of fileAttempts(name)) {
     let uri = null;
@@ -67,24 +71,28 @@ async function createInFolder(folderUri, name, text) {
 const LOCAL_COPY = `${FileSystem.documentDirectory || ''}last-backup.json`;
 
 /**
- * When a folder (Google Drive's) will not take a NEW file: the file of this app already in it is written over instead (a file saved there once with
- * "Save the first file to Drive"). A copy of the same text is kept in the app's own storage first, so a write cut short never leaves no good backup.
+ * When a folder will not take a NEW file: the file of this app already in it is written over instead. A copy of the same text is kept in the app's
+ * own storage first, so a write cut short never leaves no good backup.
  */
 async function updateExisting(folderUri, text) {
-  const all = await SAF.readDirectoryAsync(folderUri);
-  const found = all.filter((u) => isOurBackupName(nameOfUri(u))).sort((a, b) => (nameOfUri(a) < nameOfUri(b) ? 1 : -1))[0];
+  const all = await listFolder(folderUri);
+  const found = all.filter((f) => isOurBackupName(f.name)).sort((a, b) => (a.name < b.name ? 1 : -1))[0];
   if (!found) throw new Error(NEED_FIRST_FILE);
   await FileSystem.writeAsStringAsync(LOCAL_COPY, text, { encoding: 'utf8' }).catch(quiet('autoBackup'));
-  await SAF.writeAsStringAsync(found, text, { encoding: 'utf8' });
-  return found;
+  await writeFile(found.uri, text);
+  return found.uri;
 }
 
-/** Asks Android for a folder; returns { folderUri, folderName } or null when cancelled. */
+/**
+ * Asks Android for a folder (the system folder picker: a folder on the phone or in Google Drive); returns { folderUri, folderName } or null when
+ * cancelled. Access is kept across restarts and tested by listing the folder; a Google Drive folder is refused on a build that cannot write into one.
+ */
 export async function pickFolder() {
   const res = await SAF.requestDirectoryPermissionsAsync();
   if (!res.granted) return null;
-  // Tested straight away: a Google Drive folder that Android will not even list can never be written to, so it is not saved as the backup folder.
-  try { await SAF.readDirectoryAsync(res.directoryUri); } catch (e) { if (isDriveFolder(res.directoryUri)) throw new Error(DRIVE_NOT_USABLE); }
+  await persistFolder(res.directoryUri);
+  if (isDriveFolder(res.directoryUri) && !nativeTree()) throw new Error(DRIVE_NOT_USABLE);
+  try { await listFolder(res.directoryUri); } catch (e) { throw new Error(`${isDriveFolder(res.directoryUri) ? 'The Google Drive folder could not be opened' : 'The folder could not be opened'}${e && e.message ? `: ${String(e.message).slice(0, 140)}` : ''}`); }
   return { folderUri: res.directoryUri, folderName: folderLabel(res.directoryUri) };
 }
 
@@ -99,19 +107,19 @@ export async function writeBackupToFolder(folderUri, db, keep, builtText = null,
   try { uri = await createInFolder(folderUri, name, text); } catch (createErr) {
     try { uri = await updateExisting(folderUri, text); updated = true; } catch (e) {
       if (e && e.message === NEED_FIRST_FILE) throw e;
-      if (isDriveFolder(folderUri)) throw new Error(DRIVE_NOT_USABLE);
+      if (isDriveFolder(folderUri) && !nativeTree()) throw new Error(DRIVE_NOT_USABLE);
       throw new Error(`${createErr.message} ${e && e.message ? `(${String(e.message).slice(0, 120)})` : ''}`.trim());
     }
   }
-  const back = await SAF.readAsStringAsync(uri, { encoding: 'utf8' });
+  const back = await readFile(uri);
   let ok = back.length === text.length;
   if (ok) { try { const c = countsOf(JSON.parse(back).data); ok = Object.keys(integrity).every((k) => c[k] === integrity[k]); } catch { ok = false; } }
-  if (!ok) { if (!updated) await SAF.deleteAsync(uri, { idempotent: true }).catch(() => {}); throw new Error(updated ? 'The file in the folder did not read back the same. A whole copy is kept in the app; tap Back up now to try again.' : 'The file written to the folder did not read back the same, so it was discarded. Your earlier backups are untouched.'); }
+  if (!ok) { if (!updated) await deleteFile(uri).catch(() => {}); throw new Error(updated ? 'The file in the folder did not read back the same. A whole copy is kept in the app; tap Back up now to try again.' : 'The file written to the folder did not read back the same, so it was discarded. Your earlier backups are untouched.'); }
   // Older automatic copies beyond `keep` go only now.
   try {
-    const all = await SAF.readDirectoryAsync(folderUri);
-    const byName = new Map(all.map((u) => [withJson(nameOfUri(u)), u]));
-    for (const n of namesToRemove([...byName.keys()].filter(isAutoBackupName), keep)) { const u = byName.get(n); if (u) await SAF.deleteAsync(u, { idempotent: true }).catch(quiet('autoBackup')); }
+    const all = await listFolder(folderUri);
+    const byName = new Map(all.map((f) => [withJson(f.name), f.uri]));
+    for (const n of namesToRemove([...byName.keys()].filter(isAutoBackupName), keep)) { const u = byName.get(n); if (u) await deleteFile(u).catch(quiet('autoBackup')); }
   } catch (e) { quiet('autoBackup')(e); }
   return { ok: true, name: updated ? nameOfUri(uri) : name, bytes: text.length, counts: integrity, updated };
 }
@@ -142,9 +150,9 @@ export async function backUpNow(db, { interactive = false } = {}) {
     }
     if (pl.drive) {
       try {
-        const g = await require('./googleBackup').googleUploadText(text, { interactive, keep: Math.min(14, Math.max(5, plan.keep)) });
-        await savePlan({ lastOkAt: at, lastDrive: { ok: true, at, name: g.name, bytes: g.size, error: '' } });
-        result.ok = true; result.places.push('drive'); if (!result.name) result.name = g.name;
+        const r = await writeBackupToFolder(plan.driveFolderUri, db, plan.keep, text, integrity);
+        await savePlan({ lastOkAt: at, lastDrive: { ok: true, at, name: r.name, bytes: r.bytes, error: '' } });
+        result.ok = true; result.places.push('drive'); if (!result.name) result.name = r.name;
       } catch (e) {
         const msg = String((e && e.message) || e);
         await savePlan({ lastDrive: { ok: false, at, name: '', bytes: 0, error: msg } });
