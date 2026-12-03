@@ -15,6 +15,9 @@ export function makeGoal(f = {}, id = f.id || `g${Date.now().toString(36)}${Math
   return {
     id, name: String(f.name || '').trim(), target: r2(num(f.target)), date: parseDate(f.date) ? f.date : '',
     saved: r2(num(f.saved)), adds: Array.isArray(f.adds) ? f.adds.slice(-60) : [], recurringId: f.recurringId || null,
+    // The kind (src/savingsPlans.js) and what an annuity plan needs: the monthly saving, the years and the yearly return in %.
+    kind: ['gold', 'emergency', 'annuity', 'other'].includes(f.kind) ? f.kind : 'other',
+    monthly: r2(num(f.monthly)), years: num(f.years), rate: Math.min(30, num(f.rate)),
   };
 }
 

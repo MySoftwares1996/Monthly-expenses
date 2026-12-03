@@ -63,6 +63,7 @@ import { listTransactions, filterChoices, daySections, dayHeading, activeFilterC
 import { takePendingUndo, runPendingUndo, setPendingUndo } from '../undoStore';
 import { firstRunView } from '../firstRun';
 import SubscriptionsSheet from '../SubscriptionsSheet';
+import SavingsGoalsSheet from '../SavingsGoalsSheet';
 import { weekLine } from '../weekLine';
 import { SwipeRow as KitSwipeRow, StaggerItem, EmptyState, Skeleton, SkeletonList } from '../kit';
 import { useAfterInteractions } from '../HomeMotion';
@@ -586,6 +587,7 @@ export default function Expenses({ navigation, route }) {
   const L = useExpensesLook();
   const [monthDetailOpen, setMonthDetailOpen] = useState(false);   // the whole month in detail
   const [payDetailOpen, setPayDetailOpen] = useState(false);       // everything to pay, in order
+  const [goalsOpen, setGoalsOpen] = useState(false);            // Settings > Money > Savings goals
   const [subsOpen, setSubsOpen] = useState(false);              // Settings > Money > Subscriptions
   const [backupOpen, setBackupOpen] = useState(false);          // Settings > Data > Backup & restore
   const [dupOpen, setDupOpen] = useState(false);                // Settings > Data > Duplicate entries
@@ -1189,6 +1191,7 @@ export default function Expenses({ navigation, route }) {
           case 'ring': close(); setRingOpen(true); break;
           case 'repeat': close(); setMoreSheet('repeat'); break;
           case 'subs': close(); setSubsOpen(true); break;
+          case 'goals': close(); setGoalsOpen(true); break;
           case 'lists': close(); setMoreSheet('lists'); break;
           case 'rules': close(); setMoreSheet('rules'); break;
           case 'dups': setDupOpen(true); break;
@@ -2344,6 +2347,7 @@ export default function Expenses({ navigation, route }) {
         />
       </Sheet>
 
+      <SavingsGoalsSheet visible={goalsOpen} onClose={() => setGoalsOpen(false)} data={data} update={update} />
       <SubscriptionsSheet visible={subsOpen} onClose={() => setSubsOpen(false)} data={data} update={update} />
       <BackupSheet visible={backupOpen} onClose={() => setBackupOpen(false)} data={data} onRestore={() => { setBackupOpen(false); setTimeout(() => restoreBackupFile(), 300); }} />
       <DuplicatesSheet visible={dupOpen} onClose={() => setDupOpen(false)} data={data} update={update} />
