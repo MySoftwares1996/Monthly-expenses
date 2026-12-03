@@ -22,7 +22,7 @@ import { loanSuggestions } from '../loanSms';
 import { accountEmoji } from '../bankMarks';
 import BackupSheet from '../BackupSheet';
 import SettingsHome from '../SettingsHome';
-import { restorePhoneLocal } from '../autoBackup';
+import { restorePhoneLocal, loadPlan } from '../autoBackup';
 import { checkIntegrity } from '../backupSchedule';
 import { CategoryDetailBody, MonthDetailSheet, PayDetailSheet } from '../MonthDetailSheets';
 import { adoptEntry } from '../repayMatch';
@@ -61,6 +61,7 @@ import { Btn, OptionChips, usePal } from '../iosMoney';
 import { AdaptCard as Card, Caption, BigFigure, Status, Tile, MBtn, InCardCtx } from '../iosDaily';
 import { listTransactions, filterChoices, daySections, dayHeading, activeFilterCount, TXN_TYPES, TXN_SORTS, EMPTY_LIST_FILTER } from '../expenseList';
 import { takePendingUndo, runPendingUndo, setPendingUndo } from '../undoStore';
+import { firstRunView } from '../firstRun';
 import { SwipeRow as KitSwipeRow, StaggerItem, EmptyState, Skeleton, SkeletonList } from '../kit';
 import { useAfterInteractions } from '../HomeMotion';
 import { rowSwipeActions } from '../expensesHomeCore';
@@ -907,6 +908,17 @@ export default function Expenses({ navigation, route }) {
     else setDrill(null);
   };
 
+  // First-run checklist on Home (src/firstRun.js).
+  const [backedUp, setBackedUp] = useState(false);
+  useEffect(() => { loadPlan().then((p) => setBackedUp(!!p.lastOkAt)).catch(() => {}); }, [backupOpen]);
+  const firstRun = firstRunView({ accounts: (data.expenses.accounts || []).length, entries: (data.expenses.txns || []).length, hasBudget: Number(data.expenses.budgets?.[mk] || 0) > 0, backedUp }, !!data.settings?.hideFirstRun);
+  const onFirstStep = (key) => {
+    if (key === 'account') setActiveTab('manage');
+    else if (key === 'entry') navigation.navigate('AddTransaction', {});
+    else if (key === 'budget') openBudget();
+    else if (key === 'backup') setBackupOpen(true);
+  };
+
   const mainCats = data.expenses.mainCategories || [];
   const openBudget = () => {
     if (isAll) return alertTr('Pick a month', 'Budgets are set per month. Choose a month at the top first.');
@@ -1168,6 +1180,7 @@ export default function Expenses({ navigation, route }) {
           case 'backup': close(); setBackupOpen(true); break;
           case 'split': close(); setSplitOpen(true); break;
           case 'remind': close(); setRemindOpen(true); break;
+          case 'ring': close(); setRingOpen(true); break;
           case 'repeat': close(); setMoreSheet('repeat'); break;
           case 'lists': close(); setMoreSheet('lists'); break;
           case 'rules': close(); setMoreSheet('rules'); break;
@@ -1417,7 +1430,7 @@ export default function Expenses({ navigation, route }) {
         <View style={{ padding: t.ledger ? 12 : 16, paddingTop: t.ledger ? 4 : 16 }}>
 
           {t.ledger && activeTab === 'home' ? (
-            <LedgerHome dues={duesNow} duesHidden={!!data.settings?.hideDues} onToggleDues={() => update({ settings: { hideDues: !data.settings?.hideDues } })} onOpenLoans={() => setLoansOpen(true)}
+            <LedgerHome firstRun={firstRun} onFirstStep={onFirstStep} onFirstClose={() => update({ settings: { hideFirstRun: true } })} dues={duesNow} duesHidden={!!data.settings?.hideDues} onToggleDues={() => update({ settings: { hideDues: !data.settings?.hideDues } })} onOpenLoans={() => setLoansOpen(true)}
               label={periodLabel(mk)} isCurrent={isCurrent} spent={ring.spent} budget={ring.limit} income={earned} daysLeft={daysLeft} perDay={ring.perDay}
               rows={todayRows} yesterday={yesterdayRows} reviewCount={unreviewed.length}
               onTrends={() => { setInsightTab('trends'); setActiveTab('insights'); }}
@@ -1614,22 +1627,9 @@ export default function Expenses({ navigation, route }) {
                   </MoreRow>
                 )}
 
-                <MoreRow first={!owed.length && !openDues.length && !unreviewed.length && !monthEndRows.length} title="Today's limit and cash" sub={ahead > 0 ? trf('{amt} planned later this month', { amt: inr(ahead) }) : tr('Daily limit, count my cash')} open={!!moreOpen.today} onToggle={() => toggleMore('today')}>
-                  {/* Today against the daily limit, and the cash in hand. */}
-                  <TodayCard navigation={navigation} />
-                  {ahead > 0 && <Small style={{ marginTop: -6, marginBottom: 12, color: K.blue }}>{trf('{amt} more is planned later this month (counted on its day).', { amt: inr(ahead) })}</Small>}
-                </MoreRow>
-
-                <MoreRow title="Pace, week and envelopes" sub={tr('Pace, weekly budget, envelopes, leftover goal')} open={!!moreOpen.pace} onToggle={() => toggleMore('pace')}>
-                  {!isAll && <PaceCard mk={mk} isCurrent={isCurrent} />}
-                  <LeftoverGoalCard isCurrent={isCurrent} />
-                  {isCurrent && <WeekCard />}
-                  {!isAll && <EnvelopesCard mk={mk} />}
-                </MoreRow>
-
                 {/* Plan the rest of the month: what can still be spent, per day, per week and per main category. */}
                 {!!plan && (
-                  <MoreRow title="Plan the rest of the month" sub={`${plan.over > 0 ? `−${inr(Math.round(plan.over))}` : inr(Math.round(plan.available))} · ${plan.daysLeft} ${tr('days left')}`} open={!!moreOpen.plan} onToggle={() => toggleMore('plan')}>
+                  <MoreRow title="Plan the month" sub={`${plan.over > 0 ? `−${inr(Math.round(plan.over))}` : inr(Math.round(plan.available))} · ${plan.daysLeft} ${tr('days left')}`} open={!!moreOpen.plan} onToggle={() => toggleMore('plan')}>
                     <View style={{ paddingTop: 4, paddingBottom: 8 }}>
                       <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
                         <Row gap={8} style={{ alignItems: 'center', flex: 1, minWidth: 0 }}><UiIcon name="calendar" size={28} /><Text style={{ color: K.text, fontWeight: '800', fontSize: t.fs(16), flexShrink: 1 }}>{tr('Plan the rest of')} {new Date().toLocaleDateString('en-IN', { month: 'long' })}</Text></Row>
@@ -1676,6 +1676,29 @@ export default function Expenses({ navigation, route }) {
                   </MoreRow>
                 )}
 
+                {/* Each day of the month, shaded by what was spent; and the month's report to share. */}
+                {!isAll && (
+                  <MoreRow title="Calendar and report" sub={tr('Each day shaded by spending, PDF report')} open={!!moreOpen.calendar} onToggle={() => toggleMore('calendar')}>
+                    <Row style={{ justifyContent: 'flex-end', gap: 16 }}>
+                      <Pressable accessibilityRole="button" onPress={() => shareMonthReport(data.expenses, mk)} style={{ minHeight: 44, justifyContent: 'center' }}><Row gap={5} style={{ alignItems: 'center' }}><UiGlyph name="doc" size={15} color={K.blue} /><Text style={{ color: K.blue, fontWeight: '700', fontSize: t.fs(13) }}>{tr('Report')}</Text></Row></Pressable>
+                      <Pressable accessibilityRole="button" onPress={() => shareMoneySummary(data, mk)} style={{ minHeight: 44, justifyContent: 'center' }}><Row gap={5} style={{ alignItems: 'center' }}><UiGlyph name="chart" size={15} color={K.blue} /><Text style={{ color: K.blue, fontWeight: '700', fontSize: t.fs(13) }}>{tr('Whole-month money summary (PDF)')}</Text></Row></Pressable>
+                    </Row>
+                    <SpendCalendar mk={mk} renderRow={(x, i, close) => <TxnRow key={x.id} x={x} first={!i} onPress={() => { close(); navigation.navigate('AddTransaction', { edit: x }); }} />} />
+                  </MoreRow>
+                )}
+
+                <MoreRow first={!owed.length && !openDues.length && !unreviewed.length && !monthEndRows.length} title="More" sub={tr('Cash, pace, loans, budget and savings')} open={!!moreOpen.more} onToggle={() => toggleMore('more')}>
+                <MoreRow first title="Today's limit and cash" sub={ahead > 0 ? trf('{amt} planned later this month', { amt: inr(ahead) }) : tr('Daily limit, count my cash')} open={!!moreOpen.today} onToggle={() => toggleMore('today')}>
+                  {/* Today against the daily limit, and the cash in hand. */}
+                  <TodayCard navigation={navigation} />
+                  {ahead > 0 && <Small style={{ marginTop: -6, marginBottom: 12, color: K.blue }}>{trf('{amt} more is planned later this month (counted on its day).', { amt: inr(ahead) })}</Small>}
+                </MoreRow>
+                <MoreRow title="Pace and weekly budget" sub={tr('Pace, weekly budget, envelopes, leftover goal')} open={!!moreOpen.pace} onToggle={() => toggleMore('pace')}>
+                  {!isAll && <PaceCard mk={mk} isCurrent={isCurrent} />}
+                  <LeftoverGoalCard isCurrent={isCurrent} />
+                  {isCurrent && <WeekCard />}
+                  {!isAll && <EnvelopesCard mk={mk} />}
+                </MoreRow>
                 {/* Money lent and borrowed: not spending, but owed. */}
                 <MoreRow title="Money lent and borrowed" sub={tr('Loans and shared bills')} open={!!moreOpen.loans} onToggle={() => toggleMore('loans')}>
                   <KitChipRow style={{ marginBottom: 6 }}><KitChip tone="blue" label="Open Loans" onPress={() => setLoansOpen(true)} /></KitChipRow>
@@ -1683,7 +1706,7 @@ export default function Expenses({ navigation, route }) {
                 </MoreRow>
 
                 {/* The month's budget, savings and money in (what the old summary card held), and the "Check this total" list. */}
-                <MoreRow title="Budget, savings and money in" sub={`${tr('Money in')} ${inr(earned)} · ${spends.length} ${tr('entries')}`} open={!!moreOpen.savings} onToggle={() => toggleMore('savings')}>
+                <MoreRow title="Budget and savings" sub={`${tr('Money in')} ${inr(earned)} · ${spends.length} ${tr('entries')}`} open={!!moreOpen.savings} onToggle={() => toggleMore('savings')}>
                   <Row gap={8} style={{ marginTop: 2 }}>
                     <View style={{ flex: 1, padding: 10, borderRadius: 16, backgroundColor: t.ios ? K.fill : blend(K.bar, 0.07, t.surface) }}>
                       <Text style={{ color: K.dim, fontSize: t.fs(12) }}>{tr('Money in')}</Text>
@@ -1745,19 +1768,9 @@ export default function Expenses({ navigation, route }) {
                   </Pressable>
                 </MoreRow>
 
-                {/* Each day of the month, shaded by what was spent; and the month's report to share. */}
-                {!isAll && (
-                  <MoreRow title="Calendar and report" sub={tr('Each day shaded by spending, PDF report')} open={!!moreOpen.calendar} onToggle={() => toggleMore('calendar')}>
-                    <Row style={{ justifyContent: 'flex-end', gap: 16 }}>
-                      <Pressable accessibilityRole="button" onPress={() => shareMonthReport(data.expenses, mk)} style={{ minHeight: 44, justifyContent: 'center' }}><Row gap={5} style={{ alignItems: 'center' }}><UiGlyph name="doc" size={15} color={K.blue} /><Text style={{ color: K.blue, fontWeight: '700', fontSize: t.fs(13) }}>{tr('Report')}</Text></Row></Pressable>
-                      <Pressable accessibilityRole="button" onPress={() => shareMoneySummary(data, mk)} style={{ minHeight: 44, justifyContent: 'center' }}><Row gap={5} style={{ alignItems: 'center' }}><UiGlyph name="chart" size={15} color={K.blue} /><Text style={{ color: K.blue, fontWeight: '700', fontSize: t.fs(13) }}>{tr('Whole-month money summary (PDF)')}</Text></Row></Pressable>
-                    </Row>
-                    <SpendCalendar mk={mk} renderRow={(x, i, close) => <TxnRow key={x.id} x={x} first={!i} onPress={() => { close(); navigation.navigate('AddTransaction', { edit: x }); }} />} />
-                  </MoreRow>
-                )}
-
                 {/* Money health, When you spend, trips, family and the rest live on Insights. */}
-                <MoreRow title="Money health and when you spend" sub={tr('Opens Insights')} onPress={() => setActiveTab('insights')} />
+                <MoreRow title="Money health" sub={tr('Opens Insights')} onPress={() => setActiveTab('insights')} />
+                </MoreRow>
               </Card>
             </>
           ) : activeTab === 'insights' ? (

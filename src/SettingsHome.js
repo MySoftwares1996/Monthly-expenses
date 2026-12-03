@@ -75,6 +75,7 @@ export default function SettingsHome({ data, mk, isAll, monthName, budget, revie
     { key: 'money', title: 'Money', tint: 'orange', rows: [
       { key: 'review', icon: '🌙', title: 'Daily review', sub: review.enabled ? `${tr('Every evening at')} ${review.time}` : tr('A nightly check of the day'), switchValue: !!review.enabled, onSwitch: (v) => setReview({ enabled: v }), words: 'reminder night evening' },
       ...(review.enabled ? [{ key: 'reviewtime', icon: '🕙', title: 'Review time', value: review.time, onPress: () => setSheet('review'), words: 'daily review time' }] : []),
+      { key: 'ring', icon: '🎯', title: 'Home ring', sub: 'What the ring on Home counts', onPress: () => go('ring'), words: 'ring budget circle' },
       { key: 'repeat', icon: '🔁', title: 'Repeating expenses', sub: 'Rent, fees, subscriptions on their day', onPress: () => go('repeat'), words: 'recurring monthly' },
       { key: 'remind', icon: '⏰', title: 'Reminders', sub: 'Bills and dues to remember', onPress: () => go('remind'), words: 'alerts notifications' },
       { key: 'split', icon: '👥', title: 'Split with people', sub: 'Shared bills and who owes whom', onPress: () => go('split'), words: 'friends share' },

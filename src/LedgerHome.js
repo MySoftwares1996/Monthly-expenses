@@ -184,13 +184,31 @@ function ListCard({ children }) {
 function DuesCard({ dues, hidden, onToggle, onOpen }) {
   const t = useTheme();
   const L = useExpensesLook();
+  const [expanded, setExpanded] = useState(false);       // calm by default: one line; the full list opens on a tap
   const money = (n) => (hidden ? '₹ ••••' : inr(n));
+  const items = dues.cards.length + dues.bills.length + dues.loans.length;
   const groups = [['Credit cards', dues.cards, dues.totals.cards], ['Bills payable', dues.bills, dues.totals.bills], ['Loans payable', dues.loans, dues.totals.loans]].filter((g) => g[1].length);
+  if (!expanded) {
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={`${tr('To pay')}, ${trf('{n} items', { n: items })}, ${hidden ? tr('hidden') : inr(dues.totals.all)}. ${tr('Opens the list')}`} onPress={() => setExpanded(true)}
+        style={{ marginTop: 10, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: L.card, borderRadius: L.radius, borderWidth: L.border ? 1 : 0, borderColor: L.border, paddingHorizontal: 12 }}>
+        <View>
+          <Text style={{ color: L.ink, fontSize: t.fs(14), fontWeight: '700' }}>{tr('To pay')}</Text>
+          <Text style={{ color: L.secondary, fontSize: t.fs(11.5) }}>{trf('{n} items', { n: items })}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ color: L.danger, fontSize: t.fs(16), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{money(dues.totals.all)}</Text>
+          <Text style={{ color: L.secondary, fontSize: t.fs(20), marginLeft: 6 }}>›</Text>
+        </View>
+      </Pressable>
+    );
+  }
   return (
     <View style={{ marginTop: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, marginBottom: 6, minHeight: 30 }}>
         <Text accessibilityRole="header" style={{ color: L.secondary, fontSize: t.fs(11), fontWeight: '700', letterSpacing: 0.7, textTransform: 'uppercase', marginLeft: 4 }}>{tr('Outstanding dues')}</Text>
         <ChipRow>
+          <Chip tone="blue" label="Close" onPress={() => setExpanded(false)} />
           <Chip tone="blue" label={hidden ? 'Show' : 'Hide'} accessibilityLabel={tr(hidden ? 'Show the dues' : 'Hide the dues')} onPress={onToggle} />
           {!!onOpen && <Chip tone="blue" label="Loans" onPress={onOpen} />}
         </ChipRow>
@@ -221,7 +239,31 @@ function DuesCard({ dues, hidden, onToggle, onOpen }) {
   );
 }
 
-export default function LedgerHome({ dues, duesHidden, onToggleDues, onOpenLoans, label, isCurrent, spent, budget, income, daysLeft, perDay, rows, yesterday = [], renderRow, reviewCount, onReview, onSeeAll, onOverview, onBudget, onTrends, onCategories, onAdd, ring, onRing, week }) {
+/** The first-run checklist: a few steps, each opens the place it needs; "Close" hides it for good. */
+function FirstRunCard({ view, onStep, onClose }) {
+  const t = useTheme();
+  const k = t.iosTok;
+  return (
+    <HomeRise index={1}>
+      <View style={{ backgroundColor: k.group, borderRadius: k.radius, borderWidth: k.dark ? 0 : 1, borderColor: k.sep, padding: 12, marginTop: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+          <Text style={{ flex: 1, color: k.label, fontSize: t.fs(15), fontWeight: '700' }}>{trf('Get started · {done} of {n}', { done: view.done, n: view.steps.length })}</Text>
+          <ChipRow><Chip label="Close" onPress={onClose} /></ChipRow>
+        </View>
+        {view.steps.map((s) => (
+          <Pressable key={s.key} accessibilityRole="button" accessibilityLabel={`${tr(s.label)}${s.done ? `, ${tr('done')}` : ''}`} disabled={s.done} onPress={() => onStep(s.key)}
+            style={{ flexDirection: 'row', alignItems: 'center', minHeight: 40, gap: 10 }}>
+            <Text style={{ color: s.done ? k.green : k.blue, fontSize: t.fs(16) }}>{s.done ? '✓' : '○'}</Text>
+            <Text style={{ flex: 1, color: s.done ? k.secondary : k.label, fontSize: t.fs(14), textDecorationLine: s.done ? 'line-through' : 'none' }}>{tr(s.label)}</Text>
+            {!s.done && <Text style={{ color: k.blue, fontSize: t.fs(14) }}>›</Text>}
+          </Pressable>
+        ))}
+      </View>
+    </HomeRise>
+  );
+}
+
+export default function LedgerHome({ firstRun, onFirstStep, onFirstClose, dues, duesHidden, onToggleDues, onOpenLoans, label, isCurrent, spent, budget, income, daysLeft, perDay, rows, yesterday = [], renderRow, reviewCount, onReview, onSeeAll, onOverview, onBudget, onTrends, onCategories, onAdd, ring, onRing, week }) {
   const t = useTheme();
   const L = useExpensesLook();
   const showSafe = Number(budget) > 0 && isCurrent && daysLeft > 0;
@@ -243,8 +285,6 @@ export default function LedgerHome({ dues, duesHidden, onToggleDues, onOpenLoans
           <Chip tone="blue" label="Trends" onPress={onTrends} />
           <Chip tone="blue" label="Categories" onPress={onCategories} />
           <Chip tone="blue" label="Month" accessibilityLabel={tr('Month overview')} onPress={onOverview} />
-          <Chip tone="blue" label="Budget" onPress={onBudget} />
-          {!!onRing && <Chip tone="blue" label="Ring settings" onPress={onRing} />}
         </ChipRow>
       </HomeRise>
 
@@ -260,6 +300,8 @@ export default function LedgerHome({ dues, duesHidden, onToggleDues, onOpenLoans
           </Pressable>
         </SlideInRight>
       )}
+
+      {!!firstRun && firstRun.show && <FirstRunCard view={firstRun} onStep={onFirstStep} onClose={onFirstClose} />}
 
       {!!dues && <DuesCard dues={dues} hidden={!!duesHidden} onToggle={onToggleDues} onOpen={onOpenLoans} />}
 

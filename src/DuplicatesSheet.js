@@ -6,6 +6,7 @@ import React, { useMemo } from 'react';
 import { View, Text } from 'react-native';
 import { Sheet } from './ui';
 import { Chip, ChipRow } from './kit/Chip';
+import { useUndo, UndoRow } from './kit/Undo';
 import { useTheme } from './theme';
 import { alertTr } from './alertTr';
 import { tr, trf } from './i18n';
@@ -19,16 +20,21 @@ export default function DuplicatesSheet({ visible, onClose, data, update }) {
   const k = t.iosTok;
   const groups = useMemo(() => findDuplicateGroups(data), [data.expenses?.txns, data.loans, data.settings?.dupKept]); // eslint-disable-line react-hooks/exhaustive-deps
   const accountName = (id) => (data.expenses?.accounts || []).find((a) => a.id === id)?.name || '';
+  const undo = useUndo();
   const total = Math.round(groups.reduce((s, g) => s + g.amount * g.extras.length, 0) * 100) / 100;
-  const removeGroup = (g) => update((db) => removeEntries(db, g.extras));
+  // Removing is done at once and can be undone for a few seconds: the balances and entries come back as they were.
+  const removeWithUndo = (extras, message) => {
+    const prev = { txns: data.expenses?.txns, accounts: data.expenses?.accounts, loans: data.loans };
+    update((db) => removeEntries(db, extras));
+    undo.show(message, { undo: () => update((db) => ({ ...db, loans: prev.loans, expenses: { ...db.expenses, txns: prev.txns, accounts: prev.accounts } })) });
+  };
+  const removeGroup = (g) => removeWithUndo(g.extras, trf('Removed {n} extra', { n: g.extras.length }));
   const keepBoth = (g) => update((db) => ({ ...db, settings: { ...db.settings, dupKept: [...(db.settings?.dupKept || []), g.key] } }));
-  const removeAll = () => alertTr(trf('Remove {n} extra entries?', { n: groups.reduce((s, g) => s + g.extras.length, 0) }), 'One of each pair stays. Balances change by the amounts removed.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Remove', style: 'destructive', onPress: () => update((db) => removeEntries(db, groups.flatMap((g) => g.extras))) },
-  ]);
+  const removeAll = () => removeWithUndo(groups.flatMap((g) => g.extras), trf('Removed {n} extra entries', { n: groups.reduce((s, g) => s + g.extras.length, 0) }));
   return (
     <Sheet visible={visible} onClose={onClose} title="Duplicate entries" full>
       <View>
+        <UndoRow undo={undo} />
         {!groups.length ? (
           <Text style={{ color: k.secondary, textAlign: 'center', marginVertical: 24, fontSize: t.fs(14) }}>{tr('No duplicates found. Same day, amount, account and payee would show here.')}</Text>
         ) : (

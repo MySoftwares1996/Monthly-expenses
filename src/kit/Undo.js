@@ -7,7 +7,10 @@
  *   return <View>...{undo.element}</View>;                                        // `above`: points to lift it above a tab bar or button
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, Pressable } from 'react-native';
 import { UndoBar } from '../ui';
+import { useTheme } from '../theme';
+import { tr } from '../i18n';
 import { undoQueue } from './kitCore';
 import { UNDO_MS } from './tokens';
 
@@ -31,5 +34,18 @@ export function useUndo({ above = 0 } = {}) {
   // Leaving the screen commits what is still waiting.
   useEffect(() => () => { clear(); queue.dismiss(); }, [queue]);
   const element = cur ? <UndoToast key={cur.id} message={cur.message} onUndo={pressUndo} onDone={done} above={above} /> : null;
-  return { show, element, pending: !!cur };
+  return { show, element, pending: !!cur, message: cur ? cur.message : null, press: pressUndo };
+}
+
+/** The same Undo, as a quiet row inside a sheet (a bottom bar would sit behind or outside the sheet). Shows nothing when `undo.message` is empty. */
+export function UndoRow({ undo }) {
+  const t = useTheme();
+  const k = t.iosTok;
+  if (!undo || !undo.message) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: k.group, borderRadius: k.radius, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 10 }}>
+      <Text style={{ flex: 1, color: k.label, fontSize: t.fs(14) }}>{tr(undo.message)}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr('Undo')} hitSlop={8} onPress={undo.press}><Text style={{ color: k.blue, fontSize: t.fs(15), fontWeight: '700' }}>{tr('Undo')}</Text></Pressable>
+    </View>
+  );
 }

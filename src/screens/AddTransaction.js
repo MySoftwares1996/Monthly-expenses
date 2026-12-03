@@ -19,6 +19,7 @@ import { findPayeeUpi, rememberPayeeUpi, planTxnUpi, PAID_BY_UPI } from '../txnU
 import PayUpiSheet from '../PayUpiSheet';
 import RepayMatch from '../RepayMatchSheet';
 import LoanPick from '../LoanPick';
+import CategoryPathSheet, { pathText } from '../CategoryPathSheet';
 import { dayKeyOf } from '../screenTimeCore';
 import { adoptEntry } from '../repayMatch';
 import { saveLoan } from '../loanActions';
@@ -124,7 +125,8 @@ function AddTransactionForm({ navigation, route }) {
   const [main, setMain] = useState(seed.main || null);
   const [category, setCategory] = useState(seed.category && seed.category !== 'Unknown' ? seed.category : null);
   const [sub, setSub] = useState(seed.sub || null);
-  const [superSub, setSuperSub] = useState(seed.superSub || null);   // the fourth level, under the sub-category
+  const [superSub, setSuperSub] = useState(seed.superSub || null);
+  const [pathOpen, setPathOpen] = useState(false);       // the one-field category path (src/CategoryPathSheet.js)   // the fourth level, under the sub-category
   const [tags, setTags] = useState(seed.tags || []);
   const [note, setNote] = useState(seed.note || '');         // the Notes box under Details
   const [repeats, setRepeats] = useState(seed.repeats || false);
@@ -724,18 +726,9 @@ function AddTransactionForm({ navigation, route }) {
                       placeholder={type === 'spend' ? 'Shop, person or bill' : 'Employer, friend...'} />} />
                   {dateRow}
                   {!splitting && (
-                    <>
-                    <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: k.inset, paddingVertical: 6 }}>
-                      <IosPickRow chip title="Category" source={categorySource} value={category} onChange={setCategory} />
-                      {type === 'spend' && <IosPickRow chip title="Main category" source={SOURCES.mainCategory} value={main} onChange={setMain} parents="main" ctx={{ category }} />}
-                      {type === 'spend' && <IosPickRow chip title="Sub-category" source={SOURCES.subCategoryList} value={sub} onChange={setSub} parents="sub" ctx={{ category, main }} />}
-                    </View>
-                    {type === 'spend' && (
-                      <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: k.inset, paddingBottom: 6 }}>
-                        <IosPickRow chip title="Super sub-category" source={SOURCES.superSubList} value={superSub} onChange={setSuperSub} parents="super" ctx={{ category, main, sub }} />
-                      </View>
-                    )}
-                    </>
+                    // One field for the whole path (src/CategoryPathSheet.js): category, main category, sub-category and super sub-category, step by step.
+                    <IosRow title="Category" value={pathText({ category, main: type === 'spend' ? main : '', sub: type === 'spend' ? sub : '', superSub: type === 'spend' ? superSub : '' }) || tr('Choose')} valueColor={category ? k.label : k.blue} onPress={() => setPathOpen(true)}
+                      a11y={{ label: `${tr('Category')}, ${pathText({ category, main, sub, superSub }) || tr('Choose')}` }} />
                   )}
                   {!!limText && !splitting && <Text style={{ color: lim && lim.over ? k.red : k.secondary, fontSize: t.fs(12), paddingHorizontal: k.inset, paddingBottom: 6 }}>{limText}</Text>}
                   {type === 'spend' && splitting && <IosRow title="Split into categories" switchValue={splitOn} onSwitch={setSplitOn} />}
@@ -796,6 +789,9 @@ function AddTransactionForm({ navigation, route }) {
                 {left > 0.004 && <BlueRow title={`Put the rest in ${parts.some((p) => !(parseAmountInput(p.amount) > 0)) ? 'the empty part' : 'the last part'}`} onPress={putTheRest} last />}
               </IosGroup>
             )}
+
+            <CategoryPathSheet visible={pathOpen} onClose={() => setPathOpen(false)} value={{ category, main, sub, superSub }} categorySource={categorySource} levels={type === 'spend' ? 4 : 1}
+              onChange={(v) => { setCategory(v.category || null); if (type === 'spend') { setMain(v.main || null); setSub(v.sub || null); setSuperSub(v.superSub || null); } }} />
 
             {/* A new entry that is a loan: pick the loan it settles, or start one (src/LoanPick.js). */}
             {(!edit || edit.needsReview) && !splitting && !sharing && !seed.refundOf && (type === 'income' || type === 'spend') && (parseAmountExpr(amount) || 0) > 0 && (

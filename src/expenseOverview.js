@@ -13,7 +13,7 @@ export const SPARK_DAYS = 7;
 export const TOP_COUNT = 5;
 
 /** The sections of the old Overview that are now rows of "More this month" (each key is rendered in Expenses.js). */
-export const MORE_KEYS = ['topay', 'due', 'sms', 'monthend', 'today', 'pace', 'plan', 'loans', 'savings', 'calendar', 'insights'];
+export const MORE_KEYS = ['topay', 'due', 'sms', 'monthend', 'today', 'pace', 'plan', 'loans', 'savings', 'calendar', 'insights', 'more'];
 
 const num = (v) => Number(v) || 0;
 const round2 = (n) => Math.round(n * 100) / 100;

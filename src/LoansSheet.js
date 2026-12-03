@@ -17,6 +17,7 @@ import { Chip, ChipRow } from './kit/Chip';
 import { useTheme, blend } from './theme';
 import { useExpensesLook } from './expensesLook';
 import { alertTr } from './alertTr';
+import { useUndo, UndoRow } from './kit/Undo';
 import { tr, trf } from './i18n';
 import { inr } from './store';
 import { loansView, rowWords } from './loansView';
@@ -132,6 +133,13 @@ export default function LoansSheet({ visible, onClose, data, update }) {
   const led = loan ? ledger(makeLoan(loan, loan.id), todayKey) : null;
 
   const save = (fn) => update((db) => fn(db));
+  const undo = useUndo();
+  // A removal happens at once and can be undone for a few seconds (the loans and the accounts come back as they were).
+  const saveWithUndo = (fn, message) => {
+    const prev = { loans: data.loans, expenses: data.expenses };
+    update((db) => fn(db));
+    undo.show(message, { undo: () => update((db) => ({ ...db, loans: prev.loans, expenses: prev.expenses })) });
+  };
   // "Got paid" / "I paid" on a row, or "Add a payment" in the loan: the amount starts as everything still owed, the account as the loan's.
   const startPay = (l) => {
     const item = (data.loans?.items || []).find((x) => x.id === (l.id || l));
@@ -156,6 +164,7 @@ export default function LoansSheet({ visible, onClose, data, update }) {
   return (
     <>
       <Sheet visible={visible} onClose={onClose} title="Loans" full footer={<LoanTabBar tab={tab} onTab={setTab} onAdd={() => setAddPick(true)} />}>
+        <UndoRow undo={undo} />
 
         {tab === 'overview' && (
           <>
@@ -241,6 +250,7 @@ export default function LoansSheet({ visible, onClose, data, update }) {
       <Sheet visible={!!loan} onClose={() => setOpenId(null)} title={loan ? loan.person : ''} full>
         {!!loan && !!led && (
           <View>
+            <UndoRow undo={undo} />
             <Hero big={{ label: loan.dir === 'borrowed' ? 'You owe' : 'They owe you', value: inr(led.totalDue) }} bigColour={loan.dir === 'borrowed' ? H.over : H.live}
               sub={`${loan.dir === 'borrowed' ? tr('I took') : tr('I gave')} ${inr(loan.principal)} · ${dmy(loan.start)}${loan.due ? ` · ${tr('due')} ${dmy(loan.due)}` : ''}`}
               cells={[{ label: tr('Still to pay back'), value: inr(led.outstanding) }, { label: tr('Interest due'), value: inr(led.interestDue) }, { label: tr('Paid so far'), value: inr(led.paid) }]} />
@@ -259,11 +269,11 @@ export default function LoansSheet({ visible, onClose, data, update }) {
                   {!!i && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: k.sep }} />}
                   <View style={{ flex: 1 }}><Text style={{ color: k.label, fontSize: t.fs(14), fontWeight: '700' }}>{dmy(p.date)}</Text>{!!p.note && <Text numberOfLines={1} style={{ color: k.secondary, fontSize: t.fs(11.5) }}>{p.note}</Text>}</View>
                   <Text style={{ color: k.label, fontSize: t.fs(14), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{inr(p.amount)}</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${tr('Remove payment')} ${inr(p.amount)}`} hitSlop={8} onPress={() => alertTr('Remove this payment?', 'The money goes back as it was.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: () => save((db) => dropPayment(db, loan.id, p.id)) }])} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: k.red, fontSize: t.fs(16) }}>✕</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${tr('Remove payment')} ${inr(p.amount)}`} hitSlop={8} onPress={() => saveWithUndo((db) => dropPayment(db, loan.id, p.id), 'Payment removed')} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: k.red, fontSize: t.fs(16) }}>✕</Text></Pressable>
                 </View>
               ))}
             </Card>
-            <Pressable accessibilityRole="button" onPress={() => alertTr(trf('Delete the loan with {name}?', { name: loan.person }), 'Its payments and the entries it made in your accounts are deleted.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => { save((db) => deleteLoan(db, loan.id)); setOpenId(null); } }])} style={{ paddingVertical: 14, alignItems: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => { saveWithUndo((db) => deleteLoan(db, loan.id), trf('Deleted the loan with {name}', { name: loan.person })); setOpenId(null); }} style={{ paddingVertical: 14, alignItems: 'center' }}>
               <Text style={{ color: k.red, fontSize: t.fs(15), fontWeight: '600' }}>{tr('Delete this loan')}</Text>
             </Pressable>
           </View>
