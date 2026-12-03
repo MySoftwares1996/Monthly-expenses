@@ -41,12 +41,11 @@ export function IosTabBar({ tabs, value, onChange, badges = {}, look = null }) {
   return (
     <View
       accessibilityRole="tablist"
-      style={liquid ? {
+      style={{
+        // A floating pill at the foot of the screen in every iOS look (the glass look adds its rim and shadow).
         position: 'absolute', left: 14, right: 14, bottom: Math.max(insets.bottom, 6) + 4, height: Math.max(58, m.height - 10), borderRadius: 34,
-        flexDirection: 'row', alignItems: 'stretch', backgroundColor: frosted ? 'transparent' : k.bar, borderWidth: 1, borderColor: t.glass.rim.top, boxShadow: t.glass.shadow, overflow: 'visible',
-      } : {
-        position: 'absolute', left: 0, right: 0, bottom: 0, height: m.height + insets.bottom, paddingBottom: insets.bottom,
-        flexDirection: 'row', alignItems: 'stretch', backgroundColor: k.bar, borderTopWidth: k.sepWidth, borderTopColor: k.sep,
+        flexDirection: 'row', alignItems: 'stretch', backgroundColor: frosted ? 'transparent' : k.bar, borderWidth: 1, borderColor: liquid ? t.glass.rim.top : k.sep,
+        boxShadow: liquid ? t.glass.shadow : (k.dark ? '0 6px 18px rgba(0,0,0,0.5)' : '0 6px 18px rgba(0,0,0,0.12)'), overflow: 'visible',
       }}
     >
       {frosted && <BlurFill t={t} kind="dock" radius={34} fill={k.dark ? 'rgba(34,36,66,0.34)' : 'rgba(250,251,255,0.34)'} />}
@@ -71,6 +70,7 @@ export function IosTabBar({ tabs, value, onChange, badges = {}, look = null }) {
             accessibilityLabel={`${tr(x.label)}${badge ? `, ${badge}` : ''}`}
             style={{ flex: 1, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}>
             {t.chat && on && <View pointerEvents="none" style={{ position: 'absolute', top: 6, alignSelf: 'center', width: 60, height: 32, borderRadius: 16, backgroundColor: k.pill }} />}
+            {!liquid && !t.chat && on && <View pointerEvents="none" style={{ position: 'absolute', left: 4, right: 4, top: 5, bottom: 5, borderRadius: 26, backgroundColor: k.fill }} />}
             {liquid && on && <View pointerEvents="none" style={{ position: 'absolute', left: 4, right: 4, top: 5, bottom: 5, borderRadius: 26, backgroundColor: k.dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.72)', borderWidth: 1, borderColor: t.glass.rim.top }} />}
             <LiveTabIcon name={x.icon || x.key} color={colour} size={k.tabIcon} on={on} />
             <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={{ marginTop: 3, color: colour, fontSize: t.fs(k.tabLabel), fontWeight: on ? '600' : '500' }}>{tr(x.label)}</Text>
