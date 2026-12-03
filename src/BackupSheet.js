@@ -53,12 +53,6 @@ export default function BackupSheet({ visible, onClose, data, onRestore }) {
         <IosGroup title="Status">
           <IosRow compact icon="🔄" title="Automatic backup" subtitle="A new backup file in the folder you choose" switchValue={plan.enabled} onSwitch={(v) => set({ enabled: v })} />
           {!!note && !plan.folderUri && <IosRow compact icon="⚠️" title="Choose a folder on this phone" subtitle={note} subtitleColor={k.red} />}
-          {isDriveFolder(plan.folderUri) && (
-            <IosRow compact icon="☁️" title="Google Drive folder" subtitle="Backups are saved in your Drive. If Drive will not take a new file, the app updates one file in this folder instead." />
-          )}
-          {!!plan.folderUri && (!!w.status && (w.status.includes(NEED_FIRST_FILE.slice(0, 40)) || /did not let the app create/i.test(w.status))) && (
-            <IosRow compact icon="💾" title="Save the first file to Drive" subtitle="Tap, choose Drive, pick this folder and Save. Then tap Back up now." onPress={share} />
-          )}
           <IosRow compact icon="📁" title="Folder" value={plan.folderName || tr('Not chosen')} right={<Chip tone="blue" label={plan.folderUri ? 'Change' : 'Choose'} onPress={chooseFolder} />} />
         </IosGroup>
         <Label>Keep last</Label>
@@ -79,12 +73,12 @@ export default function BackupSheet({ visible, onClose, data, onRestore }) {
         <IosGroup title="Back up">
           <IosRow compact icon="💾" title="Back up now" value={busy ? tr('Working…') : `${counts.txns} ${tr('entries')}`} onPress={run} />
           <IosRow compact icon="📥" title="Save a copy…" onPress={copy} />
-          <IosRow compact icon="📤" title="Share backup…" onPress={share} />
+          <IosRow compact icon="☁️" title="Copy to Google Drive…" subtitle="Opens the share sheet: choose Drive, a folder, then Save" onPress={share} />
         </IosGroup>
         <IosGroup title="Restore">
           <IosRow compact icon="♻️" title="Restore from file…" onPress={onRestore} />
         </IosGroup>
-        <Text style={{ color: k.secondary, fontSize: t.fs(12), lineHeight: t.fs(16), marginHorizontal: 4 }}>{tr('Tip: choose a folder that Google Drive syncs, so your data is safe if you change or lose your phone.')}</Text>
+        <Text style={{ color: k.secondary, fontSize: t.fs(12), lineHeight: t.fs(16), marginHorizontal: 4 }}>{tr('Tip: after a backup, tap Copy to Google Drive so a copy also lives outside your phone.')}</Text>
       </View>
     </Sheet>
   );
