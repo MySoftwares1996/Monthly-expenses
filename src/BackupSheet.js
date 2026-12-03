@@ -15,7 +15,8 @@ import { alertTr } from './alertTr';
 import { tr, trf } from './i18n';
 import { loadPlan, savePlan, pickFolder, backUpNow, saveCopyToFolder, shareBackup } from './autoBackup';
 import { nativeTree } from './treeFiles';
-import { KEEP_CHOICES, EVERY_CHOICES, TIME_CHOICES, planWords, countsOf, placesOf, isDriveFolder, NEEDS_NEW_BUILD } from './backupSchedule';
+import { KEEP_CHOICES, EVERY_CHOICES, TIME_CHOICES, planWords, countsOf, placesOf, isDriveFolder, NEEDS_NEW_BUILD, cleanKeep } from './backupSchedule';
+import { Field } from './ui';
 
 const clockLabel = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); const d = new Date(2000, 0, 1, h, m); return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\bam\b/i, 'am').replace(/\bpm\b/i, 'pm'); };
 
@@ -29,6 +30,7 @@ export default function BackupSheet({ visible, onClose, data, onRestore }) {
   const k = t.iosTok;
   const [plan, setPlan] = useState(null);
   const [busy, setBusy] = useState('');
+  const [keepText, setKeepText] = useState(null);      // what is being typed in the "keep" box, until it is left
   const refresh = useCallback(() => loadPlan().then(setPlan), []);
   useEffect(() => { if (visible) refresh(); }, [visible, refresh]);
   if (!plan) return <Sheet visible={visible} onClose={onClose} title="Backup & restore" full><View /></Sheet>;
@@ -97,8 +99,10 @@ export default function BackupSheet({ visible, onClose, data, onRestore }) {
                 <ChipRow wrap style={{ marginBottom: 4 }}>{EVERY_CHOICES.map((f) => <Chip key={f.days} label={f.label} selected={plan.everyDays === f.days} onPress={() => set({ everyDays: f.days })} />)}</ChipRow>
                 <Label>At</Label>
                 <ChipRow wrap style={{ marginBottom: 4 }}>{TIME_CHOICES.map((h) => <Chip key={h} label={clockLabel(h)} selected={plan.at === h} onPress={() => set({ at: h })} />)}</ChipRow>
-                <Label>Keep the newest</Label>
-                <ChipRow wrap style={{ marginBottom: 8 }}>{KEEP_CHOICES.map((n) => <Chip key={n} label={`${n} ${tr('backups')}`} selected={plan.keep === n} onPress={() => set({ keep: n })} />)}</ChipRow>
+                <Label>Keep the newest backups</Label>
+                <ChipRow wrap style={{ marginBottom: 4 }}>{KEEP_CHOICES.map((n) => <Chip key={n} label={`${n}`} selected={plan.keep === n} onPress={() => set({ keep: n })} />)}</ChipRow>
+                <Field label={tr('Or type a number (1 to 100)')} keyboardType="number-pad" value={keepText !== null ? keepText : String(plan.keep)} onChangeText={(v) => { const d = v.replace(/[^0-9]/g, '').slice(0, 3); setKeepText(d); const n = cleanKeep(d); if (n) set({ keep: n }); }} onEndEditing={() => setKeepText(null)} placeholder="10" />
+                <Text style={{ color: k.secondary, fontSize: t.fs(12), marginBottom: 8 }}>{trf('Every backup is its own file. Only the newest {n} stay; older ones are removed after a new one is saved and checked.', { n: plan.keep })}</Text>
               </>
             )}
             <IosGroup>

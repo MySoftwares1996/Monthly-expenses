@@ -9,7 +9,7 @@ export async function run({ ck: rawCk, section }) {
   section('Backup & restore: plan and zero loss');
   const now = new Date(2026, 11, 1, 9, 43);
   const folder = { folderUri: 'content://x/tree/y', folderName: 'Backups' };
-  ck(normalisePlan(undefined).keep === 10 && normalisePlan(undefined).at === '18:00' && normalisePlan({ keep: 99, at: 'zz', everyDays: 4 }).keep === 10, 'defaults and repaired values');
+  ck(normalisePlan(undefined).keep === 10 && normalisePlan(undefined).at === '18:00' && normalisePlan({ keep: 999, at: 'zz', everyDays: 4 }).keep === 10, 'defaults and repaired values');
   ck(nextBackupAt(DEFAULT_PLAN, now) === null, 'no folder: no next backup');
   const p0 = { ...DEFAULT_PLAN, ...folder };
   ck(nextBackupAt(p0, now).getHours() === 18 && nextBackupAt(p0, now).getDate() === 1, 'first one: today at the plan time');
@@ -66,5 +66,10 @@ export async function runExtra({ ck, section }) {
   ck('our backup files are recognised, with or without .json', isOurBackupName('monthly-expenses-auto-2026-12-01-093000.json') && isOurBackupName('monthly-expenses-backup-2026-12-01-093000') && isOurBackupName('monthly-expenses-copy-2026-12-01-0930') && !isOurBackupName('holiday-photo.json'));
   const { DRIVE_NOT_USABLE } = await import('../../src/backupSchedule.js');
   ck('the no-access note says what to do instead', /Documents > Backups/.test(DRIVE_NOT_USABLE) && /Share backup/.test(DRIVE_NOT_USABLE));
+  const { namesToTrim, cleanKeep } = await import('../../src/backupSchedule.js');
+  const files = ['monthly-expenses-auto-2026-12-03-060000.json', 'monthly-expenses-auto-2026-12-03-090000.json', 'monthly-expenses-auto-2026-12-03-210000.json', 'monthly-expenses-auto-2026-12-02-060000.json', 'monthly-expenses-auto-2026-12-01.json', 'holiday.json'];
+  ck('several backups on one day are all kept while they are among the newest N', namesToTrim(files, 4).join() === 'monthly-expenses-auto-2026-12-01.json' && namesToTrim(files, 5).length === 0);
+  ck('the oldest go first and other files are never touched', namesToTrim(files, 2).join() === 'monthly-expenses-auto-2026-12-03-060000.json,monthly-expenses-auto-2026-12-02-060000.json,monthly-expenses-auto-2026-12-01.json' && !namesToTrim(files, 1).includes('holiday.json'));
+  ck('keep is any whole number from 1 to 100', cleanKeep('12') === 12 && cleanKeep(1) === 1 && cleanKeep(100) === 100 && cleanKeep(0) === null && cleanKeep(101) === null && cleanKeep('x') === null);
   ck('the first-file note says what to tap', /Save the first file to Drive/.test(NEED_FIRST_FILE));
 }

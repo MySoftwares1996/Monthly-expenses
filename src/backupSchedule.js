@@ -9,8 +9,11 @@
  */
 import { REMOVED_SECTIONS } from './storeCore';
 import { BACKUP_SECTIONS } from './backup';
+import { isAutoBackupName } from './autoBackupCore';
 
 export const KEEP_CHOICES = [3, 5, 10, 20, 30];
+/** How many backups to keep: any whole number from 1 to 100 (the chips are quick picks). */
+export const cleanKeep = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 1 && n <= 100 ? n : null; };
 export const EVERY_CHOICES = [{ days: 1, label: 'Every day' }, { days: 3, label: 'Every 3 days' }, { days: 7, label: 'Every week' }, { days: 14, label: 'Every 2 weeks' }, { days: 30, label: 'Every month' }];
 export const TIME_CHOICES = ['06:00', '09:00', '12:00', '18:00', '21:00', '23:00'];
 export const RETRY_MS = 3 * 3600000;
@@ -31,7 +34,7 @@ export function normalisePlan(raw) {
     phoneOn: r.phoneOn !== false, driveOn: r.driveOn !== false,
     folderUri: String(r.folderUri || ''), folderName: String(r.folderName || ''),
     driveFolderUri: String(r.driveFolderUri || ''), driveFolderName: String(r.driveFolderName || ''),
-    keep: KEEP_CHOICES.includes(Number(r.keep)) ? Number(r.keep) : DEFAULT_PLAN.keep,
+    keep: cleanKeep(r.keep) || DEFAULT_PLAN.keep,
     everyDays: EVERY_CHOICES.some((f) => f.days === Number(r.everyDays)) ? Number(r.everyDays) : 1,
     at: TIME_RE.test(String(r.at || '')) ? String(r.at) : DEFAULT_PLAN.at,
     lastOkAt: r.lastOkAt || null, lastTryAt: r.lastTryAt || null,
@@ -155,3 +158,14 @@ export const folderRefusal = (uri, detail) => {
 
 /** What to say when this app build cannot write into a Google Drive folder (a build made before the native folder calls). */
 export const NEEDS_NEW_BUILD = 'Saving into a Google Drive folder needs the newest app build (an APK update). Until then pick a folder on this phone.';
+
+/**
+ * The backup files to remove so only the newest `keep` remain: every automatic backup counts on its own (several in one day are all kept until they are
+ * older than the newest `keep`), oldest first. Other files in the folder are never touched.
+ */
+export function namesToTrim(names, keep) {
+  const n = cleanKeep(keep) || DEFAULT_PLAN.keep;
+  const stamp = (name) => { const m = /^monthly-expenses-auto-(\d{4}-\d{2}-\d{2})(?:-(\d{6}))?/.exec(name); return m ? `${m[1]}-${m[2] || '000000'}` : ''; };
+  const mine = [...new Set(names || [])].filter(isAutoBackupName).sort((a, b) => (stamp(a) < stamp(b) ? 1 : stamp(a) > stamp(b) ? -1 : 0));
+  return mine.slice(n);
+}

@@ -11,7 +11,7 @@ import * as BackgroundFetch from 'expo-background-fetch';
 import { quiet } from './errorLog';
 import { buildFullBackup } from './backup';
 import { autoBackupName, namesToRemove, isAutoBackupName } from './autoBackupCore';
-import { placesOf, normalisePlan, planDue, fullSections, withIntegrity, countsOf, DEFAULT_PLAN, fileAttempts, folderNameOf, folderRefusal, isOurBackupName, isDriveFolder, NEED_FIRST_FILE, DRIVE_NOT_USABLE } from './backupSchedule';
+import { namesToTrim, placesOf, normalisePlan, planDue, fullSections, withIntegrity, countsOf, DEFAULT_PLAN, fileAttempts, folderNameOf, folderRefusal, isOurBackupName, isDriveFolder, NEED_FIRST_FILE, DRIVE_NOT_USABLE } from './backupSchedule';
 import { loadAll, assemble } from './storeCore';
 import { nativeTree, listFolder, createFile, readFile, writeFile, deleteFile, persistFolder } from './treeFiles';
 import { peekDeliveryAnswers } from './deliveryAnswers';
@@ -119,7 +119,7 @@ export async function writeBackupToFolder(folderUri, db, keep, builtText = null,
   try {
     const all = await listFolder(folderUri);
     const byName = new Map(all.map((f) => [withJson(f.name), f.uri]));
-    for (const n of namesToRemove([...byName.keys()].filter(isAutoBackupName), keep)) { const u = byName.get(n); if (u) await deleteFile(u).catch(quiet('autoBackup')); }
+    for (const n of namesToTrim([...byName.keys()], keep)) { const u = byName.get(n); if (u) await deleteFile(u).catch(quiet('autoBackup')); }
   } catch (e) { quiet('autoBackup')(e); }
   return { ok: true, name: updated ? nameOfUri(uri) : name, bytes: text.length, counts: integrity, updated };
 }
