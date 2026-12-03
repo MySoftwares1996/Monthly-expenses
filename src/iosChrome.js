@@ -12,7 +12,7 @@
  *              text buttons at the right ("+ Add", "Done"). SheetFrame draws it for every page route when t.ios.
  */
 import React from 'react';
-import { View, Text, Pressable, Animated, Image, LayoutAnimation } from 'react-native';
+import { View, Text, Pressable, Animated, Image, LayoutAnimation, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, BRAND } from './theme';
 import { tr, trChildren } from './i18n';
@@ -38,40 +38,40 @@ export function IosTabBar({ tabs, value, onChange, badges = {}, look = null }) {
   const liquid = !!t.glassy && t.flat === false;
   const blurOn = useBlurOn(t, 'dock');
   const frosted = liquid && blurOn;
+  // The + (a tab with `center: true`) floats above the bar on the right, so the bar's whole width is for the tabs.
+  const { width: screenW } = useWindowDimensions();
+  const items = tabs.filter((x) => !x.center);
+  const fab = tabs.find((x) => x.center);
+  const barW = screenW - 28;
+  const barH = Math.max(58, m.height - 10);
+  const barBottom = Math.max(insets.bottom, 6) + 4;
+  const hasSel = items.some((x) => x.key === value);
+  const selW = Math.min(Math.round(barW * 0.34), 160);
+  const otherW = hasSel ? (barW - 2 - selW) / Math.max(items.length - 1, 1) : (barW - 2) / Math.max(items.length, 1);   // exact widths, so the chosen pill always has room for its name
   const shownValue = React.useRef(value);
   if (shownValue.current !== value) { shownValue.current = value; try { LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity')); } catch { /* no animation is fine */ } }       // real blur behind the bar (Glass blur on, a build and a phone that can): the bar's own colour goes over it, see-through
   return (
+    <>
     <View
       accessibilityRole="tablist"
       style={{
         // A floating pill at the foot of the screen in every iOS look (the glass look adds its rim and shadow).
-        position: 'absolute', left: 14, right: 14, bottom: Math.max(insets.bottom, 6) + 4, height: Math.max(58, m.height - 10), borderRadius: 34,
+        position: 'absolute', left: 14, right: 14, bottom: barBottom, height: barH, borderRadius: 34,
         flexDirection: 'row', alignItems: 'stretch', backgroundColor: frosted ? 'transparent' : k.bar, borderWidth: 1, borderColor: liquid ? t.glass.rim.top : k.sep,
         boxShadow: liquid ? t.glass.shadow : (k.dark ? '0 6px 18px rgba(0,0,0,0.5)' : '0 6px 18px rgba(0,0,0,0.12)'), overflow: 'visible',
       }}
     >
       {frosted && <BlurFill t={t} kind="dock" radius={34} fill={k.dark ? 'rgba(34,36,66,0.34)' : 'rgba(250,251,255,0.34)'} />}
       {liquid && <Sheen radius={34} height="55%" />}
-      {tabs.map((x) => {
+      {items.map((x) => {
         const on = value === x.key;
         const badge = badges[x.key];
         const colour = on ? (look?.active || (t.chat ? k.pillInk : k.blue)) : k.secondary;
-        // A round centre button (a tab with `center: true`, like the + of Daily Expenses): raised above the bar, never "selected".
-        if (x.center) {
-          return (
-            <View key={x.key} style={{ width: 64, alignItems: 'center', justifyContent: 'center' }}>
-              <PressScale onPress={() => onChange(x.key)} accessibilityLabel={tr(x.label)} scaleTo={0.88} style={{ marginTop: -22 }}
-                innerStyle={{ width: 56, height: 56, borderRadius: 28, backgroundColor: look?.center || k.blue, alignItems: 'center', justifyContent: 'center', elevation: 6 }}>
-                <Text style={{ color: look?.centerInk || k.onBlue, fontSize: t.fs(32), marginTop: -2 }}>+</Text>
-              </PressScale>
-            </View>
-          );
-        }
         // The chosen tab opens into a wide pill with its icon and name side by side; the others are the icon alone.
         return (
           <Pressable key={x.key} onPress={() => onChange(x.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
             accessibilityLabel={`${tr(x.label)}${badge ? `, ${badge}` : ''}`}
-            style={{ flex: on ? 2.6 : 1, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 3 }}>
+            style={{ width: on ? selW : otherW, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 3 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', flex: 1, borderRadius: 26, gap: 6, paddingHorizontal: on ? 8 : 0, overflow: 'hidden', backgroundColor: on ? blend(colour, k.dark ? 0.22 : 0.13, k.bar) : 'transparent' }}>
               <LiveTabIcon name={x.icon || x.key} color={colour} size={k.tabIcon} on={on} />
               {on && <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={{ color: colour, fontSize: t.fs(13), fontWeight: '600', flexShrink: 1 }}>{tr(x.label)}</Text>}
@@ -85,6 +85,13 @@ export function IosTabBar({ tabs, value, onChange, badges = {}, look = null }) {
         );
       })}
     </View>
+    {!!fab && (
+      <PressScale onPress={() => onChange(fab.key)} accessibilityLabel={tr(fab.label)} scaleTo={0.88} style={{ position: 'absolute', right: 18, bottom: barBottom + barH + 12 }}
+        innerStyle={{ width: 56, height: 56, borderRadius: 28, backgroundColor: look?.center || k.blue, alignItems: 'center', justifyContent: 'center', elevation: 6, boxShadow: '0 4px 12px rgba(0,0,0,0.25)' }}>
+        <Text style={{ color: look?.centerInk || k.onBlue, fontSize: t.fs(32), marginTop: -2 }}>+</Text>
+      </PressScale>
+    )}
+    </>
   );
 }
 
