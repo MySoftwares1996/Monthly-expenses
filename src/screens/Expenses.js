@@ -80,7 +80,7 @@ import { budgetUsage, duesFromTxns, dueLabel, parseAmountInput, compareMonths, m
 import { useFocusEffect } from '@react-navigation/native';
 import Svg, { Polyline } from 'react-native-svg';
 import { parseFinancialSms, isAlreadyImported, deleteExpenseTxns, restoreExpenseTxns } from '../sms';
-import { prepareSmsRow, syncRefundCategories, isVpaParty } from '../expenseSmart';
+import { prepareSmsRow, syncRefundCategories, isVpaParty, nameWaitingRows, waitingVpa } from '../expenseSmart';
 import { tr, trf } from '../i18n';
 import { pageOf, nextLimit, sameProps } from '../pageCore';
 import { deleteFile } from '../attachments';
@@ -632,6 +632,8 @@ export default function Expenses({ navigation, route }) {
   const [undo, setUndo] = useState(null);           // { id, message }: an entry deleted on the edit screen, offered back here
   const [catDrill, setCatDrill] = useState(null);
   const [smsReviewOpen, setSmsReviewOpen] = useState(false);
+  const plusSign = (x) => (x.type === 'income' || x.amount < 0 ? '+' : '−');
+  const [nameFor, setNameFor] = useState(null);       // a waiting bank row with no name: { row, text } while its "Who was it?" sheet is open
   useEffect(() => { if (smsReviewOpen) update((db) => tidyReviewDb(db)); }, [smsReviewOpen]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Bank-SMS capture (the downloaded app only): the switch, and the explanation shown before Android's own permission dialog.
   const smsCfg = smsSettingsOf(data.settings);
@@ -2482,6 +2484,17 @@ export default function Expenses({ navigation, route }) {
         <Btn title="Not now" kind="plain" onPress={() => setSmsDisclose(false)} />
       </Sheet>
 
+      <Sheet visible={!!nameFor} onClose={() => setNameFor(null)} title={nameFor && nameFor.row.type === 'income' ? 'Who sent it?' : 'Who did you pay?'}>
+        {!!nameFor && (
+          <View>
+            <P dim style={{ marginBottom: 8 }}>{`${nameFor.row.party} · ${plusSign(nameFor.row)}${inr(Math.abs(Number(nameFor.row.amount) || 0))}. ${tr('The message has no name. Type it once and every waiting message from this UPI id gets it.')}`}</P>
+            <Field label="Name" value={nameFor.text} onChangeText={(v) => setNameFor((n) => ({ ...n, text: v }))} placeholder="Name" autoCapitalize="words" />
+            <Btn title="Save name" disabled={!nameFor.text.trim()} onPress={() => { const id = waitingVpa(nameFor.row); update((db) => ({ ...db, expenses: { ...db.expenses, txns: nameWaitingRows(db.expenses.txns, id, nameFor.text) } })); setNameFor(null); }} />
+            <Btn kind="plain" title="Open the entry" onPress={() => { const r = nameFor.row; setNameFor(null); setSmsReviewOpen(false); setTimeout(() => navigation.navigate('AddTransaction', { edit: r }), 0); }} />
+          </View>
+        )}
+      </Sheet>
+
       <Sheet visible={smsReviewOpen && unreviewed.length > 0} onClose={() => setSmsReviewOpen(false)} title="Bank messages to review" full>
         <P dim style={{ marginBottom: 10 }}>Read from your bank messages. Tap one to check its amount and category, then save it.</P>
         {unreviewed.length > 1 && (
@@ -2512,10 +2525,10 @@ export default function Expenses({ navigation, route }) {
             const incoming = x.type === 'income';
             const plus = incoming || x.amount < 0;
             return (
-              <IosRow key={x.id} icon={entrySymbol(x) || undefined} title={x.party} value={`${plus ? '+' : '−'}${inr(Math.abs(Number(x.amount) || 0))}`} valueColor={plus ? K.green : K.red}
+              <IosRow key={x.id} icon={entrySymbol(x) || undefined} title={`${tr(plus ? 'From' : 'To')} ${x.party}`} value={`${plus ? '+' : '−'}${inr(Math.abs(Number(x.amount) || 0))}`} valueColor={plus ? K.green : K.red}
                 subtitle={`${new Date(x.at).toLocaleDateString([], { day: 'numeric', month: 'short' })} · ${x.mode}${x.accountLast4 ? ` · ••${x.accountLast4}` : ''}${isVpaParty(x.party) ? ` · ${tr('no name in the message: tap to add it')}` : ''}${x.suggested ? ` · ${x.type === 'transfer' ? ((x.cardPay || (x.tags || []).includes('card payment')) ? 'Card payment' : 'To Cash wallet') : x.refundOf ? (x.category ? `Refund of a ${x.category} payment` : 'Refund of a payment') : `${x.category}${x.main ? ` · ${x.main}` : ''}`}` : ''}`}
                 a11y={{ label: `${x.party}, ${plus ? '+' : '−'}${inr(Math.abs(Number(x.amount) || 0))}. Review` }}
-                onPress={() => { setSmsReviewOpen(false); setTimeout(() => navigation.navigate('AddTransaction', { edit: x }), 0); /* the hide is drawn first: the screen is frozen once another opens over it */ }} />
+                onPress={() => { if (isVpaParty(x.party)) { setNameFor({ row: x, text: '' }); return; } setSmsReviewOpen(false); setTimeout(() => navigation.navigate('AddTransaction', { edit: x }), 0); /* the hide is drawn first: the screen is frozen once another opens over it */ }} />
             );
           })}
           {reviewPage.more && <IosRow title={`${tr('Show more')} (${reviewPage.left} ${tr('left')})`} chevron={false} onPress={() => setReviewLimit((n) => nextLimit(n, unreviewed.length, 40))} />}

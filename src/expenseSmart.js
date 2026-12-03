@@ -69,6 +69,23 @@ export function learnVpaNames(txns = []) {
   return names;
 }
 
+/** The UPI id a waiting bank row is about: found in its message, else its payee when that is only the id. */
+export const waitingVpa = (x) => vpaOf(x) || (isVpaParty(x?.party) ? String(x.party).trim().toLowerCase() : null);
+
+/** Gives `name` to every waiting bank row (not yet saved) whose payee is only that UPI id; the same array when none changes. */
+export function nameWaitingRows(txns = [], id, name) {
+  const clean = String(name ?? '').trim();
+  const key = String(id ?? '').toLowerCase();
+  if (!clean || !key) return txns;
+  let changed = false;
+  const out = (txns || []).map((x) => {
+    if (!x || !x.needsReview || !isVpaParty(x.party) || waitingVpa(x) !== key) return x;
+    changed = true;
+    return { ...x, party: clean };
+  });
+  return changed ? out : txns;
+}
+
 /** The row with its payee name filled in from what you called that UPI id before, when its payee is only the id. */
 export function withKnownName(row, names = {}) {
   if (!row || !isVpaParty(row.party)) return row;
