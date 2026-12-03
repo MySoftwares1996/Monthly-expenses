@@ -59,7 +59,7 @@ export function IosTabBar({ tabs, value, onChange, badges = {}, look = null }) {
         // A round centre button (a tab with `center: true`, like the + of Daily Expenses): raised above the bar, never "selected".
         if (x.center) {
           return (
-            <View key={x.key} style={{ flex: 1, minWidth: 64, alignItems: 'center', justifyContent: 'center' }}>
+            <View key={x.key} style={{ width: 64, alignItems: 'center', justifyContent: 'center' }}>
               <PressScale onPress={() => onChange(x.key)} accessibilityLabel={tr(x.label)} scaleTo={0.88} style={{ marginTop: -22 }}
                 innerStyle={{ width: 56, height: 56, borderRadius: 28, backgroundColor: look?.center || k.blue, alignItems: 'center', justifyContent: 'center', elevation: 6 }}>
                 <Text style={{ color: look?.centerInk || k.onBlue, fontSize: t.fs(32), marginTop: -2 }}>+</Text>
@@ -71,10 +71,10 @@ export function IosTabBar({ tabs, value, onChange, badges = {}, look = null }) {
         return (
           <Pressable key={x.key} onPress={() => onChange(x.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
             accessibilityLabel={`${tr(x.label)}${badge ? `, ${badge}` : ''}`}
-            style={{ flex: on ? 2.4 : 1, minWidth: 48, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 3 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', flex: 1, borderRadius: 26, gap: 8, backgroundColor: on ? blend(colour, k.dark ? 0.22 : 0.13, k.bar) : 'transparent' }}>
+            style={{ flex: on ? 2.6 : 1, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 3 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', flex: 1, borderRadius: 26, gap: 6, paddingHorizontal: on ? 8 : 0, overflow: 'hidden', backgroundColor: on ? blend(colour, k.dark ? 0.22 : 0.13, k.bar) : 'transparent' }}>
               <LiveTabIcon name={x.icon || x.key} color={colour} size={k.tabIcon} on={on} />
-              {on && <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={{ color: colour, fontSize: t.fs(15), fontWeight: '600', flexShrink: 1 }}>{tr(x.label)}</Text>}
+              {on && <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={{ color: colour, fontSize: t.fs(13), fontWeight: '600', flexShrink: 1 }}>{tr(x.label)}</Text>}
             </View>
             {!!badge && (
               <View style={{ position: 'absolute', top: 6, right: '22%', minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: k.red }}>
