@@ -132,6 +132,8 @@ export const isDriveFolder = (uri) => /^content:\/\/com\.google\.android\.apps\.
 
 /** A backup file of this app by its name (the automatic ones, saved copies and shared ones; Google Drive may show the name without .json). */
 export const isOurBackupName = (n) => /^monthly-expenses-(auto|backup|copy)-[\w-]*(\.json)?$/i.test(String(n || ''));
+/** What to say when Android gives the app no access to a Google Drive folder at all (it cannot even list it, let alone add a file). */
+export const DRIVE_NOT_USABLE = 'Android does not give this app access to Google Drive folders, so a backup cannot be saved into one directly. Choose a folder on this phone (for example Documents > Backups) for the automatic backup. To put a copy in Drive, tap Share backup… and choose Drive.';
 export const NEED_FIRST_FILE = 'This Google Drive folder does not let the app create new files, but it can update a file that is already there. Tap "Save the first file to Drive", choose this folder in the Drive screen and Save. Then tap Back up now.';
 
 /** What to tell when Android refuses to create the file. */

@@ -57,5 +57,7 @@ export async function runExtra({ ck, section }) {
   ck('a refusal names the folder kind and the reason', /Google Drive would not let the app add a new file/.test(folderRefusal('content://com.google.android.apps.docs.storage/tree/a', 'rejected')) && /Android would not/.test(folderRefusal('content://com.android.externalstorage.documents/tree/x')));
   const { isOurBackupName, NEED_FIRST_FILE } = await import('../../src/backupSchedule.js');
   ck('our backup files are recognised, with or without .json', isOurBackupName('monthly-expenses-auto-2026-12-01-093000.json') && isOurBackupName('monthly-expenses-backup-2026-12-01-093000') && isOurBackupName('monthly-expenses-copy-2026-12-01-0930') && !isOurBackupName('holiday-photo.json'));
+  const { DRIVE_NOT_USABLE } = await import('../../src/backupSchedule.js');
+  ck('the no-access note says what to do instead', /Documents > Backups/.test(DRIVE_NOT_USABLE) && /Share backup/.test(DRIVE_NOT_USABLE));
   ck('the first-file note says what to tap', /Save the first file to Drive/.test(NEED_FIRST_FILE));
 }

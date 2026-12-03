@@ -11,7 +11,7 @@ import { useTheme } from './theme';
 import { alertTr } from './alertTr';
 import { tr, trf } from './i18n';
 import { loadPlan, savePlan, pickFolder, backUpNow, saveCopyToFolder, shareBackup } from './autoBackup';
-import { KEEP_CHOICES, EVERY_CHOICES, TIME_CHOICES, planWords, countsOf, isDriveFolder, NEED_FIRST_FILE } from './backupSchedule';
+import { KEEP_CHOICES, EVERY_CHOICES, TIME_CHOICES, planWords, countsOf, isDriveFolder, NEED_FIRST_FILE, DRIVE_NOT_USABLE } from './backupSchedule';
 
 const clockLabel = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); const d = new Date(2000, 0, 1, h, m); return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\bam\b/i, 'am').replace(/\bpm\b/i, 'pm'); };
 
@@ -25,13 +25,17 @@ export default function BackupSheet({ visible, onClose, data, onRestore }) {
   const k = t.iosTok;
   const [plan, setPlan] = useState(null);
   const [busy, setBusy] = useState(false);
-  const refresh = useCallback(() => loadPlan().then(setPlan), []);
+  const [note, setNote] = useState('');
+  // A Google Drive folder that failed (Android gives no access to one) is cleared, with a word about what to do instead.
+  const refresh = useCallback(() => loadPlan().then(async (p) => {
+    if (isDriveFolder(p.folderUri) && p.last && !p.last.ok) { setNote(DRIVE_NOT_USABLE); setPlan(await savePlan({ folderUri: '', folderName: '' })); } else setPlan(p);
+  }), []);
   useEffect(() => { if (visible) refresh(); }, [visible, refresh]);
   if (!plan) return <Sheet visible={visible} onClose={onClose} title="Backup & restore" full><View /></Sheet>;
   const w = planWords(plan, new Date());
   const counts = countsOf({ expenses: data.expenses, loans: data.loans, deliveries: data.deliveries });
   const set = async (patch) => setPlan(await savePlan(patch));
-  const chooseFolder = async () => { try { const f = await pickFolder(); if (f) await set(f); } catch (e) { alertTr('Cannot open the folder', e.message); } };
+  const chooseFolder = async () => { try { const f = await pickFolder(); if (f) await set(f); } catch (e) { alertTr('Choose a folder on this phone', e.message); } };
   const run = async () => {
     if (busy) return;
     setBusy(true);
@@ -48,6 +52,7 @@ export default function BackupSheet({ visible, onClose, data, onRestore }) {
       <View>
         <IosGroup title="Status">
           <IosRow compact icon="🔄" title="Automatic backup" subtitle="A new backup file in the folder you choose" switchValue={plan.enabled} onSwitch={(v) => set({ enabled: v })} />
+          {!!note && !plan.folderUri && <IosRow compact icon="⚠️" title="Choose a folder on this phone" subtitle={note} subtitleColor={k.red} />}
           {isDriveFolder(plan.folderUri) && (
             <IosRow compact icon="☁️" title="Google Drive folder" subtitle="Backups are saved in your Drive. If Drive will not take a new file, the app updates one file in this folder instead." />
           )}

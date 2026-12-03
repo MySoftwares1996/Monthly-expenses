@@ -11,7 +11,7 @@ import * as BackgroundFetch from 'expo-background-fetch';
 import { quiet } from './errorLog';
 import { buildFullBackup } from './backup';
 import { autoBackupName, namesToRemove, isAutoBackupName } from './autoBackupCore';
-import { normalisePlan, planDue, fullSections, withIntegrity, countsOf, DEFAULT_PLAN, fileAttempts, folderNameOf, folderRefusal, isOurBackupName, NEED_FIRST_FILE } from './backupSchedule';
+import { normalisePlan, planDue, fullSections, withIntegrity, countsOf, DEFAULT_PLAN, fileAttempts, folderNameOf, folderRefusal, isOurBackupName, isDriveFolder, NEED_FIRST_FILE, DRIVE_NOT_USABLE } from './backupSchedule';
 import { loadAll, assemble } from './storeCore';
 import { peekDeliveryAnswers } from './deliveryAnswers';
 
@@ -83,6 +83,8 @@ async function updateExisting(folderUri, text) {
 export async function pickFolder() {
   const res = await SAF.requestDirectoryPermissionsAsync();
   if (!res.granted) return null;
+  // Tested straight away: a Google Drive folder that Android will not even list can never be written to, so it is not saved as the backup folder.
+  try { await SAF.readDirectoryAsync(res.directoryUri); } catch (e) { if (isDriveFolder(res.directoryUri)) throw new Error(DRIVE_NOT_USABLE); }
   return { folderUri: res.directoryUri, folderName: folderLabel(res.directoryUri) };
 }
 
@@ -97,6 +99,7 @@ export async function writeBackupToFolder(folderUri, db, keep) {
   try { uri = await createInFolder(folderUri, name, text); } catch (createErr) {
     try { uri = await updateExisting(folderUri, text); updated = true; } catch (e) {
       if (e && e.message === NEED_FIRST_FILE) throw e;
+      if (isDriveFolder(folderUri)) throw new Error(DRIVE_NOT_USABLE);
       throw new Error(`${createErr.message} ${e && e.message ? `(${String(e.message).slice(0, 120)})` : ''}`.trim());
     }
   }
