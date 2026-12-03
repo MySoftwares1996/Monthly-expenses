@@ -62,6 +62,7 @@ import { AdaptCard as Card, Caption, BigFigure, Status, Tile, MBtn, InCardCtx } 
 import { listTransactions, filterChoices, daySections, dayHeading, activeFilterCount, TXN_TYPES, TXN_SORTS, EMPTY_LIST_FILTER } from '../expenseList';
 import { takePendingUndo, runPendingUndo, setPendingUndo } from '../undoStore';
 import { firstRunView } from '../firstRun';
+import { weekLine } from '../weekLine';
 import { SwipeRow as KitSwipeRow, StaggerItem, EmptyState, Skeleton, SkeletonList } from '../kit';
 import { useAfterInteractions } from '../HomeMotion';
 import { rowSwipeActions } from '../expensesHomeCore';
@@ -688,6 +689,7 @@ export default function Expenses({ navigation, route }) {
 
   const txns = data.expenses.txns || NO_LIST;
   // The Home's last seven days (counted spends, refunds taken off), only while Home is the tab in front.
+  const weekLineNow = useMemo(() => (t.ios && activeTab === 'home' ? weekLine(txns, new Date()) : null), [txns, t.ios, activeTab]);
   const homeWeek = useMemo(() => (t.ios && (activeTab === 'home' || activeTab === 'dashboard') ? weekSpend(txns, new Date()) : null), [txns, t.ios, activeTab]);
   // The daily limit's one notification a day, checked whenever entries change (a save, a delete).
   // Repeating expenses turn into entries on their day when the screen opens; an entry is never made twice for one date.
@@ -1262,7 +1264,7 @@ export default function Expenses({ navigation, route }) {
                       <TextInput keyboardAppearance={keyboardLook()} accessibilityLabel="Search payee, category, tag or amount" value={query} onChangeText={setQuery} placeholder={tr('Search name, #tag or amount')} placeholderTextColor={t.iosTok.secondary} numberOfLines={1} style={{ flex: 1, minWidth: 0, color: t.iosTok.label, fontSize: t.fs(14), paddingVertical: 0 }} />
                       {!!query && <Pressable accessibilityLabel={tr('Clear search')} accessibilityRole="button" onPress={() => setQuery('')} hitSlop={8}><Text style={{ color: t.iosTok.secondary, fontSize: t.fs(14) }}>✕</Text></Pressable>}
                     </View>
-                    <SquareIconButton glyph="⛛" label={tr('Filter and sort')} active={filterN + activeCountOf(multiF.spend) + activeCountOf(multiF.income) > 0} onPress={() => setMultiOpen(true)} />
+                    <KitChip label={(() => { const n = filterN + activeCountOf(multiF.spend) + activeCountOf(multiF.income); return n > 0 ? `${tr('Filter')} · ${n}` : tr('Filter'); })()} accessibilityLabel={tr('Filter and sort')} selected={filterN + activeCountOf(multiF.spend) + activeCountOf(multiF.income) > 0} onPress={() => setMultiOpen(true)} />
                     <SquareIconButton glyph="⋯" label={unreviewed.length ? `${tr('More')}: ${tr('Bank messages to review')} ${unreviewed.length}` : tr('More')} badge={unreviewed.length} onPress={() => setTxnMoreOpen(true)} />
                   </View>
                   <KitChipRow style={{ marginBottom: 2 }}>
@@ -1395,7 +1397,7 @@ export default function Expenses({ navigation, route }) {
                       <StaggerItem index={index}>
                         {acts.canDelete ? (
                           <KitSwipeRow label={rowTitle(x)} actionLabel="Delete" tone="bad" separator={false} last onCommit={() => deleteOne(x)}
-                            secondary={acts.notExpense ? { actionLabel: acts.notExpenseWord, tone: 'plain', onPress: () => flipExpense(x) } : undefined}>
+                            secondary={acts.notExpense ? { actionLabel: acts.notExpenseWord, tone: 'plain', onPress: () => flipExpense(x) } : { actionLabel: 'Copy', tone: 'blue', onPress: () => copyToToday(x) }}>
                             {row}
                           </KitSwipeRow>
                         ) : row}
@@ -1430,7 +1432,7 @@ export default function Expenses({ navigation, route }) {
         <View style={{ padding: t.ledger ? 12 : 16, paddingTop: t.ledger ? 4 : 16 }}>
 
           {t.ledger && activeTab === 'home' ? (
-            <LedgerHome firstRun={firstRun} onFirstStep={onFirstStep} onFirstClose={() => update({ settings: { hideFirstRun: true } })} dues={duesNow} duesHidden={!!data.settings?.hideDues} onToggleDues={() => update({ settings: { hideDues: !data.settings?.hideDues } })} onOpenLoans={() => setLoansOpen(true)}
+            <LedgerHome weekLineData={weekLineNow} firstRun={firstRun} onFirstStep={onFirstStep} onFirstClose={() => update({ settings: { hideFirstRun: true } })} dues={duesNow} duesHidden={!!data.settings?.hideDues} onToggleDues={() => update({ settings: { hideDues: !data.settings?.hideDues } })} onOpenLoans={() => setLoansOpen(true)}
               label={periodLabel(mk)} isCurrent={isCurrent} spent={ring.spent} budget={ring.limit} income={earned} daysLeft={daysLeft} perDay={ring.perDay}
               rows={todayRows} yesterday={yesterdayRows} reviewCount={unreviewed.length}
               onTrends={() => { setInsightTab('trends'); setActiveTab('insights'); }}

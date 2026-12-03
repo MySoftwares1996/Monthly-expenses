@@ -61,6 +61,7 @@ export default function SettingsHome({ data, mk, isAll, monthName, budget, revie
   const [q, setQ] = useState('');
   const [sheet, setSheet] = useState(null);       // 'look' | 'review' | 'transfer'
   const [plan, setPlan] = useState(null);
+  const [advanced, setAdvanced] = useState(false);   // the top level shows five rows; everything else opens with "Advanced"
   useEffect(() => { loadPlan().then(setPlan).catch(() => {}); }, [sheet]);
   const words = plan ? planWords(plan, new Date()) : null;
   const milk = useMemo(() => duesBreakdown(data), [data.expenses, data.deliveries]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -99,13 +100,30 @@ export default function SettingsHome({ data, mk, isAll, monthName, budget, revie
       { key: 'appearance', icon: '🎨', title: 'Appearance', value: `${tr(appearance)} · ${tr(motion)}`, onPress: () => setSheet('look'), words: 'theme dark light motion animation' },
     ] },
   ];
+  const topRows = [
+    { key: 'top-budget', icon: '💰', title: 'Budget', value: isAll ? '' : budget ? inr(budget) : tr('not set'), onPress: () => go('budget') },
+    { key: 'top-loans', icon: '🤝', title: 'Loans', value: loanLine(data.loans), onPress: () => go('loans') },
+    { key: 'top-backup', icon: '☁️', title: 'Backup & restore', value: backedUp ? words.last : tr('Not set up yet'), onPress: () => go('backup') },
+    { key: 'top-cats', icon: '🏷️', title: 'Categories & tags', onPress: () => go('lists') },
+    { key: 'top-look', icon: '🎨', title: 'Appearance', value: `${tr(appearance)}`, onPress: () => setSheet('look') },
+  ];
   const query = q.trim().toLowerCase();
   const match = (r) => `${tr(r.title)} ${r.title} ${r.sub || ''} ${r.words || ''}`.toLowerCase().includes(query);
   const shown = query ? groups.map((g) => ({ ...g, rows: g.rows.filter(match) })).filter((g) => g.rows.length) : groups;
 
   return (
     <View>
-      {!query && (
+      {!query && !advanced && (
+        <>
+          <Hero label="Monthly Expenses" value={`v${Constants.expoConfig?.version || ''}`}
+            sub={backedUp ? `${tr('Last backup')} ${words.last}` : tr('No backup yet. Set one up so nothing is ever lost.')} cells={[{ label: tr('Entries'), value: String(entries) }, { label: tr('Accounts'), value: String(accounts) }]} />
+          <Group title="" tint="blue" rows={topRows} />
+          <IosGroup><IosRow compact icon="⚙️" tint="gray" title="Advanced" subtitle="Reminders, bank messages, rules, data, language" onPress={() => setAdvanced(true)} /></IosGroup>
+        </>
+      )}
+      {!query && advanced && <ChipRow style={{ marginBottom: 8 }}><Chip label="‹ Fewer settings" onPress={() => setAdvanced(false)} /></ChipRow>}
+
+      {!query && advanced && (
         <>
           <Hero label="Monthly Expenses" value={`v${Constants.expoConfig?.version || ''}`}
             sub={backedUp ? `${tr('Last backup')} ${words.last}` : tr('No backup yet. Set one up so nothing is ever lost.')}
@@ -126,10 +144,10 @@ export default function SettingsHome({ data, mk, isAll, monthName, budget, revie
         {!!q && <Pressable accessibilityRole="button" accessibilityLabel={tr('Clear')} hitSlop={8} onPress={() => setQ('')}><Text style={{ color: k.secondary, fontSize: t.fs(16) }}>✕</Text></Pressable>}
       </View>
 
-      {shown.map((g) => <Group key={g.key} title={g.title} tint={g.tint} rows={g.rows} />)}
+      {(advanced || !!query) && shown.map((g) => <Group key={g.key} title={g.title} tint={g.tint} rows={g.rows} />)}
       {!!query && !shown.length && <Text style={{ color: k.secondary, textAlign: 'center', marginVertical: 24 }}>{tr('No setting matches.')}</Text>}
 
-      {!query && (
+      {!query && advanced && (
         <>
           <IosGroup title="About">
             <AppUpdate />

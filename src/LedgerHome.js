@@ -263,7 +263,24 @@ function FirstRunCard({ view, onStep, onClose }) {
   );
 }
 
-export default function LedgerHome({ firstRun, onFirstStep, onFirstClose, dues, duesHidden, onToggleDues, onOpenLoans, label, isCurrent, spent, budget, income, daysLeft, perDay, rows, yesterday = [], renderRow, reviewCount, onReview, onSeeAll, onOverview, onBudget, onTrends, onCategories, onAdd, ring, onRing, week }) {
+/** One sentence about the week; tap it for Trends. */
+function WeekLine({ line, onPress }) {
+  const t = useTheme();
+  const k = t.iosTok;
+  if (!line || line.kind === 'none') return null;
+  const text = line.kind === 'first' ? trf('You spent {a} in the last 7 days', { a: inr(line.thisWeek) })
+    : line.kind === 'less' ? trf('You spent {a} in the last 7 days, {d} less than the week before', { a: inr(line.thisWeek), d: inr(line.diff) })
+    : line.kind === 'more' ? trf('You spent {a} in the last 7 days, {d} more than the week before', { a: inr(line.thisWeek), d: inr(line.diff) })
+    : trf('You spent {a} in the last 7 days, the same as the week before', { a: inr(line.thisWeek) });
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${text}. ${tr('See trends')}`} onPress={onPress} style={{ backgroundColor: k.group, borderRadius: k.radius, borderWidth: k.dark ? 0 : 1, borderColor: k.sep, padding: 12, marginTop: 8 }}>
+      <Text style={{ color: k.label, fontSize: t.fs(14.5) }}>{text}</Text>
+      <Text style={{ color: k.blue, fontSize: t.fs(13), marginTop: 3 }}>{`${tr('See trends')} ›`}</Text>
+    </Pressable>
+  );
+}
+
+export default function LedgerHome({ weekLineData, firstRun, onFirstStep, onFirstClose, dues, duesHidden, onToggleDues, onOpenLoans, label, isCurrent, spent, budget, income, daysLeft, perDay, rows, yesterday = [], renderRow, reviewCount, onReview, onSeeAll, onOverview, onBudget, onTrends, onCategories, onAdd, ring, onRing, week }) {
   const t = useTheme();
   const L = useExpensesLook();
   const showSafe = Number(budget) > 0 && isCurrent && daysLeft > 0;
@@ -300,6 +317,8 @@ export default function LedgerHome({ firstRun, onFirstStep, onFirstClose, dues, 
           </Pressable>
         </SlideInRight>
       )}
+
+      {isCurrent && <WeekLine line={weekLineData} onPress={onTrends} />}
 
       {!!firstRun && firstRun.show && <FirstRunCard view={firstRun} onStep={onFirstStep} onClose={onFirstClose} />}
 

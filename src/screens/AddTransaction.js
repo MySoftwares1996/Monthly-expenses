@@ -19,6 +19,8 @@ import { findPayeeUpi, rememberPayeeUpi, planTxnUpi, PAID_BY_UPI } from '../txnU
 import PayUpiSheet from '../PayUpiSheet';
 import RepayMatch from '../RepayMatchSheet';
 import LoanPick from '../LoanPick';
+import { Chip, ChipRow } from '../kit/Chip';
+import { usualEntries } from '../usualEntries';
 import CategoryPathSheet, { pathText } from '../CategoryPathSheet';
 import { dayKeyOf } from '../screenTimeCore';
 import { adoptEntry } from '../repayMatch';
@@ -126,6 +128,7 @@ function AddTransactionForm({ navigation, route }) {
   const [category, setCategory] = useState(seed.category && seed.category !== 'Unknown' ? seed.category : null);
   const [sub, setSub] = useState(seed.sub || null);
   const [superSub, setSuperSub] = useState(seed.superSub || null);
+  const [more, setMore] = useState(false);       // a new entry shows the amount and the category; the rest opens with "More"
   const [pathOpen, setPathOpen] = useState(false);       // the one-field category path (src/CategoryPathSheet.js)   // the fourth level, under the sub-category
   const [tags, setTags] = useState(seed.tags || []);
   const [note, setNote] = useState(seed.note || '');         // the Notes box under Details
@@ -158,7 +161,10 @@ function AddTransactionForm({ navigation, route }) {
   // Payee memory: what was last chosen for each payee (expenseSmart.js).
   const rules = React.useMemo(() => learnPayeeRules(ex.txns || []), [ex.txns]);
   const [remembered, setRemembered] = useState(false);
-  const favourites = ex.favourites || [];
+  const savedFavourites = ex.favourites || [];
+  // One-tap chips: the ones you saved, then the spends you repeat most (src/usualEntries.js).
+  const favourites = savedFavourites;
+  const usual = React.useMemo(() => usualEntries(ex.txns, { count: 4, skip: savedFavourites.map((f) => f.label) }), [ex.txns, ex.favourites]); // eslint-disable-line react-hooks/exhaustive-deps
   const [quickOpen, setQuickOpen] = useState(false);
   // The compact Add screen keeps tags, expense, monthly, split with and favourite behind one More row (open at once when editing an entry that uses them).
   const [quickText, setQuickText] = useState('');
@@ -646,6 +652,7 @@ function AddTransactionForm({ navigation, route }) {
     };
     const toggleNextMonth = () => { if (paidAt) { setAt(paidAt); setPaidAt(null); } else { setPaidAt(at); setAt(firstOfNextMonth(at)); } };
     const monthName = (d) => new Date(d).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    const folded = !edit && !fromSeedSms && type !== 'transfer' && !splitting && !!account && !more;   // hides date, note, account and the extras until "More"
     const sectionGap = { marginBottom: 6 };
     const tight = { marginBottom: 10 };       // the groups sit close together (no captions, a small gap) so the whole entry uses the screen without wasted space
     // The compact single screen: the extras (tags, expense, monthly, split with, favourite) sit behind one More row.
@@ -724,7 +731,7 @@ function AddTransactionForm({ navigation, route }) {
                   <IosRow title={payeeLabel} subtitle={remembered ? `🧠 Category filled from the last time you paid ${party.trim() || 'them'}.` : undefined}
                     right={<InlineInput label={tr(payeeLabel)} value={party} onChangeText={(v) => { setParty(v); setRemembered(false); }} onEndEditing={() => applyRemembered()}
                       placeholder={type === 'spend' ? 'Shop, person or bill' : 'Employer, friend...'} />} />
-                  {dateRow}
+                  {!folded && dateRow}
                   {!splitting && (
                     // One field for the whole path (src/CategoryPathSheet.js): category, main category, sub-category and super sub-category, step by step.
                     <IosRow title="Category" value={pathText({ category, main: type === 'spend' ? main : '', sub: type === 'spend' ? sub : '', superSub: type === 'spend' ? superSub : '' }) || tr('Choose')} valueColor={category ? k.label : k.blue} onPress={() => setPathOpen(true)}
@@ -732,7 +739,8 @@ function AddTransactionForm({ navigation, route }) {
                   )}
                   {!!limText && !splitting && <Text style={{ color: lim && lim.over ? k.red : k.secondary, fontSize: t.fs(12), paddingHorizontal: k.inset, paddingBottom: 6 }}>{limText}</Text>}
                   {type === 'spend' && splitting && <IosRow title="Split into categories" switchValue={splitOn} onSwitch={setSplitOn} />}
-                  {type === 'spend' && !splitting && !isRefundRow && <BlueRow title="Split into categories" icon="scissors" onPress={startSplit} last />}
+                  {type === 'spend' && !splitting && !isRefundRow && !folded && <BlueRow title="Split into categories" icon="scissors" onPress={startSplit} last />}
+                  {folded && <IosRow title="More" value={tr('Account, date, note, split')} onPress={() => setMore(true)} a11y={{ label: tr('More: account, date, note, split') }} />}
                 </IosGroup>
               ) : (
                 <IosGroup style={tight}>{dateRow}</IosGroup>
@@ -740,7 +748,7 @@ function AddTransactionForm({ navigation, route }) {
             })()}
 
             {/* The Notes box with the quick tiles (Say it, Type it, UPI shot, Scan bill) beside it, in one row */}
-            <Row style={{ gap: 6, alignItems: 'center', ...sectionGap }}>
+            {!folded && <Row style={{ gap: 6, alignItems: 'center', ...sectionGap }}>
               <View style={{ flex: 1, ...panel(t), paddingHorizontal: k.inset, paddingVertical: 6, minHeight: 44, justifyContent: 'center' }}>
                 <TextInput keyboardAppearance={keyboardLook()} accessibilityLabel={tr('Note')} value={note} onChangeText={setNote} multiline placeholder={tr('Add a note…')} placeholderTextColor={k.secondary}
                   style={{ color: k.label, fontSize: t.fs(14), maxHeight: 60, textAlignVertical: 'center', padding: 0 }} />
@@ -753,7 +761,10 @@ function AddTransactionForm({ navigation, route }) {
                   {type === 'spend' && <MiniTile icon="camera" label="Scan bill" onPress={scanBill} disabled={!!busy} busy={busy === 'scan'} />}
                 </>
               )}
-            </Row>
+            </Row>}
+            {!edit && type === 'spend' && usual.length > 0 && (
+              <ChipRow wrap style={sectionGap}>{usual.map((f) => <Chip key={f.id} label={f.label} accessibilityLabel={`${tr('Your usual')}: ${f.label}`} onPress={() => applyFavourite(f)} />)}</ChipRow>
+            )}
             {!edit && type === 'spend' && favourites.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={sectionGap} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
                 {favourites.map((f) => (
@@ -802,7 +813,7 @@ function AddTransactionForm({ navigation, route }) {
             {!!edit && !edit.link && !edit.splitId && (type === 'income' || type === 'spend' || (type === 'transfer' && !!edit.account !== !!edit.toAccount)) && <RepayMatch txn={edit} onLeave={() => navigation.goBack()} />}
 
             {/* 5. PAYMENT */}
-            <IosGroup style={tight}>
+            {!folded && <IosGroup style={tight}>
               {type === 'transfer' ? (
                 <>
                   <IosPickRow title="From account" source={SOURCES.account} value={account} onChange={pickAccount} />
@@ -811,10 +822,10 @@ function AddTransactionForm({ navigation, route }) {
               ) : (
                 <IosPickRow title="Account" source={SOURCES.account} value={account} onChange={pickAccount} placeholder={fromSeedSms && seed.accountHint ? trf('Choose your {bank} account', { bank: seed.accountHint }) : (ex.accounts.find((a) => a.id === defaultAccountId(ex))?.name || 'Choose')} />
               )}
-            </IosGroup>
+            </IosGroup>}
 
             {/* Everything else sits on this same screen (tags, expense, monthly, split with, favourite): no More row, no sheet. */}
-            {moreShown && (
+            {moreShown && !folded && (
               <>
               <IosGroup style={tight} footer={type === 'spend' && !isExpense ? 'Not counted: kept in the list but left out of totals.' : undefined}>
                 {type === 'spend' && !splitting && <IosPickRow title="Tags" source={SOURCES.tag} value={tags} onChange={setTags} multi placeholder="None" />}
