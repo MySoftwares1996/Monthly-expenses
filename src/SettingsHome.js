@@ -20,7 +20,7 @@ import { Hero } from './detailKit';
 import AppUpdate from './AppUpdate';
 import Constants from 'expo-constants';
 import { loadPlan } from './autoBackup';
-import { planWords } from './backupSchedule';
+import { planWords, placesOf } from './backupSchedule';
 import { duesBreakdown } from './duesBreakdown';
 import { loanLine } from './loanCore';
 import { normaliseAppearance, SHORT_APPEARANCES } from './nightModeCore';
@@ -91,7 +91,7 @@ export default function SettingsHome({ data, mk, isAll, monthName, budget, revie
       { key: 'paste', icon: '📋', title: 'Paste a message', sub: canReadSms ? 'Add one from text you copied' : 'This build cannot read messages by itself', onPress: () => go('paste'), words: 'copy sms' },
     ] },
     { key: 'data', title: 'Data', tint: 'blue', rows: [
-      { key: 'backup', icon: '☁️', title: 'Backup & restore', sub: words ? (plan && plan.folderUri ? `${plan.folderName} · ${tr('Last backup')}: ${words.last}` : tr('Choose a Google Drive or phone folder')) : undefined, onPress: () => go('backup'), words: 'google drive folder save automatic' },
+      { key: 'backup', icon: '☁️', title: 'Backup & restore', sub: words ? (plan && (placesOf(plan).phone || placesOf(plan).drive) ? `${[placesOf(plan).phone ? tr('This phone') : '', placesOf(plan).drive ? 'Google Drive' : ''].filter(Boolean).join(' + ')} · ${tr('Last backup')}: ${words.last}` : tr('Choose where to back up: this phone, Google Drive, or both')) : undefined, onPress: () => go('backup'), words: 'google drive phone folder save automatic' },
       { key: 'transfer', icon: '🔄', title: 'Import & export', sub: 'Older backup file, CSV and sample data', onPress: () => setSheet('transfer'), words: 'csv json file sample restore' },
     ] },
     { key: 'look', title: 'Look', tint: 'purple', rows: [

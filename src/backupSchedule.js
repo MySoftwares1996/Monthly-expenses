@@ -15,22 +15,26 @@ export const EVERY_CHOICES = [{ days: 1, label: 'Every day' }, { days: 3, label:
 export const TIME_CHOICES = ['06:00', '09:00', '12:00', '18:00', '21:00', '23:00'];
 export const RETRY_MS = 3 * 3600000;
 
-export const DEFAULT_PLAN = { enabled: true, folderUri: '', folderName: '', keep: 10, everyDays: 1, at: '18:00', lastOkAt: null, lastTryAt: null, last: null };
+export const DEFAULT_PLAN = { enabled: true, phoneOn: true, driveOn: false, folderUri: '', folderName: '', keep: 10, everyDays: 1, at: '18:00', lastOkAt: null, lastTryAt: null, last: null, lastDrive: null };
+/** The places a backup goes: this phone (a folder you chose, when that is on) and your own Google Drive (when connected and on). */
+export const placesOf = (p) => ({ phone: !!(p && p.phoneOn !== false && p.folderUri), drive: !!(p && p.driveOn === true) });
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ms = (v) => { const n = v ? new Date(v).getTime() : NaN; return Number.isFinite(n) ? n : 0; };
 
 /** A stored plan made safe: every field present, sane values only. */
+const placeResult = (v) => (v && typeof v === 'object' ? { ok: v.ok === true, at: v.at || null, name: String(v.name || ''), bytes: Number(v.bytes) || 0, error: v.error ? String(v.error) : '' } : null);
 export function normalisePlan(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   return {
     enabled: r.enabled !== false,
+    phoneOn: r.phoneOn !== false, driveOn: r.driveOn === true,
     folderUri: String(r.folderUri || ''), folderName: String(r.folderName || ''),
     keep: KEEP_CHOICES.includes(Number(r.keep)) ? Number(r.keep) : DEFAULT_PLAN.keep,
     everyDays: EVERY_CHOICES.some((f) => f.days === Number(r.everyDays)) ? Number(r.everyDays) : 1,
     at: TIME_RE.test(String(r.at || '')) ? String(r.at) : DEFAULT_PLAN.at,
     lastOkAt: r.lastOkAt || null, lastTryAt: r.lastTryAt || null,
-    last: r.last && typeof r.last === 'object' ? { ok: r.last.ok === true, at: r.last.at || null, name: String(r.last.name || ''), bytes: Number(r.last.bytes) || 0, error: r.last.error ? String(r.last.error) : '' } : null,
+    last: placeResult(r.last), lastDrive: placeResult(r.lastDrive),
   };
 }
 
@@ -39,7 +43,8 @@ const atOn = (day, hhmm) => { const [h, m] = hhmm.split(':').map(Number); return
 /** When the next backup is due: the plan's time, `everyDays` after the last good one (today at that time when there is none yet). null when off or no folder. */
 export function nextBackupAt(plan, now = new Date()) {
   const p = normalisePlan(plan);
-  if (!p.enabled || !p.folderUri) return null;
+  const pl = placesOf(p);
+  if (!p.enabled || !(pl.phone || pl.drive)) return null;
   const last = ms(p.lastOkAt);
   if (!last) return atOn(now, p.at);
   const d = new Date(last);
@@ -68,13 +73,18 @@ export function dayWords(date, now = new Date()) {
 /** What the Backup & restore screen says: { next, last, latest, status }. */
 export function planWords(plan, now = new Date()) {
   const p = normalisePlan(plan);
+  const pl = placesOf(p);
   const next = nextBackupAt(p, now);
   const lastOk = ms(p.lastOkAt);
+  const latestPhone = p.last && p.last.ok ? p.last.name : '';
+  const latestDrive = p.lastDrive && p.lastDrive.ok ? p.lastDrive.name : '';
   return {
-    next: !p.enabled ? 'Off' : !p.folderUri ? 'Choose a folder first' : dayWords(next, now),
+    next: !(pl.phone || pl.drive) ? 'Choose where to back up first' : !p.enabled ? 'Off' : dayWords(next, now),
     last: lastOk ? dayWords(new Date(lastOk), now) : 'Never',
-    latest: p.last && p.last.ok ? p.last.name : p.lastOkAt ? '' : 'None yet',
+    latest: latestPhone || (lastOk ? '' : 'None yet'),
+    latestDrive: latestDrive || 'None yet',
     status: p.last && !p.last.ok ? p.last.error || 'The last backup failed' : '',
+    driveStatus: p.lastDrive && !p.lastDrive.ok ? p.lastDrive.error || 'The last Google Drive backup failed' : '',
   };
 }
 
@@ -141,3 +151,17 @@ export const folderRefusal = (uri, detail) => {
   const where = /com\.google\.android\.apps\.docs/i.test(String(uri || '')) ? 'Google Drive would not let the app add a new file to this folder' : 'Android would not let the app add a file to this folder';
   return `${where}.${detail ? ` (${String(detail).slice(0, 160)})` : ''}`;
 };
+
+/** What the person is told when Google's permission screen did not finish: what has to exist on Google's side for this app to be allowed into Drive (Google's rule for every app). */
+export const SETUP_PACKAGE = 'com.monthlyexpenses.app';
+/** The public SHA-1 fingerprint of the key this app's APK is signed with (printed by the "Show signing fingerprint" workflow). */
+export const SETUP_SHA1 = '2B:D6:76:29:C6:DD:45:B5:10:6D:46:F3:19:D8:65:74:90:73:35:8D';
+export const SETUP_STEPS = [
+  'Open console.cloud.google.com and create a project (any name).',
+  'Enable the Google Drive API for it (APIs & Services > Library).',
+  'OAuth consent screen: choose External, fill the app name and your email, and add your own Gmail as a test user.',
+  `Credentials > Create credentials > OAuth client ID > Android. Package name: ${SETUP_PACKAGE}. SHA-1 certificate fingerprint: ${SETUP_SHA1}.`,
+  'Wait a few minutes, then tap Connect Google Drive again.',
+];
+/** Whether an error looks like Google not knowing this app (so the setup steps are shown), as opposed to no internet or a full Drive. */
+export const needsGoogleSetup = (msg) => /not connected|not set up|DEVELOPER_ERROR|unregistered|refused|10:|12500|sign.?in/i.test(String(msg || ''));

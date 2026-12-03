@@ -22,7 +22,14 @@ export async function run({ ck: rawCk, section }) {
   ck(!planDue(failed, new Date(2026, 11, 1, 18, 30)) && planDue(failed, new Date(2026, 11, 1, 21, 6)), 'a failed try waits three hours');
   ck(planDue({ ...p0, enabled: false }, new Date(2026, 11, 2)) === false, 'off: never due');
   ck(dayWords(new Date(2026, 11, 1, 18, 0), now) === 'Today, 6:00 pm' && dayWords(new Date(2026, 10, 30, 18, 0), now) === 'Yesterday, 6:00 pm', 'Today / Yesterday wording');
-  ck(planWords(done, now).last === 'Yesterday, 6:00 pm' && planWords(DEFAULT_PLAN, now).next === 'Choose a folder first', 'the screen words');
+  ck(planWords(done, now).last === 'Yesterday, 6:00 pm' && planWords(DEFAULT_PLAN, now).next === 'Choose where to back up first', 'the screen words');
+
+  const driveOnly = { ...DEFAULT_PLAN, driveOn: true };
+  const { placesOf } = await import('../../src/backupSchedule.js');
+  ck(nextBackupAt(driveOnly, now) !== null && planDue(driveOnly, new Date(2026, 11, 1, 18, 1)), 'Google Drive alone is enough for the schedule');
+  ck(placesOf({ ...p0, driveOn: true }).phone && placesOf({ ...p0, driveOn: true }).drive && !placesOf({ ...p0, phoneOn: false }).phone && !placesOf(DEFAULT_PLAN).drive, 'the places are chosen separately: phone, Drive, or both');
+  ck(nextBackupAt({ ...p0, phoneOn: false }, now) === null && nextBackupAt({ ...p0, phoneOn: false, driveOn: true }, now) !== null, 'with the phone off and Drive off nothing is scheduled');
+  ck(planWords({ ...driveOnly, lastDrive: { ok: false, error: 'Drive is full' } }, now).driveStatus === 'Drive is full' && planWords({ ...driveOnly, lastDrive: { ok: true, name: 'f.json' } }, now).latestDrive === 'f.json', 'each place has its own result words');
 
   // Zero loss: the whole app goes into the file and comes back as it was.
   const e = (id, over) => ({ id, type: 'spend', isExpense: true, amount: 10, at: '2026-11-10T10:00:00.000Z', category: 'Food', party: 'x', account: 'a', needsReview: false, ...over });

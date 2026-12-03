@@ -11,7 +11,7 @@ import * as BackgroundFetch from 'expo-background-fetch';
 import { quiet } from './errorLog';
 import { buildFullBackup } from './backup';
 import { autoBackupName, namesToRemove, isAutoBackupName } from './autoBackupCore';
-import { normalisePlan, planDue, fullSections, withIntegrity, countsOf, DEFAULT_PLAN, fileAttempts, folderNameOf, folderRefusal, isOurBackupName, isDriveFolder, NEED_FIRST_FILE, DRIVE_NOT_USABLE } from './backupSchedule';
+import { placesOf, normalisePlan, planDue, fullSections, withIntegrity, countsOf, DEFAULT_PLAN, fileAttempts, folderNameOf, folderRefusal, isOurBackupName, isDriveFolder, NEED_FIRST_FILE, DRIVE_NOT_USABLE } from './backupSchedule';
 import { loadAll, assemble } from './storeCore';
 import { peekDeliveryAnswers } from './deliveryAnswers';
 
@@ -92,8 +92,8 @@ export async function pickFolder() {
  * Writes one backup into `folderUri`, reads it back and compares it with what was meant to be written, and only then removes the older
  * automatic copies beyond `keep`. Returns { ok, name, bytes, counts } or throws with the reason (the older copies are untouched).
  */
-export async function writeBackupToFolder(folderUri, db, keep) {
-  const { text, integrity } = await buildBackupText(db);
+export async function writeBackupToFolder(folderUri, db, keep, builtText = null, builtIntegrity = null) {
+  const { text, integrity } = builtText ? { text: builtText, integrity: builtIntegrity } : await buildBackupText(db);
   const name = autoBackupName(new Date());
   let uri; let updated = false;
   try { uri = await createInFolder(folderUri, name, text); } catch (createErr) {
@@ -116,30 +116,53 @@ export async function writeBackupToFolder(folderUri, db, keep) {
   return { ok: true, name: updated ? nameOfUri(uri) : name, bytes: text.length, counts: integrity, updated };
 }
 
-/** Runs the automatic backup now (Back up now) or when due. Records the result in the plan. Returns the result. */
-export async function backUpNow(db) {
-  if (running) return { ok: false, error: 'A backup is already running.' };
+/** Runs the backup now (Back up now) or when due, into every place that is on: the folder on this phone and Google Drive. Each place records its own result; one failing never stops the other. */
+export async function backUpNow(db, { interactive = false } = {}) {
+  if (running) return { ok: false, error: 'A backup is already running.', places: [] };
   running = true;
   const plan = await loadPlan();
+  const pl = placesOf(plan);
   const at = new Date().toISOString();
+  const result = { ok: false, error: '', counts: null, name: '', places: [], errors: {} };
   try {
-    if (!plan.folderUri) throw new Error('Choose a backup folder first.');
+    if (!pl.phone && !pl.drive) throw new Error('Choose where to back up first: this phone, Google Drive, or both.');
     await savePlan({ lastTryAt: at });
-    const r = await writeBackupToFolder(plan.folderUri, db, plan.keep);
-    await savePlan({ lastOkAt: at, lastTryAt: at, last: { ok: true, at, name: r.name, bytes: r.bytes, error: '' } });
-    return r;
+    const { text, integrity } = await buildBackupText(db);
+    result.counts = integrity;
+    if (pl.phone) {
+      try {
+        const r = await writeBackupToFolder(plan.folderUri, db, plan.keep, text, integrity);
+        await savePlan({ lastOkAt: at, last: { ok: true, at, name: r.name, bytes: r.bytes, error: '' } });
+        result.ok = true; result.name = r.name; result.places.push('phone');
+      } catch (e) {
+        const msg = /permission|denied|not found|no such/i.test(String(e?.message)) && !/^Google Drive|^Android would|^This Google Drive/.test(String(e?.message)) ? 'The backup folder is no longer available. Choose it again.' : String(e?.message || e);
+        await savePlan({ last: { ok: false, at, name: '', bytes: 0, error: msg } });
+        result.errors.phone = msg;
+      }
+    }
+    if (pl.drive) {
+      try {
+        const g = await require('./googleBackup').googleUploadText(text, { interactive, keep: Math.min(14, Math.max(5, plan.keep)) });
+        await savePlan({ lastOkAt: at, lastDrive: { ok: true, at, name: g.name, bytes: g.size, error: '' } });
+        result.ok = true; result.places.push('drive'); if (!result.name) result.name = g.name;
+      } catch (e) {
+        const msg = String((e && e.message) || e);
+        await savePlan({ lastDrive: { ok: false, at, name: '', bytes: 0, error: msg } });
+        result.errors.drive = msg;
+      }
+    }
+    result.error = Object.values(result.errors).join(' ');
+    return result;
   } catch (e) {
-    const msg = /permission|denied|not found|no such/i.test(String(e?.message)) && !/^Google Drive|^Android would|^This Google Drive/.test(String(e?.message)) ? 'The backup folder is no longer available. Choose it again.' : String(e?.message || e);
-    await savePlan({ lastTryAt: at, last: { ok: false, at, name: '', bytes: 0, error: msg } });
-    return { ok: false, error: msg };
+    return { ...result, ok: false, error: String((e && e.message) || e) };
   } finally { running = false; }
 }
 
-/** Backs up when the plan says so (called when the app opens or returns to the front, and by the background run). */
+/** Backs up when the plan says so (called when the app opens or returns to the front, and by the background run). Never shows a Google screen. */
 export async function backUpIfDue(db, now = new Date()) {
   const plan = await loadPlan();
   if (!planDue(plan, now)) return null;
-  return backUpNow(db);
+  return backUpNow(db, { interactive: false });
 }
 
 /** One backup file saved into a folder picked just now, or shared: the same whole-app file. */
